@@ -21,9 +21,9 @@ export async function validateRelease(root) {
     if (url.includes('${')) return;
     try { url = decodeURIComponent(url.split(/[?#]/)[0]); } catch { errors.push(`${owner}: invalid URL ${url}`); return; }
     const resolved = path.posix.normalize(url.startsWith('/') ? url.slice(1) : path.posix.join(documentRelative ? '' : path.posix.dirname(owner), url));
-    const target = resolved === '.' || resolved === '' ? 'index.html' : resolved;
+    const target = resolved === '.' || resolved === '' ? 'index.html' : resolved.replace(/\/$/, '');
     references++;
-    if (!files.has(target)) errors.push(`${owner}: missing or case-mismatched ${url} => ${target}`);
+    if (!files.has(target) && !files.has(`${target}.html`) && !files.has(`${target}/index.html`)) errors.push(`${owner}: missing or case-mismatched ${url} => ${target}`);
   }
   for (const required of ['index.html', '404.html', 'robots.txt', 'favicon.svg']) if (!files.has(required)) errors.push(`Missing ${required}`);
   for (const file of files) {

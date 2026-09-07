@@ -13,6 +13,14 @@ for (const entry of await readdir(source)) {
   if (entry.startsWith('.') || ['_headers', 'vinext-client-entry-manifest.json'].includes(entry)) continue;
   await cp(path.join(source, entry), path.join(staging, entry), { recursive: true });
 }
+// Vinext exports routes as flat `route.html` files. Mirror each route as a
+// directory index so common static servers can serve `/route/` without rewrites.
+for (const entry of await readdir(staging)) {
+  if (!entry.endsWith('.html') || ['index.html', '404.html'].includes(entry)) continue;
+  const route = entry.slice(0, -'.html'.length);
+  await mkdir(path.join(staging, route), { recursive: true });
+  await cp(path.join(staging, entry), path.join(staging, route, 'index.html'));
+}
 // Vinext generates its own 404; deliver the small server-independent error page.
 await cp(path.join(project, 'public', '404.html'), path.join(staging, '404.html'));
 await validateRelease(staging);

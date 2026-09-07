@@ -13,7 +13,7 @@ const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '
 const server = createServer(async (req, res) => {
   try {
     const pathname = decodeURIComponent(new URL(req.url, 'http://qa.invalid').pathname);
-    const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname));
+    const file = path.resolve(root, '.' + (pathname === '/' ? '/index.html' : pathname.endsWith('/') ? `${pathname}index.html` : pathname));
     if (!file.startsWith(root + path.sep)) { res.writeHead(403).end(); return; }
     const body = await readFile(file);
     res.writeHead(200, { 'Content-Type': types[path.extname(file)] || 'application/octet-stream' }).end(body);
@@ -44,9 +44,10 @@ try {
       await page.locator('.mobile-panel summary').first().click();
       await page.locator('.mobile-panel button').first().click();
     } else {
-      await page.locator('.nav-item').first().focus();
-      await page.keyboard.press('Enter');
-      await page.locator('.mega-menu button').first().click();
+      await page.locator('.nav-item').first().hover();
+      await page.locator('.mega-menu').waitFor();
+      await page.keyboard.press('Escape');
+      await page.getByRole('button', { name: '探索产品' }).first().click();
     }
     await page.getByRole('dialog').waitFor();
     await page.keyboard.press('Escape');
@@ -98,6 +99,37 @@ try {
   assert.equal(await dev.locator('h1').count(), 1);
   await dev.getByRole('button', { name: '下一张', exact: true }).click();
   assert((await dev.locator('.hero-slide.active').getAttribute('class')).includes('slide-1'));
+  for (const [route, title] of [['/products/', '产品介绍｜VooCoo 唯卡'], ['/cases/', '案例分享｜VooCoo 唯卡'], ['/stores/', '门店查询｜VooCoo 唯卡']]) {
+    const page = await request.newPage();
+    const routeErrors = [], routeFailures = [];
+    page.on('pageerror', error => routeErrors.push(error.message));
+    page.on('response', response => { if (response.status() >= 400) routeFailures.push(`${response.status()} ${response.url()}`); });
+    await page.goto(origin + route, { waitUntil: 'networkidle' });
+    assert.equal(await page.title(), title);
+    assert.equal(await page.locator('h1').count(), 1);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
+    assert.deepEqual(routeErrors, []);
+    assert.deepEqual(routeFailures, []);
+    await page.goto('http://localhost:3000' + route, { waitUntil: 'networkidle' });
+    assert.equal(await page.title(), title);
+    await page.goBack();
+    await page.goForward();
+    await page.screenshot({ path: path.join(out, `route-${route.split('/')[1]}${process.env.QA_BROWSER ? '-' + process.env.QA_BROWSER : ''}.png`), fullPage: true });
+  }
+  for (const route of ['/products/', '/cases/', '/stores/']) {
+    for (const width of [320, 390, 430, 1280, 1920]) {
+      const context = await browser.newContext({ viewport: { width, height: width < 800 ? 844 : 1000 }, isMobile: width < 800, hasTouch: width < 800 });
+      const page = await context.newPage();
+      const errors = [], failures = [];
+      page.on('pageerror', error => errors.push(error.message));
+      page.on('response', response => { if (response.status() >= 400) failures.push(`${response.status()} ${response.url()}`); });
+      await page.goto(origin + route, { waitUntil: 'networkidle' });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, `${route} ${width}px overflow`);
+      assert.equal(await page.locator('h1').count(), 1);
+      assert.deepEqual(errors, []); assert.deepEqual(failures, []);
+      await context.close();
+    }
+  }
   await request.close();
   await writeFile(path.join(out, `browser-results${process.env.QA_BROWSER ? '-' + process.env.QA_BROWSER : ''}.json`), JSON.stringify({ browser: browser.version(), results, allReleaseFilesHTTP200: true, missingPathHTTP404: true, developmentInteraction: true }, null, 2));
   console.log(`PASS: ${results.length} viewport/device contexts; images, navigation, dialogs, carousel, console, all Release files, 404 and development interaction.`);

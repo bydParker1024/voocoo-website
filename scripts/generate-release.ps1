@@ -28,7 +28,7 @@ try {
 
   Write-Host ''
   Write-Host '========================================'
-  Write-Host 'WEIKA Release completed successfully'
+  Write-Host 'VooCoo Release completed successfully'
   Write-Host ''
   Write-Host 'Output directory:'
   Write-Host $releaseDir
