@@ -1,0 +1,64 @@
+import { readdir, readFile, stat } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+export async function validateRelease(root) {
+  root = path.resolve(root);
+  const files = new Set();
+  async function walk(dir) {
+    for (const item of await readdir(dir, { withFileTypes: true })) {
+      const file = path.join(dir, item.name);
+      if (item.isDirectory()) await walk(file);
+      else files.add(path.relative(root, file).replaceAll('\\', '/'));
+    }
+  }
+  await walk(root);
+  const errors = [];
+  let references = 0;
+  function check(url, owner, documentRelative = false) {
+    url = url.replaceAll('&amp;', '&').replaceAll('&#x27;', "'").replaceAll('&quot;', '"').replace(/^["']|["']$/g, '').trim();
+    if (!url || /^(?:data:|https?:|mailto:|tel:|#|\/\/)/i.test(url)) return;
+    if (url.includes('${')) return;
+    try { url = decodeURIComponent(url.split(/[?#]/)[0]); } catch { errors.push(`${owner}: invalid URL ${url}`); return; }
+    const resolved = path.posix.normalize(url.startsWith('/') ? url.slice(1) : path.posix.join(documentRelative ? '' : path.posix.dirname(owner), url));
+    const target = resolved === '.' || resolved === '' ? 'index.html' : resolved;
+    references++;
+    if (!files.has(target)) errors.push(`${owner}: missing or case-mismatched ${url} => ${target}`);
+  }
+  for (const required of ['index.html', '404.html', 'robots.txt', 'favicon.svg']) if (!files.has(required)) errors.push(`Missing ${required}`);
+  for (const file of files) {
+    if (/(?:^|\/)(?:\.[^/]+|node_modules|src|scripts|server)(?:\/|$)|\.(?:map|ts|tsx|log|env|cmd|ps1)$/.test(file)) errors.push(`Private/development file: ${file}`);
+    if (!/\.(?:html|css|js|json|rsc|txt|svg)$/.test(file)) continue;
+    const text = await readFile(path.join(root, file), 'utf8');
+    if (/localhost|127\.0\.0\.1|file:\/\/|\b[A-Za-z]:\\|\.\.\/src\/|-----BEGIN .*PRIVATE KEY|(?:sk-proj-|ghp_)[A-Za-z0-9_-]{15,}/i.test(text)) errors.push(`Development path or credential pattern: ${file}`);
+    if (file.endsWith('.html')) {
+      for (const m of text.matchAll(/\b(?:src|href|poster)=["']([^"']+)["']/gi)) check(m[1], file);
+      for (const m of text.matchAll(/\bsrcset=["']([^"']+)["']/gi)) for (const candidate of m[1].split(',')) check(candidate.trim().split(/\s+/)[0], file);
+      for (const m of text.matchAll(/url\(\s*["']?([^)'"\s]+)["']?\s*\)/gi)) check(m[1], file, true);
+      if (file === 'index.html') {
+        for (const expression of [/<!doctype html>/i, /<html[^>]+lang="zh-CN"/i, /charset="utf-8"/i, /name="viewport"/i, /<title>[^<]+<\/title>/i, /name="description"/i, /<main[ >]/i, /<header[ >]/i, /<nav[ >]/i, /<footer[ >]/i]) if (!expression.test(text)) errors.push(`HTML requirement: ${expression}`);
+        if ((text.match(/<h1[ >]/g) || []).length !== 1) errors.push('Homepage must contain exactly one H1');
+        if (/<meta[^>]+(?:noindex|nofollow)/i.test(text)) errors.push('Homepage blocks indexing');
+        const ids = new Set([...text.matchAll(/\bid="([^"]+)"/g)].map(m => m[1]));
+        for (const m of text.matchAll(/href="#([^"]+)"/g)) if (!ids.has(m[1])) errors.push(`Broken anchor: ${m[1]}`);
+      }
+    }
+    if (file.endsWith('.css')) for (const m of text.matchAll(/url\(\s*["']?([^)'"\s]+)["']?\s*\)/gi)) check(m[1], file);
+    if (file.endsWith('.js')) {
+      for (const m of text.matchAll(/["'`]((?:\.\.?\/|\/)[^"'`\s${}]+\.(?:js|css|png|jpe?g|webp|svg|gif|avif|ico|woff2?|ttf|mp4|webm)(?:\?[^"'`\s]*)?)["'`]/gi)) check(m[1], file);
+    }
+  }
+  // Current dynamic image paths use basenames from page arrays/conditionals.
+  // Browser checks cover runtime paths; update this rule if that convention changes.
+  const page = await readFile(path.resolve(import.meta.dirname, '../app/page.tsx'), 'utf8');
+  for (const m of page.matchAll(/["']([^"'`/\s]+\.(?:png|jpe?g|webp|svg|gif|avif|mp4|webm))["']/gi)) check('/assets/' + m[1], 'app/page.tsx');
+  const robots = files.has('robots.txt') ? await readFile(path.join(root, 'robots.txt'), 'utf8') : '';
+  if (/Disallow:\s*\/\s*(?:$|\r?\n)/i.test(robots)) errors.push('robots.txt blocks the site');
+  if (errors.length) throw new Error('Release validation failed:\n' + [...new Set(errors)].join('\n'));
+  const bytes = (await Promise.all([...files].map(f => stat(path.join(root, f))))).reduce((n, s) => n + s.size, 0);
+  console.log(`PASS: ${files.size} files, ${references} resource references, ${(bytes / 1048576).toFixed(2)} MiB; HTML/SEO/private-file checks passed.`);
+  return { files: files.size, references, bytes };
+}
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  await validateRelease(process.argv[2] || path.resolve(import.meta.dirname, '../../weika-website-release'));
+}

@@ -1,0 +1,23 @@
+import { cp, mkdir, readdir, rm, rename } from 'node:fs/promises';
+import path from 'node:path';
+import { validateRelease } from './validate-release.mjs';
+
+const project = path.resolve(import.meta.dirname, '..');
+const release = path.resolve(project, '..', 'weika-website-release');
+const staging = path.join(project, 'dist', 'release-staging');
+const source = path.join(project, 'dist', 'client');
+// Replace only known build outputs; preserve the last good Release until validation.
+await rm(staging, { recursive: true, force: true });
+await mkdir(staging, { recursive: true });
+for (const entry of await readdir(source)) {
+  if (entry.startsWith('.') || ['_headers', 'vinext-client-entry-manifest.json'].includes(entry)) continue;
+  await cp(path.join(source, entry), path.join(staging, entry), { recursive: true });
+}
+// Vinext generates its own 404; deliver the small server-independent error page.
+await cp(path.join(project, 'public', '404.html'), path.join(staging, '404.html'));
+await validateRelease(staging);
+await rm(release, { recursive: true, force: true });
+await rename(staging, release);
+await validateRelease(release);
+console.log('PASS: 客户静态 Release 已生成：' + release);
+console.log('请将目录内容上传到 Web Server 根目录，通过 HTTP/HTTPS 访问。');
