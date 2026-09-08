@@ -1,0 +1,3 @@
+/* oxlint-disable next/no-img-element */
+type ResponsiveImageProps = { src: string; mobileSrc?: string; alt: string; className?: string; width: number; height: number; loading?: 'eager' | 'lazy'; fetchPriority?: 'high' | 'low' | 'auto'; };
+export function ResponsiveImage({ src, mobileSrc, alt, className, width, height, loading = 'lazy', fetchPriority }: ResponsiveImageProps) { return <picture>{mobileSrc && <source media="(max-width: 800px)" srcSet={mobileSrc} />}<img className={className} src={src} alt={alt} width={width} height={height} loading={loading} fetchPriority={fetchPriority} /></picture>; }
