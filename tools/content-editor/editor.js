@@ -4,6 +4,9 @@ let data,
   revision,
   token,
   busy = false,
+  connected = false,
+  activeCaseId = localStorage.getItem('voocoo-editor-case') || '',
+  caseImageView = localStorage.getItem('voocoo-editor-case-view') || 'thumb',
   section = localStorage.getItem('voocoo-editor-section') || 'dashboard';
 const sections = {
   dashboard: '网站内容状态',
@@ -33,7 +36,7 @@ const labels = {
   desktopImage: 'PC 图片',
   mobileImage: '手机端图片（Mobile）',
   ctaPrimary: '主按钮文字',
-  ctaPrimaryLink: '主按钮链接（空值保留原行为）',
+  ctaPrimaryLink: '点击整张 Banner 后跳转链接（空值默认产品页）',
   ctaSecondary: '次按钮文字',
   ctaSecondaryLink: '次按钮链接（空值保留原行为）',
   detail: '原按钮详情名称',
@@ -53,8 +56,9 @@ const labels = {
   product: '使用产品',
   store: '施工门店',
   date: '日期',
-  cover: '封面图',
-  gallery: '详情图片',
+  images: '案例图片',
+  previewImages: '列表预览图片（最多 3 张）',
+  visible: '在案例页显示',
   province: '省份',
   city: '城市',
   address: '地址',
@@ -73,6 +77,7 @@ const labels = {
   brandChinese: '品牌中文',
   brandEnglish: '品牌英文',
   logo: 'Logo',
+  textSizes: '文字字号',
   navigation: '导航',
   href: '链接',
   label: '文字',
@@ -132,14 +137,13 @@ const templates = {
   cases: {
     id: '',
     title: '',
-    subtitle: '',
     vehicle: '',
     product: '',
-    store: '',
     date: '',
-    cover: '',
-    gallery: [],
     description: '',
+    images: [],
+    previewImages: [],
+    visible: false,
     status: 'placeholder',
   },
   stores: {
@@ -168,7 +172,8 @@ const templates = {
   navigation: { href: '', label: '' },
   tags: '',
   features: '',
-  gallery: '',
+  images: '',
+  previewImages: '',
   detailImages: '',
 };
 function el(tag, text, cls) {
@@ -180,6 +185,7 @@ function el(tag, text, cls) {
 function button(text, fn) {
   const n = el('button', text);
   n.type = 'button';
+  if (/^(?:替换|删除|批量上传|新增|上移|下移|应用数量|恢复)/.test(text)) n.dataset.write = 'true';
   n.onclick = fn;
   return n;
 }
@@ -188,7 +194,8 @@ function state(message) {
   $('content').inert = busy;
   $('nav').inert = busy;
   $('state').textContent = message || (dirty() ? '● 有未保存修改' : '● 已保存');
-  $('save').disabled = busy || !dirty();
+  $('save').disabled = busy || !connected || !dirty();
+  document.querySelectorAll('[data-write]').forEach((button) => { button.disabled = busy || !connected; });
 }
 function changed() {
   state();
@@ -232,13 +239,15 @@ async function api(route, body) {
           },
           body: JSON.stringify(body),
         },
-  ).catch(error => { throw route === 'upload-video' ? Error('视频上传请求失败，请检查网络或重新启动本地编辑器后重试。') : error; });
+  ).catch(() => { connected = false; updateConnection(); throw Error('本地编辑服务连接失败，请确认「启动唯卡内容编辑器.bat」仍在运行。'); });
   if (route === 'upload-video' && r.status === 413) throw Error('视频文件超过服务器允许的上传大小（50 MB）。请压缩视频后重新上传。');
   const result = await r.json().catch(error => { throw route === 'upload-video' ? Error('视频文件保存失败，请重试。服务器未返回有效响应。') : error; });
   if (route === 'upload-video' && !r.ok) throw Error('视频文件保存失败，请重试。原因：' + (result.error || '服务端拒绝文件'));
-  if (!r.ok) throw Error(result.error);
+  if (!r.ok) throw Error(result.error || '本地编辑服务操作失败');
   return result;
 }
+function updateConnection() { $('connection').textContent = `编辑器服务 · ${connected ? '● 已连接' : '● 连接失败'}`; $('connection').className = connected ? 'connected' : 'disconnected'; state(); }
+async function checkConnection() { try { const r = await fetch('/api/health', { cache: 'no-store' }); const body = await r.json(); connected = r.ok && body.ok; } catch { connected = false; } updateConnection(); return connected; }
 function accept(result) {
   data = result.data;
   baseline = structuredClone(data);
@@ -283,6 +292,7 @@ async function assets() {
 }
 async function load() {
   try {
+    if (!await checkConnection()) throw Error('本地编辑服务连接失败，请确认「启动唯卡内容编辑器.bat」仍在运行。');
     accept(await api('content'));
     message(
       '已读取本地内容源。空字段允许保存，Placeholder 需人工确认资料后改为已填写。',
@@ -402,9 +412,9 @@ function dashboard(root) {
     }
 }
 const isImage = (key, path) =>
-  /^(image|desktopImage|mobileImage|cover|poster|logo|qrcode|ogImage)$/.test(
+  /^(image|desktopImage|mobileImage|poster|logo|qrcode|ogImage)$/.test(
     key,
-  ) || ['gallery', 'detailImages'].includes(path.at(-2));
+  ) || ['images', 'detailImages'].includes(path.at(-2));
 function refCount(url) {
   let count = 0;
   walk(data, (v) => {
@@ -509,9 +519,7 @@ function imageField(parent, key, path, holder, displayLabel = labels[key] || '�
       const result = await api('upload', { name, extension, bytes });
       parent[key] = result.path;
       await refresh();
-      message(
-        '图片已上传；点击保存后网站采用新图片。资料状态请在核对文案后确认。',
-      );
+      message('图片已上传，当前修改待保存。');
     } catch (e) {
       message(e.message);
       await refresh();
@@ -611,7 +619,24 @@ function videoField(parent, key, path, holder) {
   );
   box.append(actions, file); holder.append(box); void refresh();
 }
-function fields(obj, root, path) {
+function heroPreview(item, index, path) {
+  const preview = el('section', undefined, 'hero-page-preview');
+  preview.style.backgroundImage = item.desktopImage ? `linear-gradient(90deg,#000d 0%,#0008 42%,#0001 80%),url("${item.desktopImage}")` : 'linear-gradient(120deg,#080808,#252525)';
+  const copy = el('div', undefined, 'hero-page-preview-copy');
+  const add = (tag, key, fallback, cls) => {
+    const node = el(tag, item[key] || '未填写', cls);
+    node.dataset.pagePreview = [...path, key].join('.');
+    node.style.fontSize = `${data.site.textSizes[node.dataset.pagePreview] || fallback}px`;
+    copy.append(node);
+  };
+  add('small', 'eyebrow', 11, 'hero-preview-eyebrow');
+  add('h3', 'title', 52, 'hero-preview-title');
+  add('strong', 'highlight', 52, 'hero-preview-highlight');
+  add('p', item.subtitle ? 'subtitle' : 'description', 17, 'hero-preview-description');
+  preview.append(copy);
+  return preview;
+}
+function fields(obj, root, path, skip = []) {
   const grid = el('div', undefined, 'fields');
   root.append(grid);
   const desktopKey = 'desktopImage' in obj ? 'desktopImage' : 'image';
@@ -626,6 +651,9 @@ function fields(obj, root, path) {
     grid.append(pair);
   }
   for (const [key, value] of Object.entries(obj)) {
+    if (skip.includes(key)) continue;
+    if (key === 'textSizes') continue;
+    if (path.slice(0, 2).join('.') === 'home.heroSlides' && ['ctaPrimary', 'ctaSecondary', 'ctaSecondaryLink', 'detail'].includes(key)) continue;
     if (pairedImages && [desktopKey, 'mobileImage'].includes(key)) continue;
     const at = [...path, key];
     if (path.join('.') === 'home.video' && key === 'src') { videoField(obj, key, at, grid); continue; }
@@ -692,13 +720,82 @@ function fields(obj, root, path) {
           ? null
           : Number(input.value)
         : input.value;
+      if (visualText) preview.textContent = input.value || '文字预览';
+      document.querySelectorAll(`[data-page-preview="${at.join('.')}"]`).forEach((node) => { node.textContent = input.value || '未填写'; });
       changed();
     };
     label.append(input);
+    const visualText = typeof value === 'string' && !['id', 'status', 'href', 'canonical', 'ogImage', 'src', 'image', 'desktopImage', 'mobileImage', 'poster', 'logo', 'qrcode', 'ctaPrimaryLink', 'ctaSecondaryLink'].includes(key);
+    if (visualText) {
+      const size = el('input');
+      size.type = 'number'; size.min = '8'; size.max = '160'; size.step = '1';
+      size.value = data.site.textSizes[at.join('.')] || '';
+      size.dataset.fontSizePath = at.join('.');
+      size.placeholder = '默认'; size.setAttribute('aria-label', `${labels[key] || key}字号`);
+      size.oninput = () => {
+        const amount = Number(size.value);
+        if (size.value && Number.isFinite(amount)) data.site.textSizes[at.join('.')] = Math.min(160, Math.max(8, amount));
+        else delete data.site.textSizes[at.join('.')];
+        preview.style.fontSize = size.value ? `${data.site.textSizes[at.join('.')]}px` : '';
+        document.querySelectorAll(`[data-page-preview="${at.join('.')}"]`).forEach((node) => { node.style.fontSize = `${data.site.textSizes[at.join('.')] || ({ eyebrow: 11, title: 52, highlight: 52, subtitle: 17, description: 17, ctaPrimary: 14, ctaSecondary: 14 }[key] || 16)}px`; });
+        changed();
+      };
+      const preview = el('output', value || '文字预览', 'text-preview');
+      if (size.value) preview.style.fontSize = `${size.value}px`;
+      const sizeLabel = el('label', '字号 px ', 'font-size-control'); sizeLabel.append(size);
+      label.append(sizeLabel, preview);
+    }
     grid.append(label);
   }
 }
 function array(items, key, root, path) {
+  if (key === 'previewImages' && path[0] === 'cases') {
+    const photos = data.cases[Number(path[1])].images;
+    const box = el('div', undefined, 'case-preview-picker');
+    box.append(el('p', '未指定时自动使用图片排序前 3 张。可从当前案例照片选择最多 3 张。', 'hint'));
+    if (!photos.length) box.append(el('p', '请先上传案例图片。', 'empty'));
+    photos.forEach((src, index) => {
+      const label = el('label', undefined, 'case-preview-choice'); const check = el('input'); check.type = 'checkbox'; check.checked = items.includes(src); check.onchange = () => { if (check.checked) { if (items.length >= 3) { check.checked = false; message('列表预览最多选择 3 张图片。'); return; } items.push(src); } else items.splice(items.indexOf(src), 1); changed(); }; const image = el('img'); image.src = src; image.alt = `图片 ${index + 1}`; label.append(check, image, el('span', String(index + 1).padStart(2, '0'))); box.append(label);
+    });
+    root.append(box); return;
+  }
+  const name = sections[key] || labels[key] || '内容';
+  const makeItem = () => {
+    const item = structuredClone(templates[key] ?? '');
+    if (item && typeof item === 'object' && 'id' in item) {
+      let n = 1;
+      while (items.some((x) => x.id === `${key.toLowerCase()}-${n}`)) n++;
+      item.id = `${key.toLowerCase()}-${n}`;
+    }
+    return item;
+  };
+  const add = () => { items.push(makeItem()); render(); };
+  const toolbar = el('div', undefined, 'actions list-toolbar');
+  toolbar.dataset.listPath = path.join('.');
+  toolbar.append(el('strong', `当前 ${items.length} 项`), button(`新增${name}`, add));
+  const label = el('label', '数量 ');
+  const count = el('input');
+  count.type = 'number'; count.min = '0'; count.max = '1000'; count.step = '1';
+  count.value = String(items.length);
+  count.setAttribute('aria-label', `${name}数量`);
+  label.append(count);
+  toolbar.append(label, button('应用数量', () => {
+    const target = Number(count.value);
+    if (!count.value.trim() || !Number.isInteger(target) || target < 0 || target > 1000) {
+      message('请输入 0–1000 的整数数量。'); return;
+    }
+    if (target < items.length && !confirm(`将删除末尾 ${items.length - target} 项，保留前 ${target} 项。保存前可取消恢复，素材文件不会删除。是否继续？`)) return;
+    while (items.length < target) items.push(makeItem());
+    items.splice(target);
+    render();
+  }));
+  root.append(toolbar, el('p', '可新增、删除及排序。增加数量会创建空白项；减少数量会从末尾删除。点击保存后网站生效。', 'hint'));
+  if (key === 'images' && path[0] === 'cases') {
+    const batch = el('input'); batch.type = 'file'; batch.accept = '.jpg,.jpeg,.png,.webp,.avif'; batch.multiple = true; batch.hidden = true;
+    batch.onchange = async () => { const files = [...batch.files]; try { for (const file of files) { if (file.size > 20 * 1048576) throw Error(`${file.name} 超过 20 MB`); const extension = file.name.split('.').at(-1).toLowerCase(); if (!['jpg','jpeg','png','webp','avif'].includes(extension)) throw Error(`${file.name} 类型不支持`); const bytes = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.onerror = reject; reader.readAsDataURL(file); }); const result = await api('upload', { name: `case-${path[1]}-${items.length + 1}`, extension, bytes }); items.push(result.path); } message(`已加入 ${files.length} 张案例图片；点击保存后生效。`); render(); } catch (e) { message(e.message); } finally { batch.value = ''; } };
+    root.append(button('批量上传图片', () => batch.click()), batch);
+    if (items.length > 30) root.append(el('p', '当前案例图片较多，可能增加页面加载时间，建议优化图片体积或拆分案例。', 'warn'));
+  }
   items.forEach((item, index) => {
     const group = el('fieldset');
     group.append(
@@ -724,6 +821,11 @@ function array(items, key, root, path) {
       button('删除此项', () => {
         if (confirm('删除此内容项？保存前可取消恢复。')) {
           items.splice(index, 1);
+          if (key === 'images' && path[0] === 'cases') {
+            const item = data.cases[Number(path[1])];
+            item.previewImages = item.previewImages.filter((src) => items.includes(src));
+            for (const src of items) if (item.previewImages.length < 3 && !item.previewImages.includes(src)) item.previewImages.push(src);
+          }
           render();
         }
       }),
@@ -743,22 +845,64 @@ function array(items, key, root, path) {
       };
       group.append(input);
     }
+    if (key === 'heroSlides' && item && typeof item === 'object') group.append(heroPreview(item, index, [...path, String(index)]));
     root.append(group);
   });
   if (!items.length)
     root.append(el('p', '暂无内容，可添加客户真实资料。', 'empty'));
   root.append(
-    button(`新增${sections[key] || labels[key] || '内容'}`, () => {
-      const item = structuredClone(templates[key] ?? '');
-      if (item && typeof item === 'object' && 'id' in item) {
-        let n = 1;
-        while (items.some((x) => x.id === `${key.toLowerCase()}-${n}`)) n++;
-        item.id = `${key.toLowerCase()}-${n}`;
-      }
-      items.push(item);
-      render();
-    }),
+    button(`新增${name}`, add),
   );
+}
+function caseImageManager(item, caseIndex, root) {
+  const images = item.images;
+  const title = `CASE ${String(caseIndex + 1).padStart(2, '0')} · ${item.title || '未命名案例'}`;
+  root.append(el('h3', `${title} · ${images.filter(Boolean).length} PHOTOS`), el('p', `添加图片至：${title}`, 'hint'));
+  const file = el('input'); file.type = 'file'; file.accept = '.jpg,.jpeg,.png,.webp,.avif'; file.multiple = true; file.hidden = true;
+  const upload = button('批量上传图片', () => { if (!connected) return message('本地编辑服务连接失败，请确认「启动唯卡内容编辑器.bat」仍在运行。'); file.click(); });
+  file.onchange = async () => {
+    const files = [...file.files]; if (!files.length) return;
+    let success = 0; const failures = [];
+    busy = true; state('● 图片上传中');
+    try {
+      for (const [number, chosen] of files.entries()) {
+        message(`正在上传 ${number + 1} / ${files.length}`);
+        try {
+          if (chosen.size > 20 * 1048576) throw Error('超过 20 MB');
+          const extension = chosen.name.split('.').at(-1).toLowerCase();
+          if (!['jpg', 'jpeg', 'png', 'webp', 'avif'].includes(extension)) throw Error('格式不支持');
+          const bytes = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.onerror = () => reject(Error('无法读取文件')); reader.readAsDataURL(chosen); });
+          const result = await api('upload', { name: `case-${caseIndex + 1}-${images.length + success + 1}`, extension, bytes });
+          const empty = images.findIndex((value) => !value); if (empty >= 0) images[empty] = result.path; else images.push(result.path); success++;
+        } catch (error) { failures.push(`${chosen.name}：${error.message}`); }
+      }
+      message(failures.length ? `已上传 ${success} 张；失败 ${failures.length} 张：${failures.join('；')}` : `已上传 ${success} 张图片，当前修改待保存。`);
+      render();
+    } finally { busy = false; file.value = ''; state(); }
+  };
+  const view = el('div', undefined, 'actions');
+  const thumb = button('缩略图', () => { caseImageView = 'thumb'; localStorage.setItem('voocoo-editor-case-view', caseImageView); render(); });
+  const expanded = button('展开全部', () => { caseImageView = 'expanded'; localStorage.setItem('voocoo-editor-case-view', caseImageView); render(); });
+  if (caseImageView === 'thumb') thumb.className = 'primary'; else expanded.className = 'primary'; view.append(upload, file, el('span', '视图：', 'hint'), thumb, expanded); root.append(view);
+  const grid = el('div', undefined, `case-image-grid ${caseImageView}`); root.append(grid);
+  images.forEach((src, imageIndex) => {
+    const card = el('section', undefined, 'case-image-card'); card.append(el('strong', String(imageIndex + 1).padStart(2, '0')));
+    const actions = el('div', undefined, 'actions');
+    const up = button('上移', () => { if (!imageIndex) return; [images[imageIndex - 1], images[imageIndex]] = [images[imageIndex], images[imageIndex - 1]]; render(); }); up.disabled = imageIndex === 0;
+    const down = button('下移', () => { if (imageIndex === images.length - 1) return; [images[imageIndex + 1], images[imageIndex]] = [images[imageIndex], images[imageIndex + 1]]; render(); }); down.disabled = imageIndex === images.length - 1;
+    actions.append(up, down, button('删除', () => { if (!confirm('删除该图片项？')) return; const removed = images.splice(imageIndex, 1)[0]; item.previewImages = item.previewImages.filter((value) => value !== removed); for (const value of images) if (item.previewImages.length < 3 && value && !item.previewImages.includes(value)) item.previewImages.push(value); render(); }));
+    card.append(actions); imageField(images, imageIndex, ['cases', String(caseIndex), 'images', String(imageIndex)], card, `图片 ${String(imageIndex + 1).padStart(2, '0')}`); grid.append(card);
+  });
+  if (!images.length) grid.append(el('p', '暂无图片，可批量上传。', 'empty'));
+}
+function caseManager(root) {
+  if (!data.cases.some((item) => item.id === activeCaseId)) activeCaseId = data.cases[0]?.id || '';
+  const tabs = el('div', undefined, 'case-tabs');
+  data.cases.forEach((item, index) => { const tab = button(`CASE ${String(index + 1).padStart(2, '0')} ${item.title || ''}`, () => { activeCaseId = item.id; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); }); if (item.id === activeCaseId) tab.className = 'active'; tabs.append(tab); });
+  const add = button('+ 新增案例', () => { const item = structuredClone(templates.cases); let n = 1; while (data.cases.some((entry) => entry.id === `cases-${n}`)) n++; item.id = `cases-${n}`; data.cases.push(item); activeCaseId = item.id; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); }); tabs.append(add); root.append(tabs);
+  const index = data.cases.findIndex((item) => item.id === activeCaseId); if (index < 0) return;
+  const item = data.cases[index], form = el('fieldset'); form.append(el('legend', `当前：CASE ${String(index + 1).padStart(2, '0')} · ${item.title || '未命名案例'}`));
+  const actions = el('div', undefined, 'actions'); actions.append(button('案例上移', () => { if (!index) return; [data.cases[index - 1], data.cases[index]] = [data.cases[index], data.cases[index - 1]]; render(); }), button('案例下移', () => { if (index === data.cases.length - 1) return; [data.cases[index + 1], data.cases[index]] = [data.cases[index], data.cases[index + 1]]; render(); }), button('删除当前案例', () => { if (!confirm('删除当前案例？')) return; data.cases.splice(index, 1); activeCaseId = data.cases[index]?.id || data.cases[index - 1]?.id || ''; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); })); form.append(actions); fields(item, form, ['cases', String(index)], ['images']); caseImageManager(item, index, form); root.append(form);
 }
 function render() {
   if (!data) return;
@@ -782,7 +926,9 @@ function render() {
         void assets();
       }),
     );
-  } else if (section === 'video')
+  } else if (section === 'cases')
+    caseManager($('content'));
+  else if (section === 'video')
     fields(data.home.video, $('content'), ['home', 'video']);
   else if (Array.isArray(data[section]))
     array(data[section], section, $('content'), [section]);
@@ -813,7 +959,7 @@ $('save').onclick = async () => {
     busy = false;
     $('content').inert = false;
     $('nav').inert = false;
-    $('save').disabled = !dirty();
+    state();
   }
 };
 $('cancel').onclick = () => {
@@ -827,6 +973,7 @@ $('cancel').onclick = () => {
 $('reload').onclick = () => {
   if (!busy && (!dirty() || confirm('放弃未保存修改并重新读取？'))) void load();
 };
+$('reconnect').onclick = async () => { await checkConnection(); message(connected ? '编辑器服务已连接。' : '本地编辑服务连接失败，请确认「启动唯卡内容编辑器.bat」仍在运行。'); };
 $('preview').onclick = async () => {
   const win = window.open('about:blank', 'voocoo-preview');
   try {
@@ -858,3 +1005,4 @@ window.addEventListener('beforeunload', (event) => {
   }
 });
 await load();
+window.setInterval(() => { void checkConnection(); }, 30000);
