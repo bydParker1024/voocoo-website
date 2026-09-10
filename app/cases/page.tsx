@@ -1,9 +1,13 @@
-import type { Metadata } from 'next';
-/* oxlint-disable next/no-img-element */
 import { ArrowRight } from 'lucide-react';
 import { InnerPage } from '@/components/inner-page';
-import { ResponsiveImage } from '@/components/responsive-image';
 import { cases } from '@/content/site-data';
-
-export const metadata: Metadata = { title: '案例分享｜VooCoo 唯卡', description: '查看 VooCoo 唯卡汽车漆面保护膜应用案例页面。当前案例内容为开发阶段示例。', alternates: { canonical: '/cases/' }, openGraph: { title: '案例分享｜VooCoo 唯卡', description: '查看 VooCoo 唯卡汽车漆面保护膜应用案例页面。当前案例内容为开发阶段示例。' } };
-export default function CasesPage() { return <InnerPage activeHref="/cases/" eyebrow="CASE STORIES" title={<>案例分享</>} description="每一辆车，都有属于自己的保护方式。当前案例内容为网站开发阶段示例，正式内容待客户提供。"><section className="inner-section"><div className="case-list">{cases.map((item, index) => <article className="case-detail" key={item.id}><ResponsiveImage src={item.cover} alt="VooCoo 案例展示占位图" width={800} height={600} /><div><small>案例 {String(index + 1).padStart(2, '0')} · {item.status === 'placeholder' ? '资料待更新' : item.product}</small><h2>{item.title}</h2><h3>{item.subtitle}</h3><p>{item.description}</p><button className="text-link" disabled>资料待更新 <ArrowRight size={16} /></button></div></article>)}</div></section></InnerPage>; }
+import { pageMetadata } from '@/content/metadata';
+export const metadata = pageMetadata('cases');
+const previews = (item: (typeof cases)[number]) => (item.previewImages.length ? item.previewImages : item.images).slice(0, 3);
+export default function CasesPage() {
+  const visibleCases = cases.filter((item) => item.visible && item.images.length);
+  return <InnerPage activeHref="/cases/" eyebrow="CASE STORIES" title={<>案例分享</>} description="每一辆车，都有属于自己的保护方式。当前案例内容为网站开发阶段示例，正式内容待客户提供。"><section className="inner-section"><div className="case-list">
+    {visibleCases.map((item, index) => { const images = previews(item); return <article className="case-detail case-list-card" key={item.id}><div className="case-previews" style={{ gridTemplateColumns: `repeat(${images.length}, minmax(0, 1fr))` }}>{images.map((src, imageIndex) => <div className="case-preview" key={src}><img src={src} alt={`${item.title} - 图片 ${String(imageIndex + 1).padStart(2, '0')}`} width={520} height={680} loading="lazy" /></div>)}</div><div><small>CASE / {String(index + 1).padStart(2, '0')}</small><h2>{item.title}</h2>{item.description && <p>{item.description}</p>}<b className="case-photo-count">{item.images.length} PHOTOS</b><a className="text-link" href={`/cases/${item.id}/`}>查看完整案例 <ArrowRight size={16} /></a></div></article>; })}
+    {!visibleCases.length && <p className="case-empty">案例资料持续更新中</p>}
+  </div></section></InnerPage>;
+}
