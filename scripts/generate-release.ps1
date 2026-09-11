@@ -1,9 +1,7 @@
-[CmdletBinding()]
-param([string]$ReleaseVersion)
-
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $projectDir = Split-Path -Parent $PSScriptRoot
 $releaseRoot = Join-Path (Split-Path -Parent $projectDir) 'weika-website-release'
+$ReleaseVersion = Read-Host '请输入本次 Release 版本号（例如 v1.2）'
 $ReleaseVersion = $ReleaseVersion.Trim()
 if (-not $ReleaseVersion -or $ReleaseVersion -in '.', '..' -or $ReleaseVersion -match '[<>:"/\\|?*\x00-\x1F]') {
   Write-Host '错误：版本号不能为空，且不能包含 Windows 文件名非法字符。' -ForegroundColor Red
