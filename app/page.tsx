@@ -25,7 +25,6 @@ import {
   products as contentProducts,
   cases as contentCases,
   company,
-  brand,
   site,
 } from '@/content/site-data';
 import { ResponsiveImage } from '@/components/responsive-image';
@@ -48,6 +47,7 @@ const productSeries = [
 const validCases = contentCases.filter((item) => item.visible && item.images.length);
 const featuredCases = validCases.filter((item) => item.featured);
 const homeCases = (featuredCases.length ? featuredCases : validCases).slice(0, 3);
+const hasHomeVideo = Boolean(home.video.enabled && home.video.src);
 
 const primaryNavigation = site.navigation.filter((item) =>
   ['/products/', '/cases/', '/stores/'].includes(item.href),
@@ -309,8 +309,9 @@ export default function Home() {
             ))}
           </div>
         </section>
-        <section className="home-brand-video" aria-label={home.video.title || '唯卡品牌影片'}>
-        {filmStarted && home.video.enabled && home.video.src ? (
+        {hasHomeVideo && (
+          <section className="home-brand-video" aria-label={home.video.title || '唯卡品牌影片'}>
+        {filmStarted ? (
           <>
             <video
               key={home.video.src}
@@ -330,7 +331,6 @@ export default function Home() {
         <button
           className="brand-film"
           onClick={() => { setFilmError(false); setFilmStarted(true); }}
-          disabled={!home.video.enabled || !home.video.src}
           aria-label={home.video.title || '观看唯卡品牌影片'}
         >
           <img
@@ -340,109 +340,14 @@ export default function Home() {
             width={1920}
             height={855}
           />
-          {home.video.enabled && home.video.src && <span className="film-play">
+          <span className="film-play">
             <i />
-          </span>}
+          </span>
           <small>{home.video.title || 'VooCoo FILM'}</small>
         </button>
         )}
         </section>
-        {home.sections.map((item) => (
-          <section
-            key={item.id}
-            className={
-              item.layout === 'right' ? 'window-section' : 'paint-section'
-            }
-            id={item.id}
-            style={{
-              backgroundImage: item.image ? `url("${item.image}")` : 'none',
-            }}
-          >
-            <div className="section-container">
-              <div className="product-copy">
-                <p>{item.eyebrow}</p>
-                <h2>{item.title}</h2>
-                <hr />
-                <p>{item.text}</p>
-                {item.id === 'paint' && (
-                  <div className="feature-list">
-                    <span>
-                      <b>01</b>耐候
-                    </span>
-                    <span>
-                      <b>02</b>防护
-                    </span>
-                    <span>
-                      <b>03</b>光泽
-                    </span>
-                  </div>
-                )}
-                {['paint', 'window'].includes(item.id) && (
-                  <button
-                    className={
-                      item.id === 'paint'
-                        ? 'button button-brand'
-                        : 'button button-ghost'
-                    }
-                    onClick={() =>
-                      open(item.id === 'paint' ? '漆面保护膜' : '汽车窗膜')
-                    }
-                  >
-                    {item.id === 'paint' ? '了解漆面保护膜' : '了解汽车窗膜'}{' '}
-                    <ArrowRight size={16} />
-                  </button>
-                )}
-              </div>
-            </div>
-          </section>
-        ))}
-        <section
-          id="brand"
-          className="brand-statement"
-          aria-label="唯卡品牌介绍"
-        >
-          <p>{brand.subtitle}</p>
-          <strong>{site.brandEnglish}</strong>
-          <div>
-            <h2>{brand.title}</h2>
-            <a className="text-link" href="/products/#brand">
-              了解品牌 <ArrowRight size={16} />
-            </a>
-          </div>
-        </section>
-        <section className="news-section" id="news">
-          <div className="section-heading section-heading-row">
-            <div>
-              <p>VooCoo JOURNAL</p>
-              <h2>新闻资讯</h2>
-            </div>
-            <button className="text-link" onClick={() => open('全部资讯')}>
-              全部资讯 <ArrowRight size={16} />
-            </button>
-          </div>
-          <div className="news-grid">
-            {stories.map((item) => (
-              <article key={item.id}>
-                <button
-                  className="news-image"
-                  onClick={() => open(item.id)}
-                  aria-label={item.title}
-                >
-                  <img
-                    src={item.image || undefined}
-                    alt={item.title}
-                    loading="lazy"
-                  />
-                  <time dateTime={item.date}>{item.date}</time>
-                </button>
-                <h3>{item.title}</h3>
-                <button className="text-link" onClick={() => open(item.id)}>
-                  阅读全文 <ArrowRight size={15} />
-                </button>
-              </article>
-            ))}
-          </div>
-        </section>
+        )}
       </main>
       <footer id="contact">
         <div className="footer-main">

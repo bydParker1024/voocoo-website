@@ -160,11 +160,11 @@ export const home: SiteContent["home"] = {
     }
   ],
   "video": {
-    "enabled": true,
+    "enabled": false,
     "title": "VooCoo 品牌影片",
     "description": "正式宣传视频待客户提供。",
     "poster": "/assets/content/home-video-poster.png",
-    "src": "/assets/videos/home-brand-video-2.mp4",
+    "src": "",
     "type": "local",
     "status": "placeholder"
   },
