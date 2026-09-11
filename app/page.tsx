@@ -39,6 +39,12 @@ const products = contentProducts.map((p) => ({
   title: p.name,
   en: p.englishName,
 }));
+const productSeries = [
+  ['U', 'U SERIES', 'U系列', '均衡型隐形车衣，兼顾提亮、防护与耐久表现。', '8.5mil', '10年质保', '德国拜耳基材', '疏水涂层'],
+  ['V', 'V SERIES', 'V系列', '覆盖 7.5–9.5mil 多规格选择，满足不同防护需求。', '7.5–9.5mil', '5–10年质保', '万华 / 科思创', '亲水 / 疏水疏油涂层'],
+  ['PC', 'PC SERIES', 'PC系列', '旗舰级高性能车衣，更高规格防护与更长质保周期。', '9.5mil', '15年质保', '聚碳酸酯 TPU', '纳米高分子疏水疏油涂层'],
+  ['S', 'S SERIES', 'S系列', '兼顾漆面保护与视觉风格表达，提供亮黑与哑光等效果选择。', '7.5–8.5mil', '5–7年质保', '拜耳 TPU 基膜', '热修复疏水涂层'],
+] as const;
 const validCases = contentCases.filter((item) => item.visible && item.images.length);
 const featuredCases = validCases.filter((item) => item.featured);
 const homeCases = (featuredCases.length ? featuredCases : validCases).slice(0, 3);
@@ -244,35 +250,28 @@ export default function Home() {
           </div>
         </section>
         <section className="products" aria-labelledby="products-title">
-          <div className="section-heading">
-            <p>PRODUCT SYSTEM</p>
-            <h2 id="products-title">为每一程，留下专属保护</h2>
+          <div className="section-heading product-system-heading">
+            <div><p>PRODUCT SYSTEM</p><h2 id="products-title">为每一程，留下专属保护</h2></div>
+            <div><span>唯卡隐形车衣拥有完整产品矩阵，覆盖 7.5–9.5mil 厚度、多种 TPU 基材与不同涂层体系，满足从基础防护到高阶光学防护的多样需求。</span><a className="text-link" href="/products/">探索全部产品 <ArrowRight size={16} /></a></div>
           </div>
           <div className="product-grid">
-            {products.map((product) => (
+            {productSeries.map(([series, english, label, description, thickness, warranty, material, coating], index) => {
+              const seriesProducts = products.filter((product) => product.series === series);
+              const cover = seriesProducts.find((product) => product.image)?.image;
+              return (
               <a
-                key={product.id}
+                key={series}
                 className="product-card"
-                aria-label={`探索${product.title}`}
-                href="/products/"
+                aria-label={`探索${label}`}
+                href={`/products/?series=${series}`}
               >
-                <img
-                  src={product.image || undefined}
-                  alt=""
-                  loading="lazy"
-                  width={640}
-                  height={409}
-                />
+                {cover && <img src={cover} alt="" loading="lazy" width={640} height={409} />}
                 <span className="product-overlay">
-                  <b>{product.code}</b>
-                  <i>{product.en}</i>
-                  <strong>{product.title}</strong>
-                  <em>
-                    探索产品 <ArrowRight size={16} />
-                  </em>
+                  <b>{String(index + 1).padStart(2, '0')}</b><i>{english}</i><strong>{label}</strong><p>{description}</p>
+                  <small>{thickness} · {warranty}<br />{material} · {coating}</small><em>探索 {label} <ArrowRight size={16} /></em>
                 </span>
-              </a>
-            ))}
+              </a>);
+            })}
           </div>
         </section>
         <section className="cases" aria-labelledby="cases-title">

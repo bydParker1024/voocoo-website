@@ -238,6 +238,8 @@ export async function validate(data, original) {
       throw Error('门店图片类型错误');
   }
   for (const p of data.products) {
+    if (!['U', 'V', 'PC', 'S'].includes(p.series)) throw Error('产品系列错误');
+    if (!['seriesLabel', 'thickness', 'warranty', 'material', 'coating', 'adhesive'].every((key) => typeof p[key] === 'string')) throw Error('产品参数字段错误');
     if (
       ![p.tags, p.features, p.detailImages].every(
         (a) => Array.isArray(a) && a.every((v) => typeof v === 'string'),

@@ -192,56 +192,57 @@ export const home: SiteContent["home"] = {
 
 export const products: SiteContent["products"] = [
   {
-    "id": "ocean",
+    "id": "u85",
     "number": "01",
-    "name": "xxx系列",
-    "englishName": "VooCoo PPF",
+    "name": "U85",
+    "englishName": "U SERIES",
+    "series": "U",
+    "seriesLabel": "U系列",
     "subtitle": "",
     "category": "漆面保护膜",
-    "description": "测试专用",
-    "image": "/assets/hero.png",
+    "description": "均衡型隐形车衣，兼顾提亮、防护与耐久表现。",
+    "image": "/assets/products/u85.png",
     "mobileImage": "",
     "tags": [],
     "features": [],
     "specs": [],
     "detailContent": "",
-    "status": "placeholder",
-    "detailImages": []
+    "status": "published", "detailImages": [], "thickness": "8.5mil", "warranty": "10年", "material": "德国拜耳", "coating": "疏水涂层", "adhesive": ""
   },
   {
-    "id": "series-02",
+    "id": "v10",
     "number": "02",
-    "name": "产品资料待更新",
-    "englishName": "VooCoo PPF SERIES 02",
+    "name": "V10 Ultra", "englishName": "V SERIES", "series": "V", "seriesLabel": "V系列",
     "subtitle": "",
     "category": "漆面保护膜",
-    "description": "针对不同车辆与使用场景提供更多产品选择，具体型号及产品参数待客户正式资料确认。",
-    "image": "/assets/paint.jpg",
+    "description": "轻量级高透保护，适配日常漆面防护需求。", "image": "/assets/products/v10.jpg",
     "mobileImage": "",
     "tags": [],
     "features": [],
     "specs": [],
     "detailContent": "",
-    "status": "placeholder",
-    "detailImages": []
+    "status": "published", "detailImages": [], "thickness": "7.5mil", "warranty": "5年", "material": "万华聚氨酯 TPU 基膜", "coating": "嵌入式热修复亲水涂层", "adhesive": "车衣专用压敏胶"
   },
   {
-    "id": "series-03",
+    "id": "v100",
     "number": "03",
-    "name": "更多产品即将上线",
-    "englishName": "VooCoo PPF SERIES 03",
+    "name": "V100 Ultra", "englishName": "V SERIES", "series": "V", "seriesLabel": "V系列",
     "subtitle": "",
     "category": "漆面保护膜",
-    "description": "产品信息正在完善中，正式产品资料将在客户确认后更新。",
-    "image": "/assets/window.png",
+    "description": "均衡规格的高透保护方案。", "image": "/assets/products/v100.jpg",
     "mobileImage": "",
     "tags": [],
     "features": [],
     "specs": [],
     "detailContent": "",
-    "status": "placeholder",
-    "detailImages": []
-  }
+    "status": "published", "detailImages": [], "thickness": "8.5mil", "warranty": "5年", "material": "万华聚氨酯 TPU 基膜", "coating": "嵌入式热修复亲水涂层", "adhesive": "车衣专用压敏胶"
+  },
+  { "id": "v200", "number": "04", "name": "V200 Ultra", "englishName": "V SERIES", "series": "V", "seriesLabel": "V系列", "subtitle": "", "category": "漆面保护膜", "description": "长效疏水疏油防护方案。", "image": "", "mobileImage": "", "tags": [], "features": [], "specs": [], "detailContent": "", "status": "published", "detailImages": [], "thickness": "8.5mil", "warranty": "10年", "material": "科思创 TPU 基膜", "coating": "疏水疏油涂层", "adhesive": "亚什兰胶水" },
+  { "id": "v300", "number": "05", "name": "V300 Ultra", "englishName": "V SERIES", "series": "V", "seriesLabel": "V系列", "subtitle": "", "category": "漆面保护膜", "description": "高阶光学防护与超亮疏水表现。", "image": "", "mobileImage": "", "tags": [], "features": [], "specs": [], "detailContent": "", "status": "published", "detailImages": [], "thickness": "9.5mil", "warranty": "10年", "material": "科思创铸造级聚已内酯TPU基膜", "coating": "超亮疏水涂层", "adhesive": "" },
+  { "id": "pc95", "number": "06", "name": "PC95 Ultra", "englishName": "PC SERIES", "series": "PC", "seriesLabel": "PC系列", "subtitle": "", "category": "漆面保护膜", "description": "旗舰级高性能车衣，更高规格防护与更长质保周期。", "image": "/assets/products/pc95.jpg", "mobileImage": "", "tags": [], "features": [], "specs": [], "detailContent": "", "status": "published", "detailImages": [], "thickness": "9.5mil", "warranty": "15年", "material": "万华聚碳酸酯 TPU 基膜", "coating": "纳米高分子疏水疏油涂层", "adhesive": "" },
+  { "id": "s80", "number": "07", "name": "S80 Ultra", "englishName": "S SERIES", "series": "S", "seriesLabel": "S系列", "subtitle": "", "category": "漆面保护膜", "description": "兼顾漆面保护与视觉风格表达。", "image": "/assets/products/s80.jpg", "mobileImage": "", "tags": [], "features": [], "specs": [], "detailContent": "", "status": "published", "detailImages": [], "thickness": "8.5mil", "warranty": "7年", "material": "拜耳聚氨酯 TPU 基膜", "coating": "嵌入式热修复疏水涂层", "adhesive": "亚什兰压敏胶水" },
+  { "id": "s70-gloss", "number": "08", "name": "S70 Ultra 亮黑", "englishName": "S SERIES", "series": "S", "seriesLabel": "S系列", "subtitle": "", "category": "漆面保护膜", "description": "亮黑视觉效果与漆面保护兼得。", "image": "/assets/products/s70-gloss-black.jpg", "mobileImage": "", "tags": [], "features": [], "specs": [], "detailContent": "", "status": "published", "detailImages": [], "thickness": "7.5mil", "warranty": "5年", "material": "拜耳聚氨酯 TPU 基膜", "coating": "嵌入式热修复疏水涂层", "adhesive": "亚什兰压敏胶水" },
+  { "id": "s70-matte", "number": "09", "name": "S70 Ultra 哑光", "englishName": "S SERIES", "series": "S", "seriesLabel": "S系列", "subtitle": "", "category": "漆面保护膜", "description": "哑光质感与漆面保护兼得。", "image": "/assets/products/s70-matte.jpg", "mobileImage": "", "tags": [], "features": [], "specs": [], "detailContent": "", "status": "published", "detailImages": [], "thickness": "7.5mil", "warranty": "5年", "material": "拜耳聚氨酯 TPU 基膜", "coating": "嵌入式热修复疏水涂层", "adhesive": "亚什兰压敏胶水" }
 ];
 
 export const cases: SiteContent["cases"] = [

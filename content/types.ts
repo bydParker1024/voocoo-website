@@ -80,6 +80,8 @@ export type SiteContent = {
     number: string;
     name: string;
     englishName: string;
+    series: 'U' | 'V' | 'PC' | 'S';
+    seriesLabel: string;
     subtitle: string;
     category: string;
     description: string;
@@ -90,6 +92,11 @@ export type SiteContent = {
     specs: { name: string; value: string }[];
     detailImages: string[];
     detailContent: string;
+    thickness: string;
+    warranty: string;
+    material: string;
+    coating: string;
+    adhesive: string;
     status: ContentStatus;
   }[];
   cases: {
