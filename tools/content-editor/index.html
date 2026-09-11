@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>VooCoo 唯卡内容编辑器</title>
+    <link rel="stylesheet" href="/editor.css" />
+    <script type="module" src="/editor.js"></script>
+  </head>
+  <body>
+    <aside>
+      <h1>VooCoo <small>唯卡内容编辑器</small></h1>
+      <nav id="nav" aria-label="栏目"></nav>
+      <p>仅本机 · 开发工具</p>
+    </aside>
+    <main>
+      <header>
+        <h2 id="title">网站内容状态</h2>
+        <span id="connection" role="status">编辑器服务 · 检测中</span><span id="state" role="status">读取中</span>
+      </header>
+      <p id="message" role="status"></p>
+      <div id="content"></div>
+      <footer>
+        <button id="save" class="primary">保存</button
+        ><button id="cancel">取消本次修改</button
+        ><button id="preview">预览网站 ↗</button
+        ><button id="restore">恢复最近保存前版本</button
+        ><button id="reload">重新读取</button>
+        <button id="reconnect">重新检测服务</button>
+      </footer>
+    </main>
+  </body>
+</html>

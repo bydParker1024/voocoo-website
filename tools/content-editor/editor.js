@@ -58,6 +58,7 @@ const labels = {
   date: '日期',
   images: '案例图片',
   previewImages: '列表预览图片（最多 3 张）',
+  featured: '首页推荐',
   visible: '在案例页显示',
   province: '省份',
   city: '城市',
@@ -143,6 +144,7 @@ const templates = {
     description: '',
     images: [],
     previewImages: [],
+    featured: false,
     visible: false,
     status: 'placeholder',
   },
@@ -250,6 +252,7 @@ function updateConnection() { $('connection').textContent = `编辑器服务 · 
 async function checkConnection() { try { const r = await fetch('/api/health', { cache: 'no-store' }); const body = await r.json(); connected = r.ok && body.ok; } catch { connected = false; } updateConnection(); return connected; }
 function accept(result) {
   data = result.data;
+  data.cases.forEach((item) => { if (typeof item.featured !== 'boolean') item.featured = false; });
   baseline = structuredClone(data);
   revision = result.revision;
   token = result.token || token;
@@ -715,6 +718,11 @@ function fields(obj, root, path, skip = []) {
     input.value = typeof value === 'boolean' ? '' : (value ?? '');
     input.dataset.path = at.join('.');
     input.oninput = () => {
+      if (key === 'featured' && input.checked && data.cases.filter((item) => item.featured && item !== obj).length >= 3) {
+        input.checked = false;
+        message('首页最多推荐 3 个案例，请先取消其他推荐案例。');
+        return;
+      }
       obj[key] = typeof value === 'boolean' ? input.checked : ['latitude', 'longitude'].includes(key)
         ? input.value === ''
           ? null
@@ -901,7 +909,7 @@ function caseManager(root) {
   data.cases.forEach((item, index) => { const tab = button(`CASE ${String(index + 1).padStart(2, '0')} ${item.title || ''}`, () => { activeCaseId = item.id; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); }); if (item.id === activeCaseId) tab.className = 'active'; tabs.append(tab); });
   const add = button('+ 新增案例', () => { const item = structuredClone(templates.cases); let n = 1; while (data.cases.some((entry) => entry.id === `cases-${n}`)) n++; item.id = `cases-${n}`; data.cases.push(item); activeCaseId = item.id; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); }); tabs.append(add); root.append(tabs);
   const index = data.cases.findIndex((item) => item.id === activeCaseId); if (index < 0) return;
-  const item = data.cases[index], form = el('fieldset'); form.append(el('legend', `当前：CASE ${String(index + 1).padStart(2, '0')} · ${item.title || '未命名案例'}`));
+  const item = data.cases[index], form = el('fieldset'); form.append(el('legend', `当前：CASE ${String(index + 1).padStart(2, '0')} · ${item.title || '未命名案例'}`), el('p', '首页最多展示 3 个推荐案例；未设置时自动使用排序最前的 3 个有效案例。', 'hint'));
   const actions = el('div', undefined, 'actions'); actions.append(button('案例上移', () => { if (!index) return; [data.cases[index - 1], data.cases[index]] = [data.cases[index], data.cases[index - 1]]; render(); }), button('案例下移', () => { if (index === data.cases.length - 1) return; [data.cases[index + 1], data.cases[index]] = [data.cases[index], data.cases[index + 1]]; render(); }), button('删除当前案例', () => { if (!confirm('删除当前案例？')) return; data.cases.splice(index, 1); activeCaseId = data.cases[index]?.id || data.cases[index - 1]?.id || ''; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); })); form.append(actions); fields(item, form, ['cases', String(index)], ['images']); caseImageManager(item, index, form); root.append(form);
 }
 function render() {

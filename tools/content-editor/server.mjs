@@ -46,7 +46,7 @@ export async function startEditor(port = 4310) {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
       });
-      res.end(JSON.stringify(value));
+      res.end(JSON.stringify(code >= 400 ? { success: false, ...value } : { success: true, ...value }));
     };
     try {
       const host = `127.0.0.1:${server.address().port}`;
@@ -69,6 +69,7 @@ export async function startEditor(port = 4310) {
       );
       const url = new URL(req.url, `http://${host}`);
       if (req.method === 'GET') {
+        if (url.pathname === '/api/health') return json({ ok: true });
         if (url.pathname === '/api/content') {
           const current = await read();
           return json({
@@ -266,11 +267,16 @@ export async function startEditor(port = 4310) {
       }
       json({ error: 'Not found' }, 404);
     } catch (error) {
-      if (!res.headersSent) json({ error: error.message }, 400);
+      console.error(`[editor-api] ${req.method} ${req.url}: ${error.message}`);
+      if (!res.headersSent) json({ error: error.message || '本地编辑服务操作失败' }, 400);
       else res.end();
     } finally {
       if (ownsMutation) mutationBusy = false;
     }
+  });
+  server.on('clientError', (error, socket) => {
+    console.error(`[editor-api] client error: ${error.message}`);
+    socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
   });
   await new Promise((resolve, reject) => {
     server.once('error', reject);

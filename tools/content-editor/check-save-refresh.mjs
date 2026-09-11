@@ -1,0 +1,31 @@
+import { createRequire } from 'node:module';
+import assert from 'node:assert/strict';
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const browser = await chromium.launch({ channel: 'msedge', headless: true });
+try {
+  const editor = await browser.newPage();
+  const site = await browser.newPage();
+  await editor.goto('http://127.0.0.1:4310/', { waitUntil: 'networkidle' });
+  await editor.getByRole('button', { name: '首页', exact: true }).click();
+  const title = editor.locator('[data-path="home.heroSlides.0.title"]');
+  const original = await title.inputValue();
+  const marker = `${original} 保存验收`;
+  await title.fill(marker);
+  await editor.locator('#save').click();
+  await editor.locator('#message').filter({ hasText: '保存成功' }).waitFor();
+  await site.goto('http://127.0.0.1:3000/', { waitUntil: 'networkidle' });
+  assert.equal(await site.locator('.hero-slide').first().locator('h1').textContent().then(text => text?.includes(marker)), true);
+  await title.fill(original);
+  await editor.locator('#save').click();
+  await editor.locator('#message').filter({ hasText: '保存成功' }).waitFor();
+  await site.reload({ waitUntil: 'networkidle' });
+  assert.equal((await site.locator('.hero-slide').first().locator('h1').textContent())?.includes('保存验收'), false);
+  assert.equal(await site.locator('.mega-menu').count(), 0);
+  assert.deepEqual(await site.locator('.desktop-nav .nav-item').evaluateAll(nodes => nodes.map(node => node.getAttribute('href'))), ['/products/', '/cases/', '/stores/']);
+  assert.equal(await site.locator('.hero-actions').count(), 0);
+  assert.equal(await site.locator('.hero-slide').first().getAttribute('href'), '/products/');
+  await site.locator('.hero-slide').first().click({ position: { x: 900, y: 400 } });
+  await site.waitForURL('**/products/');
+  console.log('PASS: 保存刷新、直接导航、Hero 整图跳转；原文案已恢复。');
+} finally { await browser.close(); }

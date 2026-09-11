@@ -7,27 +7,75 @@
       "scroll": 360,
       "images": [
         {
-          "src": "/assets/warranty.png",
+          "src": "/assets/hero.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1829,
+            860
           ]
         },
         {
-          "src": "/assets/booking.png",
+          "src": "/assets/paint.jpg",
           "ok": true,
           "natural": [
-            640,
-            409
+            1649,
+            873
           ]
         },
         {
-          "src": "/assets/stores.png",
+          "src": "/assets/news-window.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/paint.jpg",
+          "ok": true,
+          "natural": [
+            1649,
+            873
+          ]
+        },
+        {
+          "src": "/assets/window.png",
+          "ok": true,
+          "natural": [
+            1920,
+            436
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/news-window.png",
+          "ok": true,
+          "natural": [
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/news-paint.png",
+          "ok": true,
+          "natural": [
+            686,
+            320
           ]
         },
         {
@@ -64,11 +112,18 @@
         }
       ],
       "backgrounds": [
-        "url(\"http://127.0.0.1:50879/assets/hero.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/news-window.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/window.png\")"
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "url(\"http://127.0.0.1:60569/assets/paint.jpg\")",
+        "url(\"http://127.0.0.1:60569/assets/window.png\")",
+        "radial-gradient(circle at 20% 15%, rgba(255, 101, 0, 0.12), rgba(0, 0, 0, 0) 35%), none"
       ],
       "errors": [],
       "failed": []
@@ -79,27 +134,75 @@
       "scroll": 390,
       "images": [
         {
-          "src": "/assets/warranty.png",
+          "src": "/assets/hero.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1829,
+            860
           ]
         },
         {
-          "src": "/assets/booking.png",
+          "src": "/assets/paint.jpg",
           "ok": true,
           "natural": [
-            640,
-            409
+            1649,
+            873
           ]
         },
         {
-          "src": "/assets/stores.png",
+          "src": "/assets/news-window.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/paint.jpg",
+          "ok": true,
+          "natural": [
+            1649,
+            873
+          ]
+        },
+        {
+          "src": "/assets/window.png",
+          "ok": true,
+          "natural": [
+            1920,
+            436
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/news-window.png",
+          "ok": true,
+          "natural": [
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/news-paint.png",
+          "ok": true,
+          "natural": [
+            686,
+            320
           ]
         },
         {
@@ -136,11 +239,18 @@
         }
       ],
       "backgrounds": [
-        "url(\"http://127.0.0.1:50879/assets/hero.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/news-window.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/window.png\")"
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "url(\"http://127.0.0.1:60569/assets/paint.jpg\")",
+        "url(\"http://127.0.0.1:60569/assets/window.png\")",
+        "radial-gradient(circle at 20% 15%, rgba(255, 101, 0, 0.12), rgba(0, 0, 0, 0) 35%), none"
       ],
       "errors": [],
       "failed": []
@@ -151,27 +261,75 @@
       "scroll": 414,
       "images": [
         {
-          "src": "/assets/warranty.png",
+          "src": "/assets/hero.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1829,
+            860
           ]
         },
         {
-          "src": "/assets/booking.png",
+          "src": "/assets/paint.jpg",
           "ok": true,
           "natural": [
-            640,
-            409
+            1649,
+            873
           ]
         },
         {
-          "src": "/assets/stores.png",
+          "src": "/assets/news-window.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/paint.jpg",
+          "ok": true,
+          "natural": [
+            1649,
+            873
+          ]
+        },
+        {
+          "src": "/assets/window.png",
+          "ok": true,
+          "natural": [
+            1920,
+            436
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/news-window.png",
+          "ok": true,
+          "natural": [
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/news-paint.png",
+          "ok": true,
+          "natural": [
+            686,
+            320
           ]
         },
         {
@@ -208,11 +366,18 @@
         }
       ],
       "backgrounds": [
-        "url(\"http://127.0.0.1:50879/assets/hero.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/news-window.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/window.png\")"
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "url(\"http://127.0.0.1:60569/assets/paint.jpg\")",
+        "url(\"http://127.0.0.1:60569/assets/window.png\")",
+        "radial-gradient(circle at 20% 15%, rgba(255, 101, 0, 0.12), rgba(0, 0, 0, 0) 35%), none"
       ],
       "errors": [],
       "failed": []
@@ -223,27 +388,75 @@
       "scroll": 768,
       "images": [
         {
-          "src": "/assets/warranty.png",
+          "src": "/assets/hero.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1829,
+            860
           ]
         },
         {
-          "src": "/assets/booking.png",
+          "src": "/assets/paint.jpg",
           "ok": true,
           "natural": [
-            640,
-            409
+            1649,
+            873
           ]
         },
         {
-          "src": "/assets/stores.png",
+          "src": "/assets/news-window.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/paint.jpg",
+          "ok": true,
+          "natural": [
+            1649,
+            873
+          ]
+        },
+        {
+          "src": "/assets/window.png",
+          "ok": true,
+          "natural": [
+            1920,
+            436
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/news-window.png",
+          "ok": true,
+          "natural": [
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/news-paint.png",
+          "ok": true,
+          "natural": [
+            686,
+            320
           ]
         },
         {
@@ -280,11 +493,18 @@
         }
       ],
       "backgrounds": [
-        "url(\"http://127.0.0.1:50879/assets/hero.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/news-window.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/window.png\")"
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(4, 4, 4, 0.74), rgba(4, 4, 4, 0.15) 56%, rgba(4, 4, 4, 0.72))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "url(\"http://127.0.0.1:60569/assets/paint.jpg\")",
+        "url(\"http://127.0.0.1:60569/assets/window.png\")",
+        "radial-gradient(circle at 20% 15%, rgba(255, 101, 0, 0.12), rgba(0, 0, 0, 0) 35%), none"
       ],
       "errors": [],
       "failed": []
@@ -295,27 +515,75 @@
       "scroll": 1366,
       "images": [
         {
-          "src": "/assets/warranty.png",
+          "src": "/assets/hero.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1829,
+            860
           ]
         },
         {
-          "src": "/assets/booking.png",
+          "src": "/assets/paint.jpg",
           "ok": true,
           "natural": [
-            640,
-            409
+            1649,
+            873
           ]
         },
         {
-          "src": "/assets/stores.png",
+          "src": "/assets/news-window.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/paint.jpg",
+          "ok": true,
+          "natural": [
+            1649,
+            873
+          ]
+        },
+        {
+          "src": "/assets/window.png",
+          "ok": true,
+          "natural": [
+            1920,
+            436
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/news-window.png",
+          "ok": true,
+          "natural": [
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/news-paint.png",
+          "ok": true,
+          "natural": [
+            686,
+            320
           ]
         },
         {
@@ -352,11 +620,18 @@
         }
       ],
       "backgrounds": [
-        "url(\"http://127.0.0.1:50879/assets/hero.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/news-window.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/window.png\")"
+        "linear-gradient(90deg, rgba(4, 4, 4, 0.86) 0%, rgba(4, 4, 4, 0.53) 41%, rgba(4, 4, 4, 0.04) 80%), linear-gradient(rgba(0, 0, 0, 0) 65%, rgba(4, 4, 4, 0.48))",
+        "linear-gradient(90deg, rgba(4, 4, 4, 0.86) 0%, rgba(4, 4, 4, 0.53) 41%, rgba(4, 4, 4, 0.04) 80%), linear-gradient(rgba(0, 0, 0, 0) 65%, rgba(4, 4, 4, 0.48))",
+        "linear-gradient(90deg, rgba(4, 4, 4, 0.86) 0%, rgba(4, 4, 4, 0.53) 41%, rgba(4, 4, 4, 0.04) 80%), linear-gradient(rgba(0, 0, 0, 0) 65%, rgba(4, 4, 4, 0.48))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "url(\"http://127.0.0.1:60569/assets/paint.jpg\")",
+        "url(\"http://127.0.0.1:60569/assets/window.png\")",
+        "radial-gradient(circle at 20% 15%, rgba(255, 101, 0, 0.12), rgba(0, 0, 0, 0) 35%), none"
       ],
       "errors": [],
       "failed": []
@@ -367,27 +642,75 @@
       "scroll": 1440,
       "images": [
         {
-          "src": "/assets/warranty.png",
+          "src": "/assets/hero.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1829,
+            860
           ]
         },
         {
-          "src": "/assets/booking.png",
+          "src": "/assets/paint.jpg",
           "ok": true,
           "natural": [
-            640,
-            409
+            1649,
+            873
           ]
         },
         {
-          "src": "/assets/stores.png",
+          "src": "/assets/news-window.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/paint.jpg",
+          "ok": true,
+          "natural": [
+            1649,
+            873
+          ]
+        },
+        {
+          "src": "/assets/window.png",
+          "ok": true,
+          "natural": [
+            1920,
+            436
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/news-window.png",
+          "ok": true,
+          "natural": [
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/news-paint.png",
+          "ok": true,
+          "natural": [
+            686,
+            320
           ]
         },
         {
@@ -424,11 +747,18 @@
         }
       ],
       "backgrounds": [
-        "url(\"http://127.0.0.1:50879/assets/hero.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/news-window.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/window.png\")"
+        "linear-gradient(90deg, rgba(4, 4, 4, 0.86) 0%, rgba(4, 4, 4, 0.53) 41%, rgba(4, 4, 4, 0.04) 80%), linear-gradient(rgba(0, 0, 0, 0) 65%, rgba(4, 4, 4, 0.48))",
+        "linear-gradient(90deg, rgba(4, 4, 4, 0.86) 0%, rgba(4, 4, 4, 0.53) 41%, rgba(4, 4, 4, 0.04) 80%), linear-gradient(rgba(0, 0, 0, 0) 65%, rgba(4, 4, 4, 0.48))",
+        "linear-gradient(90deg, rgba(4, 4, 4, 0.86) 0%, rgba(4, 4, 4, 0.53) 41%, rgba(4, 4, 4, 0.04) 80%), linear-gradient(rgba(0, 0, 0, 0) 65%, rgba(4, 4, 4, 0.48))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "url(\"http://127.0.0.1:60569/assets/paint.jpg\")",
+        "url(\"http://127.0.0.1:60569/assets/window.png\")",
+        "radial-gradient(circle at 20% 15%, rgba(255, 101, 0, 0.12), rgba(0, 0, 0, 0) 35%), none"
       ],
       "errors": [],
       "failed": []
@@ -439,27 +769,75 @@
       "scroll": 1920,
       "images": [
         {
-          "src": "/assets/warranty.png",
+          "src": "/assets/hero.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1829,
+            860
           ]
         },
         {
-          "src": "/assets/booking.png",
+          "src": "/assets/paint.jpg",
           "ok": true,
           "natural": [
-            640,
-            409
+            1649,
+            873
           ]
         },
         {
-          "src": "/assets/stores.png",
+          "src": "/assets/news-window.png",
           "ok": true,
           "natural": [
-            640,
-            409
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/paint.jpg",
+          "ok": true,
+          "natural": [
+            1649,
+            873
+          ]
+        },
+        {
+          "src": "/assets/window.png",
+          "ok": true,
+          "natural": [
+            1920,
+            436
+          ]
+        },
+        {
+          "src": "/assets/hero.png",
+          "ok": true,
+          "natural": [
+            1829,
+            860
+          ]
+        },
+        {
+          "src": "/assets/news-window.png",
+          "ok": true,
+          "natural": [
+            1018,
+            574
+          ]
+        },
+        {
+          "src": "/assets/news-paint.png",
+          "ok": true,
+          "natural": [
+            686,
+            320
           ]
         },
         {
@@ -496,11 +874,18 @@
         }
       ],
       "backgrounds": [
-        "url(\"http://127.0.0.1:50879/assets/hero.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/news-window.png\")",
-        "url(\"http://127.0.0.1:50879/assets/paint.jpg\")",
-        "url(\"http://127.0.0.1:50879/assets/window.png\")"
+        "linear-gradient(90deg, rgba(4, 4, 4, 0.86) 0%, rgba(4, 4, 4, 0.53) 41%, rgba(4, 4, 4, 0.04) 80%), linear-gradient(rgba(0, 0, 0, 0) 65%, rgba(4, 4, 4, 0.48))",
+        "linear-gradient(90deg, rgba(4, 4, 4, 0.86) 0%, rgba(4, 4, 4, 0.53) 41%, rgba(4, 4, 4, 0.04) 80%), linear-gradient(rgba(0, 0, 0, 0) 65%, rgba(4, 4, 4, 0.48))",
+        "linear-gradient(90deg, rgba(4, 4, 4, 0.86) 0%, rgba(4, 4, 4, 0.53) 41%, rgba(4, 4, 4, 0.04) 80%), linear-gradient(rgba(0, 0, 0, 0) 65%, rgba(4, 4, 4, 0.48))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.78))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "linear-gradient(rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.8))",
+        "url(\"http://127.0.0.1:60569/assets/paint.jpg\")",
+        "url(\"http://127.0.0.1:60569/assets/window.png\")",
+        "radial-gradient(circle at 20% 15%, rgba(255, 101, 0, 0.12), rgba(0, 0, 0, 0) 35%), none"
       ],
       "errors": [],
       "failed": []

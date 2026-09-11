@@ -1,29 +1,504 @@
-export type ContentStatus = 'placeholder' | 'published';
+import type { SiteContent, Store } from './types';
 
-export const site = { brandChinese: '唯卡', brandEnglish: 'VooCoo', navigation: [{ href: '/products/', label: '产品介绍' }, { href: '/cases/', label: '案例分享' }, { href: '/stores/', label: '门店查询' }, { href: '/#brand', label: '品牌介绍' }], seo: { title: 'VooCoo 唯卡｜汽车漆面保护膜', description: 'VooCoo 唯卡，探索汽车漆面保护膜、汽车窗膜及专业服务。精致的保护，为不凡而生。' } } as const;
-export const company = { companyName: '', description: '', address: '', phone: '', email: '', wechat: '', qrcode: '', copyright: '© 2026 VooCoo 唯卡。保留所有权利。', icp: '', status: 'placeholder' as ContentStatus };
-export const home = {
-  heroSlides: [
-    { id: 'ocean', eyebrow: 'VooCoo PAINT PROTECTION FILM', title: '漆面保护膜', highlight: 'OCEAN 系列', description: '多款产品满足不同需求　守护爱车宛若初见', desktopImage: '/assets/hero.png', mobileImage: '', ctaPrimary: '探索产品', ctaSecondary: '了解唯卡', detail: 'OCEAN系列', status: 'placeholder' as ContentStatus },
-    { id: 'protection', eyebrow: 'VooCoo PAINT PROTECTION FILM', title: '精致的保护', highlight: '不凡的选择', description: '守护原车光彩　让每一程始终不凡', desktopImage: '/assets/paint.jpg', mobileImage: '', ctaPrimary: '探索产品', ctaSecondary: '了解唯卡', detail: '漆面保护膜', status: 'placeholder' as ContentStatus },
-    { id: 'window', eyebrow: 'VooCoo WINDOW FILM', title: '隔热有道', highlight: '舒适随行', description: '清晰视野与舒适体验　一路从容向前', desktopImage: '/assets/news-window.png', mobileImage: '', ctaPrimary: '探索产品', ctaSecondary: '了解唯卡', detail: '汽车窗膜', status: 'placeholder' as ContentStatus },
+export const site: SiteContent["site"] = {
+  "brandChinese": "唯卡",
+  "brandEnglish": "VooCoo",
+  "navigation": [
+    {
+      "href": "/products/",
+      "label": "产品介绍"
+    },
+    {
+      "href": "/cases/",
+      "label": "案例分享"
+    },
+    {
+      "href": "/stores/",
+      "label": "门店查询"
+    }
   ],
-  stories: [
-    { id: 'ocean-story', title: '案例资料待更新', date: '', image: '/assets/hero.png', text: '案例资料待更新。正式案例图片、车型、施工门店与说明将在客户确认后替换。', status: 'placeholder' as ContentStatus },
-    { id: 'window-story', title: '案例资料待更新', date: '', image: '/assets/news-window.png', text: '案例资料待更新。正式案例图片、车型、施工门店与说明将在客户确认后替换。', status: 'placeholder' as ContentStatus },
-    { id: 'installation-story', title: '案例资料待更新', date: '', image: '/assets/news-paint.png', text: '案例资料待更新。正式案例图片、车型、施工门店与说明将在客户确认后替换。', status: 'placeholder' as ContentStatus },
-  ],
-  video: { poster: '/assets/video-poster.png', src: '', status: 'placeholder' as ContentStatus },
+  "logo": "",
+  "textSizes": {}
 };
-export const products = [
-  { id: 'ocean', number: '01', name: 'OCEAN 系列', englishName: 'VooCoo PPF', subtitle: '', category: '漆面保护膜', description: '面向日常车辆使用需求的漆面保护产品系列，兼顾外观表现与日常防护体验。', image: '/assets/hero.png', mobileImage: '', tags: [], features: [], specs: [], detailContent: '', status: 'placeholder' as ContentStatus },
-  { id: 'series-02', number: '02', name: '产品资料待更新', englishName: 'VooCoo PPF SERIES 02', subtitle: '', category: '漆面保护膜', description: '针对不同车辆与使用场景提供更多产品选择，具体型号及产品参数待客户正式资料确认。', image: '/assets/paint.jpg', mobileImage: '', tags: [], features: [], specs: [], detailContent: '', status: 'placeholder' as ContentStatus },
-  { id: 'series-03', number: '03', name: '更多产品即将上线', englishName: 'VooCoo PPF SERIES 03', subtitle: '', category: '漆面保护膜', description: '产品信息正在完善中，正式产品资料将在客户确认后更新。', image: '/assets/window.png', mobileImage: '', tags: [], features: [], specs: [], detailContent: '', status: 'placeholder' as ContentStatus },
+
+export const company: SiteContent["company"] = {
+  "companyName": "杭州唯卡科技有限公司",
+  "description": "杭州唯卡科技有限公司主营汽车隔热膜、隐形车衣、改色膜、居家隔热膜、防护防爆膜、定制改色膜等业务。公司配备专业团队和先进设备，在汽车贴膜、改装升级领域具有国内领先的技术实力。",
+  "address": "浙江省杭州市拱墅区兴业街29号10幢202室",
+  "phone": "18968329999",
+  "email": "306329018@qq.com",
+  "wechat": "",
+  "qrcode": "",
+  "copyright": "© 2026 杭州唯卡科技有限公司。保留所有权利。",
+  "icp": "",
+  "status": "published"
+};
+
+export const home: SiteContent["home"] = {
+  "heroSlides": [
+    {
+      "id": "ocean",
+      "eyebrow": "VooCoo PAINT PROTECTION FILM",
+      "title": "漆面保护膜",
+      "highlight": "唯卡车衣.始终如一",
+      "description": "让爱车时刻如新，永葆青春\n",
+      "desktopImage": "/assets/content/home-hero-slides-0-desktop-image.jpg",
+      "mobileImage": "/assets/content/home-hero-slides-0-mobile-image.jpg",
+      "ctaPrimary": "探索产品",
+      "ctaSecondary": "了解唯卡",
+      "detail": "OCEAN系列",
+      "status": "placeholder",
+      "subtitle": "",
+      "ctaPrimaryLink": "",
+      "ctaSecondaryLink": ""
+    },
+    {
+      "id": "protection",
+      "eyebrow": "VooCoo PAINT PROTECTION FILM",
+      "title": "精致的保护",
+      "highlight": "唯卡车衣.始终如一",
+      "description": "让爱车时刻如新，永葆青春\n",
+      "desktopImage": "/assets/content/home-hero-slides-1-desktop-image.jpg",
+      "mobileImage": "/assets/content/home-hero-slides-1-mobile-image.jpg",
+      "ctaPrimary": "探索产品",
+      "ctaSecondary": "了解唯卡",
+      "detail": "漆面保护膜",
+      "status": "placeholder",
+      "subtitle": "",
+      "ctaPrimaryLink": "",
+      "ctaSecondaryLink": ""
+    },
+    {
+      "id": "window",
+      "eyebrow": "VooCoo WINDOW FILM",
+      "title": "隔热有道",
+      "highlight": "唯卡车衣.始终如一",
+      "description": "让爱车时刻如新，永葆青春\n",
+      "desktopImage": "/assets/content/home-hero-slides-2-desktop-image.jpg",
+      "mobileImage": "/assets/content/home-hero-slides-2-mobile-image.jpg",
+      "ctaPrimary": "探索产品",
+      "ctaSecondary": "了解唯卡",
+      "detail": "汽车窗膜",
+      "status": "placeholder",
+      "subtitle": "",
+      "ctaPrimaryLink": "",
+      "ctaSecondaryLink": ""
+    },
+    {
+      "id": "heroslides-1",
+      "eyebrow": "",
+      "title": "",
+      "highlight": "",
+      "subtitle": "",
+      "description": "",
+      "desktopImage": "/assets/content/home-hero-slides-3-desktop-image.jpg",
+      "mobileImage": "",
+      "ctaPrimary": "",
+      "ctaSecondary": "",
+      "ctaPrimaryLink": "",
+      "ctaSecondaryLink": "",
+      "detail": "",
+      "status": "placeholder"
+    },
+    {
+      "id": "heroslides-2",
+      "eyebrow": "",
+      "title": "",
+      "highlight": "",
+      "subtitle": "",
+      "description": "",
+      "desktopImage": "/assets/content/home-hero-slides-4-desktop-image.jpg",
+      "mobileImage": "",
+      "ctaPrimary": "",
+      "ctaSecondary": "",
+      "ctaPrimaryLink": "",
+      "ctaSecondaryLink": "",
+      "detail": "",
+      "status": "placeholder"
+    },
+    {
+      "id": "heroslides-3",
+      "eyebrow": "",
+      "title": "",
+      "highlight": "",
+      "subtitle": "",
+      "description": "",
+      "desktopImage": "/assets/content/home-hero-slides-5-desktop-image.jpg",
+      "mobileImage": "",
+      "ctaPrimary": "",
+      "ctaSecondary": "",
+      "ctaPrimaryLink": "",
+      "ctaSecondaryLink": "",
+      "detail": "",
+      "status": "placeholder"
+    }
+  ],
+  "stories": [
+    {
+      "id": "ocean-story",
+      "title": "案例资料待更新",
+      "date": "",
+      "image": "/assets/hero.png",
+      "text": "案例资料待更新。正式案例图片、车型、施工门店与说明将在客户确认后替换。",
+      "status": "placeholder"
+    },
+    {
+      "id": "window-story",
+      "title": "案例资料待更新",
+      "date": "",
+      "image": "/assets/news-window.png",
+      "text": "案例资料待更新。正式案例图片、车型、施工门店与说明将在客户确认后替换。",
+      "status": "placeholder"
+    },
+    {
+      "id": "installation-story",
+      "title": "案例资料待更新",
+      "date": "",
+      "image": "/assets/news-paint.png",
+      "text": "案例资料待更新。正式案例图片、车型、施工门店与说明将在客户确认后替换。",
+      "status": "placeholder"
+    }
+  ],
+  "video": {
+    "enabled": true,
+    "title": "VooCoo 品牌影片",
+    "description": "正式宣传视频待客户提供。",
+    "poster": "/assets/content/home-video-poster.png",
+    "src": "/assets/videos/home-brand-video-2.mp4",
+    "type": "local",
+    "status": "placeholder"
+  },
+  "sections": [
+    {
+      "id": "paint",
+      "eyebrow": "VooCoo PPF",
+      "title": "精致的保护，\n源于每一处细节。",
+      "text": "伟大的品牌，总有成就不凡的力量。今天的唯卡，诠释出的是一种近乎不凡的气质。对于唯卡的消费者而言，唯卡是不凡身份的象征。",
+      "image": "/assets/paint.jpg",
+      "layout": "left",
+      "status": "placeholder"
+    },
+    {
+      "id": "window",
+      "eyebrow": "WINDOW FILM",
+      "title": "智能光谱选择技术，\n让舒适自然发生。",
+      "text": "唯卡汽车隔热膜，关注每一次出行的舒适与清晰。以精致工艺守护车内空间，让阳光与风景，一路恰到好处。",
+      "image": "/assets/window.png",
+      "layout": "right",
+      "status": "placeholder"
+    }
+  ]
+};
+
+export const products: SiteContent["products"] = [
+  {
+    "id": "ocean",
+    "number": "01",
+    "name": "xxx系列",
+    "englishName": "VooCoo PPF",
+    "subtitle": "",
+    "category": "漆面保护膜",
+    "description": "测试专用",
+    "image": "/assets/hero.png",
+    "mobileImage": "",
+    "tags": [],
+    "features": [],
+    "specs": [],
+    "detailContent": "",
+    "status": "placeholder",
+    "detailImages": []
+  },
+  {
+    "id": "series-02",
+    "number": "02",
+    "name": "产品资料待更新",
+    "englishName": "VooCoo PPF SERIES 02",
+    "subtitle": "",
+    "category": "漆面保护膜",
+    "description": "针对不同车辆与使用场景提供更多产品选择，具体型号及产品参数待客户正式资料确认。",
+    "image": "/assets/paint.jpg",
+    "mobileImage": "",
+    "tags": [],
+    "features": [],
+    "specs": [],
+    "detailContent": "",
+    "status": "placeholder",
+    "detailImages": []
+  },
+  {
+    "id": "series-03",
+    "number": "03",
+    "name": "更多产品即将上线",
+    "englishName": "VooCoo PPF SERIES 03",
+    "subtitle": "",
+    "category": "漆面保护膜",
+    "description": "产品信息正在完善中，正式产品资料将在客户确认后更新。",
+    "image": "/assets/window.png",
+    "mobileImage": "",
+    "tags": [],
+    "features": [],
+    "specs": [],
+    "detailContent": "",
+    "status": "placeholder",
+    "detailImages": []
+  }
 ];
-export const cases = [
-  { id: 'daily', title: '案例资料待更新', subtitle: 'VooCoo 漆面保护膜应用展示', vehicle: '', product: '', store: '', date: '', cover: '/assets/hero.png', gallery: [], description: '不同驾驶环境会带来不同的漆面保护需求。本案例展示页面布局及信息呈现方式。', status: 'placeholder' as ContentStatus },
-  { id: 'performance', title: '案例资料待更新', subtitle: 'VooCoo PPF 应用展示', vehicle: '', product: '', store: '', date: '', cover: '/assets/news-window.png', gallery: [], description: '针对车身曲面及整体视觉效果，展示产品安装完成后的页面呈现形式。', status: 'placeholder' as ContentStatus },
-  { id: 'suv', title: '案例资料待更新', subtitle: '日常防护与整车视觉展示', vehicle: '', product: '', store: '', date: '', cover: '/assets/news-paint.png', gallery: [], description: '当前为开发阶段内容占位，正式车辆、施工信息与图片由客户后续提供。', status: 'placeholder' as ContentStatus },
+
+export const cases: SiteContent["cases"] = [
+  {
+    "id": "daily",
+    "title": "S70哑光",
+    "vehicle": "极氪 007GT ",
+    "product": "S70哑光",
+    "date": "",
+    "description": "极氪 007GT  S70哑光",
+    "images": [
+      "/assets/content/cases-0-images-0.jpg",
+      "/assets/content/cases-0-images-1.jpg",
+      "/assets/content/cases-0-images-2.jpg",
+      "/assets/content/cases-0-images-3.jpg",
+      "/assets/content/cases-0-images-4.jpg",
+      "/assets/content/cases-0-images-5.jpg",
+      "/assets/content/cases-0-images-6.jpg",
+      "/assets/content/cases-0-images-7.jpg",
+      "/assets/content/cases-0-images-8.jpg"
+    ],
+    "previewImages": [],
+    "visible": true,
+    "status": "placeholder",
+    "featured": false
+  },
+  {
+    "id": "performance",
+    "title": "v100",
+    "vehicle": "领克 07GT",
+    "product": "v100",
+    "date": "",
+    "description": "针对车身曲面及整体视觉效果，展示产品安装完成后的页面呈现形式。",
+    "images": [
+      "/assets/content/case-2-1.jpg",
+      "/assets/content/case-2-3.jpg",
+      "/assets/content/case-2-5.jpg",
+      "/assets/content/case-2-7.jpg",
+      "/assets/content/case-2-9.jpg",
+      "/assets/content/case-2-11.jpg",
+      "/assets/content/case-2-13.jpg",
+      "/assets/content/case-2-15.jpg",
+      "/assets/content/case-2-17.jpg",
+      "/assets/content/case-2-19.jpg",
+      "/assets/content/case-2-21.jpg",
+      "/assets/content/case-2-23.jpg"
+    ],
+    "previewImages": [],
+    "visible": true,
+    "status": "placeholder",
+    "featured": false
+  },
+  {
+    "id": "suv",
+    "title": "v200",
+    "vehicle": "尚界z7",
+    "product": "v200",
+    "date": "",
+    "description": "当前为开发阶段内容占位，正式车辆、施工信息与图片由客户后续提供。",
+    "images": [
+      "/assets/content/case-3-1.jpg",
+      "/assets/content/case-3-3.jpg",
+      "/assets/content/case-3-5.jpg",
+      "/assets/content/case-3-7.jpg",
+      "/assets/content/case-3-9.jpg",
+      "/assets/content/case-3-11.jpg",
+      "/assets/content/case-3-13.jpg",
+      "/assets/content/case-3-15.jpg",
+      "/assets/content/case-3-17.jpg",
+      "/assets/content/case-3-19.jpg"
+    ],
+    "previewImages": [],
+    "visible": true,
+    "status": "placeholder",
+    "featured": false
+  },
+  {
+    "id": "cases-1",
+    "title": "U85",
+    "vehicle": "特斯拉ModleY",
+    "product": "U85",
+    "date": "",
+    "description": "",
+    "images": [
+      "/assets/content/case-4-1.jpg",
+      "/assets/content/case-4-3.jpg",
+      "/assets/content/case-4-5.jpg",
+      "/assets/content/case-4-7.jpg",
+      "/assets/content/case-4-9.jpg"
+    ],
+    "previewImages": [],
+    "visible": true,
+    "status": "placeholder",
+    "featured": false
+  },
+  {
+    "id": "cases-2",
+    "title": "S80",
+    "vehicle": "蔚来ES8",
+    "product": "S80",
+    "date": "",
+    "description": "",
+    "images": [
+      "/assets/content/case-5-1.jpg",
+      "/assets/content/case-5-3.jpg",
+      "/assets/content/case-5-5.jpg",
+      "/assets/content/case-5-7.jpg",
+      "/assets/content/case-5-9.jpg",
+      "/assets/content/case-5-11.jpg",
+      "/assets/content/case-5-13.jpg",
+      "/assets/content/case-5-15.jpg",
+      "/assets/content/case-5-17.jpg",
+      "/assets/content/case-5-19.jpg",
+      "/assets/content/case-5-21.jpg"
+    ],
+    "previewImages": [],
+    "visible": true,
+    "status": "placeholder",
+    "featured": false
+  },
+  {
+    "id": "cases-3",
+    "title": "V300",
+    "vehicle": "蔚来ES9",
+    "product": "V300",
+    "date": "",
+    "description": "",
+    "images": [
+      "/assets/content/case-6-1.jpg",
+      "/assets/content/case-6-3.jpg",
+      "/assets/content/case-6-5.jpg",
+      "/assets/content/case-6-7.jpg",
+      "/assets/content/case-6-9.jpg",
+      "/assets/content/case-6-11.jpg",
+      "/assets/content/case-6-13.jpg",
+      "/assets/content/case-6-15.jpg",
+      "/assets/content/case-6-17.jpg",
+      "/assets/content/case-6-19.jpg",
+      "/assets/content/case-6-21.jpg"
+    ],
+    "previewImages": [],
+    "visible": true,
+    "status": "placeholder",
+    "featured": false
+  },
+  {
+    "id": "cases-4",
+    "title": "v10",
+    "vehicle": "小米YU7GT",
+    "product": "v10",
+    "date": "",
+    "description": "",
+    "images": [
+      "/assets/content/case-7-1.jpg",
+      "/assets/content/case-7-3.jpg",
+      "/assets/content/case-7-5.jpg",
+      "/assets/content/case-7-7.jpg",
+      "/assets/content/case-7-9.jpg",
+      "/assets/content/case-7-11.jpg",
+      "/assets/content/case-7-13.jpg",
+      "/assets/content/case-7-15.jpg"
+    ],
+    "previewImages": [],
+    "visible": true,
+    "status": "placeholder",
+    "featured": false
+  }
 ];
-export type Store = { id: string; province: string; city: string; name: string; address: string; phone: string; businessHours: string; latitude: number | null; longitude: number | null; image: string | null; status: ContentStatus; };
-export const stores: Store[] = [];
+
+export const stores: Store[] = [
+  {
+    "id": "hangzhou-weika",
+    "province": "浙江省",
+    "city": "杭州市",
+    "name": "杭州唯卡科技有限公司",
+    "address": "浙江省杭州市拱墅区兴业街29号10幢202室",
+    "phone": "18968329999",
+    "businessHours": "",
+    "latitude": null,
+    "longitude": null,
+    "image": null,
+    "status": "published"
+  }
+];
+
+export const brand: SiteContent["brand"] = {
+  "title": "杭州唯卡科技有限公司",
+  "subtitle": "ABOUT VooCoo · 关于唯卡",
+  "text": "杭州唯卡科技有限公司主营汽车隔热膜、隐形车衣、改色膜、居家隔热膜、防护防爆膜、定制改色膜等业务。公司配备专业团队和先进设备，在汽车贴膜、改装升级领域具有国内领先的技术实力。",
+  "image": "",
+  "sections": [
+    {
+      "id": "network",
+      "eyebrow": "SERVICE NETWORK",
+      "title": "立足杭州，服务全国",
+      "text": "唯卡科技总部位于杭州市拱墅区，业务遍布全国，主要集中在浙江地区，授权门店100多家。",
+      "image": "",
+      "layout": "left",
+      "status": "published"
+    },
+    {
+      "id": "team",
+      "eyebrow": "TEAM & OPERATIONS",
+      "title": "专业团队，助力门店线上转型",
+      "text": "公司设有财务、人事、新媒体运营、设计、商务、销售、技术、仓储等部门及主播团队，打破传统代理模式。在实现自身新媒体运营销售的同时，帮扶授权门店打造抖音、美团、小红书、视频号等线上平台，推动门店转型升级，同步实现线上化销售模式。",
+      "image": "",
+      "layout": "left",
+      "status": "published"
+    },
+    {
+      "id": "brands",
+      "eyebrow": "BRANDS & PARTNERS",
+      "title": "品牌合作与自主发展",
+      "text": "唯卡科技作为百年品牌3M汽车膜浙江省代理、纳科达NKD品牌浙江省代理，旗下自营品牌“唯卡”系列车衣也在市场上获得众多车企的认可及好评。",
+      "image": "",
+      "layout": "left",
+      "status": "published"
+    }
+  ],
+  "status": "published"
+};
+
+export const seo: SiteContent["seo"] = {
+  "home": {
+    "title": "VooCoo 唯卡｜汽车漆面保护膜",
+    "description": "杭州唯卡科技有限公司主营汽车隔热膜、隐形车衣、改色膜、居家隔热膜、防护防爆膜、定制改色膜等业务。公司配备专业团队和先进设备，在汽车贴膜、改装升级领域具有国内领先的技术实力。",
+    "canonical": "/",
+    "ogImage": ""
+  },
+  "products": {
+    "title": "产品介绍｜VooCoo 唯卡",
+    "description": "了解 VooCoo 唯卡汽车漆面保护产品的开发阶段产品信息。",
+    "canonical": "/products/",
+    "ogImage": ""
+  },
+  "cases": {
+    "title": "案例分享｜VooCoo 唯卡",
+    "description": "查看 VooCoo 唯卡汽车漆面保护膜应用案例页面。当前案例内容为开发阶段示例。",
+    "canonical": "/cases/",
+    "ogImage": ""
+  },
+  "stores": {
+    "title": "门店查询｜VooCoo 唯卡",
+    "description": "杭州唯卡科技有限公司门店地址：浙江省杭州市拱墅区兴业街29号10幢202室。联系电话：18968329999。",
+    "canonical": "/stores/",
+    "ogImage": ""
+  },
+  "brand": {
+    "title": "品牌介绍｜VooCoo 唯卡",
+    "description": "杭州唯卡科技有限公司主营汽车隔热膜、隐形车衣、改色膜、居家隔热膜、防护防爆膜、定制改色膜等业务。公司配备专业团队和先进设备，在汽车贴膜、改装升级领域具有国内领先的技术实力。",
+    "canonical": "/brand/",
+    "ogImage": ""
+  },
+  "contact": {
+    "title": "联系我们｜VooCoo 唯卡",
+    "description": "联系杭州唯卡科技有限公司，电话18968329999，邮箱306329018@qq.com。",
+    "canonical": "/contact/",
+    "ogImage": ""
+  }
+};

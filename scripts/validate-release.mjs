@@ -27,9 +27,12 @@ export async function validateRelease(root) {
   }
   for (const required of ['index.html', '404.html', 'robots.txt', 'favicon.svg']) if (!files.has(required)) errors.push(`Missing ${required}`);
   for (const file of files) {
-    if (/(?:^|\/)(?:\.[^/]+|node_modules|src|scripts|server)(?:\/|$)|\.(?:map|ts|tsx|log|env|cmd|ps1)$/.test(file)) errors.push(`Private/development file: ${file}`);
+    if (/(?:^|\/)editor(?:[-.][^/]*)?\.(?:js|css)$/.test(file)) errors.push(`Private/development file: ${file}`);
+    if (/(?:^|\/)(?:\.[^/]+|node_modules|src|scripts|server|editor|tools|backups|content-editor)(?:\/|$)|\.(?:map|ts|tsx|log|env|cmd|ps1|bak|tmp)$/.test(file)) errors.push(`Private/development file: ${file}`);
+    // Media bytes are not source text; their URLs are checked in HTML/JS below.
     if (!/\.(?:html|css|js|json|rsc|txt|svg)$/.test(file)) continue;
     const text = await readFile(path.join(root, file), 'utf8');
+    if (/x-editor-token|\/api\/(?:upload|save|restore)|VooCoo 内容编辑器|editor\.css|editor\.js/.test(text)) errors.push(`Editor code leaked into Release: ${file}`);
     if (/localhost|127\.0\.0\.1|file:\/\/|\b[A-Za-z]:\\|\.\.\/src\/|-----BEGIN .*PRIVATE KEY|(?:sk-proj-|ghp_)[A-Za-z0-9_-]{15,}/i.test(text)) errors.push(`Development path or credential pattern: ${file}`);
     if (file.endsWith('.html')) {
       for (const m of text.matchAll(/\b(?:src|href|poster)=["']([^"']+)["']/gi)) check(m[1], file);

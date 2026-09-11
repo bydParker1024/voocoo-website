@@ -17,7 +17,9 @@ if ($listener) {
 }
 
 $command = 'cd /d "' + $projectDir + '" && npm run dev -- --host 127.0.0.1 --port ' + $port
-Start-Process -FilePath $env:ComSpec -ArgumentList '/k', $command -WindowStyle Hidden | Out-Null
+# Keep the dev-server console visible so a real crash is diagnosable instead of
+# looking like an unexplained localhost outage in the browser.
+Start-Process -FilePath $env:ComSpec -ArgumentList '/k', $command | Out-Null
 
 $ready = $false
 for ($i = 0; $i -lt 30; $i++) {

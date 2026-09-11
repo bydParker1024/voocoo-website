@@ -28,7 +28,15 @@ try {
   await writeFile(path.join(temporary, '.env'), 'SECRET=test');
   await assert.rejects(validateRelease(temporary), /Private\/development/);
   await rm(path.join(temporary, '.env'));
+  const editorFile = path.join(temporary, 'editor.js');
+  await writeFile(editorFile, '/* local editor must not ship */');
+  await assert.rejects(validateRelease(temporary), /Private\/development/);
+  await rm(editorFile);
+  const leaked = path.join(temporary, 'leaked.js');
+  await writeFile(leaked, 'fetch("/api/save", {headers:{"x-editor-token":"test"}})');
+  await assert.rejects(validateRelease(temporary), /Editor code leaked/);
+  await rm(leaked);
   await writeFile(path.join(temporary, 'robots.txt'), 'User-agent: *\nDisallow: /\n');
   await assert.rejects(validateRelease(temporary), /robots.txt blocks/);
-  console.log('PASS: nine negative cases rejected (resource, case, CSS, JS, development URL, H1, noindex, .env, robots).');
+  console.log('PASS: eleven negative cases rejected (original nine plus editor file and editor API leakage).');
 } finally { await rm(temporary, { recursive: true, force: true }); }

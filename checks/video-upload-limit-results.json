@@ -1,0 +1,14 @@
+[
+  "A ~10MB / save + refresh PASS",
+  "B exactly 50MB / save + refresh PASS",
+  "C >50MB blocked before request; original retained PASS",
+  "D unsupported format PASS",
+  "E save error / original retained PASS",
+  "E network / original retained PASS",
+  "E 413 / original retained PASS",
+  "read failure PASS",
+  "decode failure PASS",
+  "backend 50MB + 1 byte rejected PASS",
+  "request body limit: Content-Length and chunked PASS",
+  "F refresh persistence PASS"
+]

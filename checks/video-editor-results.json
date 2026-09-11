@@ -1,0 +1,25 @@
+{
+  "results": [
+    {
+      "width": 1440,
+      "height": 765,
+      "paused": true,
+      "time": 3,
+      "duration": 20.1,
+      "volume": 0.4,
+      "controls": true,
+      "preload": "none",
+      "src": "http://localhost:3000/assets/videos/home-brand-video-2.mp4",
+      "poster": "http://localhost:3000/assets/content/home-video-poster-2.png",
+      "fit": "contain",
+      "sectionWidth": 1440,
+      "left": 0,
+      "overflow": false,
+      "nextTop": 870.203125,
+      "bottom": 870.203125,
+      "videoWidth": 2560,
+      "videoHeight": 1440
+    }
+  ],
+  "errors": []
+}

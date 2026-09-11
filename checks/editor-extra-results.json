@@ -1,0 +1,10 @@
+{
+  "results": [
+    "已填写门店后再新增空经纬度/图片的门店可保存",
+    "六个页面 SEO Title/Description/OG Image、产品卖点参数详情、多段正文和品牌 Section 生效",
+    "Banner 上下排序与产品嵌套列表添加/取消",
+    "浏览器保存失败状态和输入保留（该用例有预期 HTTP 503）",
+    "恢复最近保存前版本成功"
+  ],
+  "baselineRestored": true
+}

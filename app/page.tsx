@@ -1,6 +1,6 @@
 'use client';
 /* oxlint-disable next/no-img-element, next/no-html-link-for-pages, react/react-compiler */
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -20,123 +20,54 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 
-const menus = [
-  {
-    title: '产品介绍',
-    groups: [
-      [
-        '汽车窗膜',
-        'KC新能源汽车膜',
-        'VE系列',
-        'VP防护隔热膜',
-        'X系列',
-        '经典隔热膜',
-        'K系列',
-      ],
-      [
-        '漆面保护膜',
-        '第三代车衣',
-        '旗舰级产品',
-        '升级加厚',
-        '高端入门',
-        '哑光车衣',
-        'OCEAN系列',
-      ],
-    ],
-  },
-  {
-    title: '案例分享',
-    groups: [['案例中心', '案例分享', '产品介绍', '门店查询', '施工工艺']],
-  },
-  {
-    title: '门店查询',
-    groups: [['关于唯卡', '品牌介绍', '品牌故事', '新闻中心', '联系我们']],
-  },
-];
-const slides = [
-  {
-    image: 'hero.png',
-    eyebrow: 'VooCoo PAINT PROTECTION FILM',
-    title: '漆面保护膜',
-    accent: 'OCEAN 系列',
-    subtitle: '多款产品满足不同需求　守护爱车宛若初见',
-    detail: 'OCEAN系列',
-  },
-  {
-    image: 'paint.jpg',
-    eyebrow: 'VooCoo PAINT PROTECTION FILM',
-    title: '精致的保护',
-    accent: '不凡的选择',
-    subtitle: '守护原车光彩　让每一程始终不凡',
-    detail: '漆面保护膜',
-  },
-  {
-    image: 'news-window.png',
-    eyebrow: 'VooCoo WINDOW FILM',
-    title: '隔热有道',
-    accent: '舒适随行',
-    subtitle: '清晰视野与舒适体验　一路从容向前',
-    detail: '汽车窗膜',
-  },
-];
-const products = [
-  {
-    code: '01',
-    title: '漆面保护膜',
-    en: 'VooCoo PPF',
-    image: 'warranty.png',
-    detail: '漆面保护膜',
-  },
-  {
-    code: '02',
-    title: '汽车窗膜',
-    en: 'WINDOW FILM',
-    image: 'booking.png',
-    detail: '汽车窗膜',
-  },
-  {
-    code: '03',
-    title: '施工工艺',
-    en: 'INSTALLATION',
-    image: 'stores.png',
-    detail: '施工工艺',
-  },
-];
-const stories = [
-  {
-    title: '唯卡漆面保护膜 OCEAN 系列，守护爱车宛若初见',
-    date: '2026-06-01',
-    image: 'hero.png',
-    text: '从通勤出行到远途旅行，车身漆面始终面对道路环境的考验。唯卡漆面保护膜以精致的保护，陪伴每一段旅程。OCEAN 系列提供多种外观选择，让爱车展现属于自己的风格。',
-  },
-  {
-    title: '汽车隔热膜选购指南：让每一次出行更舒适',
-    date: '2026-05-21',
-    image: 'news-window.png',
-    text: '选择汽车窗膜时，可以重点了解可见光透过率、隔热表现、夜间视野与电子信号兼容性。前挡与侧后挡的使用场景各不相同，建议到店体验实物，并结合车辆配置与日常驾驶习惯选择。',
-  },
-  {
-    title: '认识漆面保护膜：材质、工艺与日常养护',
-    date: '2026-05-20',
-    image: 'news-paint.png',
-    text: '漆面保护膜覆盖于原车漆表面，为车身增加一道保护。贴膜前的清洁、裁膜与边角处理，共同影响最终效果。施工后请遵循产品养护说明，定期清洁并检查膜面状态。',
-  },
-];
+import {
+  home,
+  products as contentProducts,
+  cases as contentCases,
+  company,
+  brand,
+  site,
+} from '@/content/site-data';
+import { ResponsiveImage } from '@/components/responsive-image';
+import { ContactDetails } from '@/components/contact-details';
+import { textStyle } from '@/content/typography';
+const slides = home.heroSlides;
+const stories = home.stories;
+const products = contentProducts.map((p) => ({
+  ...p,
+  code: p.number,
+  title: p.name,
+  en: p.englishName,
+}));
+const validCases = contentCases.filter((item) => item.visible && item.images.length);
+const featuredCases = validCases.filter((item) => item.featured);
+const homeCases = (featuredCases.length ? featuredCases : validCases).slice(0, 3);
+
+const primaryNavigation = site.navigation.filter((item) =>
+  ['/products/', '/cases/', '/stores/'].includes(item.href),
+);
 
 export default function Home() {
   const [slide, setSlide] = useState(0);
   const [paused, setPaused] = useState(false);
-  const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cookie, setCookie] = useState(false);
   const [detail, setDetail] = useState<string | null>(null);
+  const [filmStarted, setFilmStarted] = useState(false);
+  const [filmError, setFilmError] = useState(false);
+  const startFilm = useCallback((video: HTMLVideoElement | null) => {
+    if (video) void video.play().catch(() => {});
+  }, []);
   const [scrolled, setScrolled] = useState(false);
   const touchStart = useRef<number | null>(null);
-  const story = stories.find((item) => item.title === detail);
+  const story = stories.find((item) => item.id === detail);
   const service = detail && /查询|预约|联系|体验|经销商/.test(detail);
-  const next = () => setSlide((current) => (current + 1) % slides.length);
+  const next = () =>
+    setSlide((current) => (current + 1) % Math.max(1, slides.length));
   const previous = () =>
-    setSlide((current) => (current + slides.length - 1) % slides.length);
+    setSlide(
+      (current) => (current + slides.length - 1) % Math.max(1, slides.length),
+    );
   useEffect(() => {
     // oxlint-disable-next-line react/react-compiler
     try {
@@ -159,7 +90,6 @@ export default function Home() {
     const onScroll = () => setScrolled(window.scrollY > 24);
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setActiveMenu(null);
         setMobileMenu(false);
       }
     };
@@ -171,9 +101,10 @@ export default function Home() {
     };
   }, []);
   function open(title: string) {
-    setActiveMenu(null);
     setMobileMenu(false);
-    if (title === '新闻中心')
+    if (title === '品牌介绍' || title === '品牌故事')
+      window.location.assign('/products/#brand');
+    else if (title === '新闻中心')
       document.getElementById('news')?.scrollIntoView({ behavior: 'smooth' });
     else setDetail(title);
   }
@@ -196,29 +127,22 @@ export default function Home() {
     <>
       <header
         className={`site-header ${scrolled ? 'is-scrolled' : ''}`}
-        onMouseLeave={() => setActiveMenu(null)}
       >
         <nav className="nav-inner" aria-label="主导航">
           <a className="brand" href="/" aria-label="唯卡首页">
-            {mark}
-            <span className="brand-en">VooCoo</span>
-            <span className="brand-cn">唯卡</span>
+            {site.logo ? (
+              <img className="custom-logo" src={site.logo} alt="" />
+            ) : (
+              mark
+            )}
+            <span className="brand-en">{site.brandEnglish}</span>
+            <span className="brand-cn">{site.brandChinese}</span>
           </a>
           <div className="desktop-nav">
-            {menus.map((menu) => (
-              <button
-                key={menu.title}
-                className={
-                  activeMenu === menu.title ? 'nav-item current' : 'nav-item'
-                }
-                aria-expanded={activeMenu === menu.title}
-                onMouseEnter={() => setActiveMenu(menu.title)}
-                onClick={() => {
-                  window.location.assign(menu.title === '产品介绍' ? '/products/' : menu.title === '案例分享' ? '/cases/' : '/stores/');
-                }}
-              >
-                {menu.title}
-              </button>
+            {primaryNavigation.map((item) => (
+              <a key={item.href} className="nav-item" href={item.href}>
+                {item.label}
+              </a>
             ))}
           </div>
           <button className="nav-contact" onClick={() => open('联系我们')}>
@@ -233,38 +157,12 @@ export default function Home() {
             {mobileMenu ? <X /> : <Menu />}
           </button>
         </nav>
-        {activeMenu && (
-          <div className="mega-menu">
-            <div className="mega-inner">
-              {menus
-                .find((menu) => menu.title === activeMenu)
-                ?.groups.map((group) => (
-                  <div key={group[0]}>
-                    <p>{group[0]}</p>
-                    {group.slice(1).map((item) => (
-                      <button key={item} onClick={() => open(item)}>
-                        {item}
-                        <ChevronRight size={14} />
-                      </button>
-                    ))}
-                  </div>
-                ))}
-            </div>
-          </div>
-        )}
         {mobileMenu && (
           <div className="mobile-panel">
-            {menus.map((menu) => (
-              <details key={menu.title}>
-                <summary>{menu.title}</summary>
-                {menu.groups
-                  .flatMap((group) => group.slice(1))
-                  .map((item) => (
-                    <button key={item} onClick={() => open(item)}>
-                      {item}
-                    </button>
-                  ))}
-              </details>
+            {primaryNavigation.map((item) => (
+              <a key={item.href} href={item.href} onClick={() => setMobileMenu(false)}>
+                {item.label}
+              </a>
             ))}
             <button className="mobile-contact" onClick={() => open('联系我们')}>
               联系我们 <ArrowRight size={15} />
@@ -285,40 +183,43 @@ export default function Home() {
           {slides.map((item, index) => {
             const Heading = index === 0 ? 'h1' : 'h2';
             return (
-              <div
-                key={item.title}
+              <a
+                key={item.id}
                 className={`hero-slide slide-${index} ${index === slide ? 'active' : ''}`}
                 aria-hidden={index !== slide}
-                style={{ backgroundImage: `url('/assets/${item.image}')` }}
+                tabIndex={index === slide ? 0 : -1}
+                href={item.ctaPrimaryLink || '/products/'}
+                aria-label={`${item.title || '唯卡产品'}，进入产品介绍`}
               >
+                <ResponsiveImage
+                  src={item.desktopImage}
+                  mobileSrc={item.mobileImage}
+                  alt={item.title}
+                  className="hero-photo"
+                  width={1920}
+                  height={820}
+                  loading={index === 0 ? 'eager' : 'lazy'}
+                />
                 <div className="hero-shade" />
                 <div className="hero-copy">
-                  <p className="hero-eyebrow">{item.eyebrow}</p>
+                  <p className="hero-eyebrow" style={textStyle(`home.heroSlides.${index}.eyebrow`, 11)}>{item.eyebrow}</p>
                   <Heading>
-                    {item.title}
-                    <strong>{item.accent}</strong>
+                    <span style={textStyle(`home.heroSlides.${index}.title`, 72)}>{item.title}</span>
+                    <strong style={textStyle(`home.heroSlides.${index}.highlight`, 72)}>{item.highlight}</strong>
                   </Heading>
-                  <p className="hero-subtitle">{item.subtitle}</p>
-                  <div className="hero-actions">
-                    <button
-                      tabIndex={index === slide ? 0 : -1}
-                      className="button button-brand"
-                      onClick={() => open(item.detail)}
-                    >
-                      探索产品 <ArrowRight size={16} />
-                    </button>
-                    <button
-                      tabIndex={index === slide ? 0 : -1}
-                      className="button button-ghost"
-                      onClick={() => open('品牌介绍')}
-                    >
-                      了解唯卡
-                    </button>
-                  </div>
+                  {item.subtitle && (
+                    <p className="hero-subtitle" style={textStyle(`home.heroSlides.${index}.subtitle`, 18)}>{item.subtitle}</p>
+                  )}
+                  <p className="hero-subtitle" style={textStyle(`home.heroSlides.${index}.description`, 18)}>{item.description}</p>
                 </div>
-              </div>
+              </a>
             );
           })}
+          {slides.length === 0 && (
+            <div className="hero-copy">
+              <h1>{site.brandChinese}</h1>
+            </div>
+          )}
           <div className="hero-controls">
             <button aria-label="上一张" onClick={previous}>
               <ArrowLeft size={19} />
@@ -350,13 +251,13 @@ export default function Home() {
           <div className="product-grid">
             {products.map((product) => (
               <a
-                key={product.code}
+                key={product.id}
                 className="product-card"
                 aria-label={`探索${product.title}`}
                 href="/products/"
               >
                 <img
-                  src={`/assets/${product.image}`}
+                  src={product.image || undefined}
                   alt=""
                   loading="lazy"
                   width={640}
@@ -379,32 +280,28 @@ export default function Home() {
             <div>
               <p>SELECTED STORIES</p>
               <h2 id="cases-title">案例现场</h2>
+              <small>真实的选择 · 看得见的效果</small>
             </div>
             <a className="text-link" href="/cases/">
-              查看案例 <ArrowRight size={16} />
+              查看全部案例 <ArrowRight size={16} />
             </a>
           </div>
           <div className="case-grid">
-            {stories.map((item, index) => (
+            {homeCases.map((item, index) => (
               <a
                 className={`case-card case-${index}`}
-                key={item.title}
-                href="/cases/"
+                key={item.id}
+                href={`/cases/${item.id}/`}
               >
                 <img
-                  src={`/assets/${item.image}`}
+                  src={item.previewImages[0] || item.images[0] || '/assets/paint.jpg'}
                   alt={item.title}
                   loading="lazy"
                 />
                 <span>
-                  <i>
-                    {index === 0
-                      ? 'VooCoo PPF'
-                      : index === 1
-                        ? 'WINDOW FILM'
-                        : 'INSTALLATION'}
-                  </i>
+                  <i>CASE / {String(index + 1).padStart(2, '0')}</i>
                   <strong>{item.title}</strong>
+                  {item.vehicle && <b>{item.vehicle}</b>}
                   <em>
                     查看案例 <ArrowRight size={16} />
                   </em>
@@ -413,86 +310,105 @@ export default function Home() {
             ))}
           </div>
         </section>
+        <section className="home-brand-video" aria-label={home.video.title || '唯卡品牌影片'}>
+        {filmStarted && home.video.enabled && home.video.src ? (
+          <>
+            <video
+              key={home.video.src}
+              src={home.video.src}
+              poster={home.video.poster || undefined}
+              controls
+              playsInline
+              preload="none"
+              ref={startFilm}
+              onError={() => setFilmError(true)}
+            >
+              <track kind="captions" label="中文字幕" />
+            </video>
+            {filmError && <p role="alert">视频暂时无法播放，请刷新后重试。</p>}
+          </>
+        ) : (
         <button
           className="brand-film"
-          onClick={() => open('唯卡品牌影片')}
-          aria-label="观看唯卡品牌影片"
+          onClick={() => { setFilmError(false); setFilmStarted(true); }}
+          disabled={!home.video.enabled || !home.video.src}
+          aria-label={home.video.title || '观看唯卡品牌影片'}
         >
           <img
-            src="/assets/video-poster.png"
-            alt="唯卡品牌展示：黑色豪华轿跑"
+            src={home.video.poster || '/assets/paint.jpg'}
+            alt={home.video.title || '唯卡品牌展示'}
             loading="lazy"
             width={1920}
             height={855}
           />
-          <span className="film-play">
+          {home.video.enabled && home.video.src && <span className="film-play">
             <i />
-          </span>
-          <small>VooCoo FILM · 01:24</small>
+          </span>}
+          <small>{home.video.title || 'VooCoo FILM'}</small>
         </button>
-        <section className="paint-section" id="paint">
-          <div className="section-container">
-            <div className="product-copy">
-              <p>VooCoo PPF</p>
-              <h2>
-                精致的保护，
-                <br />
-                源于每一处细节。
-              </h2>
-              <hr />
-              <p>
-                伟大的品牌，总有成就不凡的力量。今天的唯卡，诠释出的是一种近乎不凡的气质。对于唯卡的消费者而言，唯卡是不凡身份的象征。
-              </p>
-              <div className="feature-list">
-                <span>
-                  <b>01</b>耐候
-                </span>
-                <span>
-                  <b>02</b>防护
-                </span>
-                <span>
-                  <b>03</b>光泽
-                </span>
+        )}
+        </section>
+        {home.sections.map((item) => (
+          <section
+            key={item.id}
+            className={
+              item.layout === 'right' ? 'window-section' : 'paint-section'
+            }
+            id={item.id}
+            style={{
+              backgroundImage: item.image ? `url("${item.image}")` : 'none',
+            }}
+          >
+            <div className="section-container">
+              <div className="product-copy">
+                <p>{item.eyebrow}</p>
+                <h2>{item.title}</h2>
+                <hr />
+                <p>{item.text}</p>
+                {item.id === 'paint' && (
+                  <div className="feature-list">
+                    <span>
+                      <b>01</b>耐候
+                    </span>
+                    <span>
+                      <b>02</b>防护
+                    </span>
+                    <span>
+                      <b>03</b>光泽
+                    </span>
+                  </div>
+                )}
+                {['paint', 'window'].includes(item.id) && (
+                  <button
+                    className={
+                      item.id === 'paint'
+                        ? 'button button-brand'
+                        : 'button button-ghost'
+                    }
+                    onClick={() =>
+                      open(item.id === 'paint' ? '漆面保护膜' : '汽车窗膜')
+                    }
+                  >
+                    {item.id === 'paint' ? '了解漆面保护膜' : '了解汽车窗膜'}{' '}
+                    <ArrowRight size={16} />
+                  </button>
+                )}
               </div>
-              <button
-                className="button button-brand"
-                onClick={() => open('漆面保护膜')}
-              >
-                了解漆面保护膜 <ArrowRight size={16} />
-              </button>
             </div>
-          </div>
-        </section>
-        <section className="window-section" id="window">
-          <div className="section-container">
-            <div className="product-copy">
-              <p>WINDOW FILM</p>
-              <h2>
-                智能光谱选择技术，
-                <br />
-                让舒适自然发生。
-              </h2>
-              <hr />
-              <p>
-                唯卡汽车隔热膜，关注每一次出行的舒适与清晰。以精致工艺守护车内空间，让阳光与风景，一路恰到好处。
-              </p>
-              <button
-                className="button button-ghost"
-                onClick={() => open('汽车窗膜')}
-              >
-                了解汽车窗膜 <ArrowRight size={16} />
-              </button>
-            </div>
-          </div>
-        </section>
-        <section className="brand-statement" aria-label="唯卡品牌介绍">
-          <p>VooCoo · BEYOND THE SURFACE</p>
-          <strong>VooCoo</strong>
+          </section>
+        ))}
+        <section
+          id="brand"
+          className="brand-statement"
+          aria-label="唯卡品牌介绍"
+        >
+          <p>{brand.subtitle}</p>
+          <strong>{site.brandEnglish}</strong>
           <div>
-            <h2>保护，不止于表面。</h2>
-            <button className="text-link" onClick={() => open('品牌介绍')}>
+            <h2>{brand.title}</h2>
+            <a className="text-link" href="/products/#brand">
               了解品牌 <ArrowRight size={16} />
-            </button>
+            </a>
           </div>
         </section>
         <section className="news-section" id="news">
@@ -507,21 +423,21 @@ export default function Home() {
           </div>
           <div className="news-grid">
             {stories.map((item) => (
-              <article key={item.title}>
+              <article key={item.id}>
                 <button
                   className="news-image"
-                  onClick={() => open(item.title)}
+                  onClick={() => open(item.id)}
                   aria-label={item.title}
                 >
                   <img
-                    src={`/assets/${item.image}`}
+                    src={item.image || undefined}
                     alt={item.title}
                     loading="lazy"
                   />
                   <time dateTime={item.date}>{item.date}</time>
                 </button>
                 <h3>{item.title}</h3>
-                <button className="text-link" onClick={() => open(item.title)}>
+                <button className="text-link" onClick={() => open(item.id)}>
                   阅读全文 <ArrowRight size={15} />
                 </button>
               </article>
@@ -529,14 +445,16 @@ export default function Home() {
           </div>
         </section>
       </main>
-      <footer>
+      <footer id="contact">
         <div className="footer-main">
           <div className="footer-company">
+            <ContactDetails />
             <a className="footer-logo" href="/">
-              {mark}VooCoo <em>唯卡</em>
+              {mark}
+              {site.brandEnglish} <em>{site.brandChinese}</em>
             </a>
             <p>唯卡汽车膜 · 漆面保护膜 · 汽车窗膜</p>
-            <p>© 2026 VooCoo 唯卡。保留所有权利。</p>
+            <p>{company.copyright}</p>
             <div>
               <button onClick={() => open('联系我们')}>联系我们</button>
               <button onClick={() => open('隐私政策')}>隐私政策</button>
@@ -599,37 +517,53 @@ export default function Home() {
         }}
       >
         <DialogContent className="detail-dialog">
-          <DialogTitle className="detail-title">{detail}</DialogTitle>
+          <DialogTitle className="detail-title">
+            {story?.title || detail}
+          </DialogTitle>
           <DialogDescription>
             {service ? '唯卡客户服务' : 'VooCoo 唯卡 · 为不凡而生'}
           </DialogDescription>
           {story ? (
             <div className="article-detail">
               <time>{story.date}</time>
-              <img src={`/assets/${story.image}`} alt={story.title} />
+              <img src={story.image || undefined} alt={story.title} />
               <p>{story.text}</p>
             </div>
           ) : detail === '全部资讯' ? (
             <div className="article-list">
               {stories.map((item) => (
-                <button key={item.title} onClick={() => setDetail(item.title)}>
+                <button key={item.id} onClick={() => setDetail(item.id)}>
                   <time>{item.date}</time>
                   <span>{item.title}</span>
                   <ChevronRight size={18} />
                 </button>
               ))}
             </div>
-          ) : detail === '唯卡品牌影片' ? (
+          ) : detail && /品牌/.test(detail) ? (
             <div className="article-detail">
-              <p>唯卡品牌影片即将上线，敬请期待。</p>
-              <img src="/assets/paint.jpg" alt="唯卡汽车漆面保护展示" />
+              {brand.image && <img src={brand.image} alt={brand.title} />}
+              <h3>{brand.title}</h3>
+              <p>{brand.text}</p>
+              {brand.sections.map((s) => (
+                <section key={s.id}>
+                  <h3>{s.title}</h3>
+                  <p>{s.text}</p>
+                  {s.image && <img src={s.image} alt={s.title} />}
+                </section>
+              ))}
             </div>
           ) : service ? (
             <div className="service-detail">
               <ShieldCheck size={42} />
+              <ContactDetails />
               <p>
                 {detail === '联系我们'
-                  ? '唯卡服务联系方式即将公布。'
+                  ? company.phone ||
+                    company.email ||
+                    company.address ||
+                    company.wechat
+                    ? ''
+                    : '唯卡服务联系方式即将公布。'
                   : '此项服务即将开放。'}
               </p>
               <p>我们正在完善服务信息，敬请关注后续更新。</p>
@@ -648,7 +582,7 @@ export default function Home() {
               />
               <p>
                 {detail && /品牌/.test(detail)
-                  ? '唯卡相信，每一种不凡都值得用心守护。从汽车窗膜到漆面保护膜，以专注的态度对待细节，让保护与美感相伴。'
+                  ? brand.text
                   : '唯卡为不同车型与使用需求提供汽车膜选择，以精致的保护呈现爱车本色。产品规格、适配情况与养护要求，请以正式发布的产品资料为准。'}
               </p>
               <button

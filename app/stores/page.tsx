@@ -1,7 +1,31 @@
-'use client';
-import { Search } from 'lucide-react';
-import { useState } from 'react';
+/* oxlint-disable next/no-html-link-for-pages */
+import { MapPin, Phone, Mail, ArrowUpRight } from 'lucide-react';
 import { InnerPage } from '@/components/inner-page';
-import { stores } from '@/content/site-data';
+import { company, stores } from '@/content/site-data';
+import { textStyle } from '@/content/typography';
 
-export default function StoresPage() { const [keyword, setKeyword] = useState(''); const results = stores.filter(store => `${store.province}${store.city}${store.name}`.includes(keyword)); return <InnerPage activeHref="/stores/" eyebrow="STORE LOCATOR" title={<>寻找 VooCoo 唯卡门店</>} description="找到距离您更合适的服务门店，获取产品咨询与施工服务。"><section className="inner-section store-section"><form className="store-search" onSubmit={event => event.preventDefault()}><label><span>省份 / 地区</span><select defaultValue=""><option value="">选择省份</option></select></label><label><span>城市</span><select defaultValue=""><option value="">选择城市</option></select></label><label><span>门店关键词</span><input value={keyword} onChange={event => setKeyword(event.target.value)} placeholder="输入门店名称" /></label><button className="button button-brand" type="submit"><Search size={16} />查询门店</button></form><div className="store-content"><div className="store-results">{results.length ? results.map(store => <article key={store.id}><h2>{store.name}</h2><p>{store.province} {store.city}</p><p>{store.address}</p></article>) : <article className="store-empty"><p>暂无正式门店数据</p><span>门店信息将在客户资料确认后更新。</span><dl><div><dt>地区</dt><dd>待客户提供</dd></div><div><dt>地址</dt><dd>待客户提供</dd></div><div><dt>联系电话</dt><dd>待客户提供</dd></div><div><dt>营业时间</dt><dd>待客户提供</dd></div></dl></article>}</div><aside className="map-placeholder"><span>MAP SERVICE</span><p>地图服务将在正式门店数据确认后启用。</p></aside></div></section></InnerPage>; }
+export default function StoresPage() {
+  return (
+    <InnerPage activeHref="/stores/" eyebrow="VISIT VooCoo · 杭州" title="到店咨询，联系唯卡" description="欢迎联系杭州唯卡，了解汽车膜产品、施工服务与品牌合作。" compact>
+      <section className="inner-section visit-section">
+        {stores.map((store, index) => (
+          <article className="visit-card" key={store.id}>
+            <div className="visit-location">
+              <span className="visit-eyebrow">{store.province} · {store.city}</span>
+              <h2 style={textStyle(`stores.${index}.name`, 32)}>{store.name}</h2>
+              <div className="visit-address"><MapPin size={24} aria-hidden="true" /><div><span>门店地址</span><p style={textStyle(`stores.${index}.address`, 20)}>{store.address}</p></div></div>
+              <a className="button button-brand" href={`https://www.amap.com/search?query=${encodeURIComponent(store.address)}`} target="_blank" rel="noopener noreferrer">在高德地图中查找 <ArrowUpRight size={18} /></a>
+            </div>
+            <div className="visit-contact">
+              <span className="visit-eyebrow">CONTACT · 联系方式</span>
+              {store.phone && <a className="visit-contact-item" href={`tel:${store.phone}`}><Phone size={22} aria-hidden="true" /><div><span>电话咨询</span><strong style={textStyle(`stores.${index}.phone`, 28)}>{store.phone}</strong></div><ArrowUpRight size={18} /></a>}
+              {company.email && <a className="visit-contact-item" href={`mailto:${company.email}`}><Mail size={22} aria-hidden="true" /><div><span>电子邮箱</span><strong>{company.email}</strong></div><ArrowUpRight size={18} /></a>}
+              {store.businessHours && <p>营业时间：{store.businessHours}</p>}
+              <p className="visit-note">到访前建议电话联系，方便沟通您的需求与到店安排。</p>
+            </div>
+          </article>
+        ))}
+      </section>
+    </InnerPage>
+  );
+}

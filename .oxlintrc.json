@@ -23,6 +23,7 @@
     "typeCheck": true
   },
   "ignorePatterns": [
+    "tools/node22/**",
     ".next/**",
     ".vinext/**",
     "out/**",

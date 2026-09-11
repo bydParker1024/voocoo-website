@@ -1,0 +1,156 @@
+diff --git a/app/page.tsx b/app/page.tsx
+index df2efbe..eb75ff8 100644
+--- a/app/page.tsx
++++ b/app/page.tsx
+@@ -1,6 +1,6 @@
+ 'use client';
+ /* oxlint-disable next/no-img-element, next/no-html-link-for-pages, react/react-compiler */
+-import { useEffect, useRef, useState } from 'react';
++import { useCallback, useEffect, useRef, useState } from 'react';
+ import {
+   ArrowLeft,
+   ArrowRight,
+@@ -79,6 +79,11 @@ export default function Home() {
+   const [mobileMenu, setMobileMenu] = useState(false);
+   const [cookie, setCookie] = useState(false);
+   const [detail, setDetail] = useState<string | null>(null);
++  const [filmStarted, setFilmStarted] = useState(false);
++  const [filmError, setFilmError] = useState(false);
++  const startFilm = useCallback((video: HTMLVideoElement | null) => {
++    if (video) void video.play().catch(() => {});
++  }, []);
+   const [scrolled, setScrolled] = useState(false);
+   const touchStart = useRef<number | null>(null);
+   const story = stories.find((item) => item.id === detail);
+@@ -399,9 +404,28 @@ export default function Home() {
+             ))}
+           </div>
+         </section>
++        <section className="home-brand-video" aria-label={home.video.title || '唯卡品牌影片'}>
++        {filmStarted && home.video.enabled && home.video.src ? (
++          <>
++            <video
++              key={home.video.src}
++              src={home.video.src}
++              poster={home.video.poster || undefined}
++              controls
++              playsInline
++              preload="none"
++              ref={startFilm}
++              onError={() => setFilmError(true)}
++            >
++              <track kind="captions" label="中文字幕" />
++            </video>
++            {filmError && <p role="alert">视频暂时无法播放，请刷新后重试。</p>}
++          </>
++        ) : (
+         <button
+           className="brand-film"
+-          onClick={() => open('唯卡品牌影片')}
++          onClick={() => { setFilmError(false); setFilmStarted(true); }}
++          disabled={!home.video.enabled || !home.video.src}
+           aria-label={home.video.title || '观看唯卡品牌影片'}
+         >
+           <img
+@@ -411,11 +435,13 @@ export default function Home() {
+             width={1920}
+             height={855}
+           />
+-          <span className="film-play">
++          {home.video.enabled && home.video.src && <span className="film-play">
+             <i />
+-          </span>
++          </span>}
+           <small>{home.video.title || 'VooCoo FILM'}</small>
+         </button>
++        )}
++        </section>
+         {home.sections.map((item) => (
+           <section
+             key={item.id}
+@@ -607,20 +633,6 @@ export default function Home() {
+                 </button>
+               ))}
+             </div>
+-          ) : detail === '唯卡品牌影片' ? (
+-            <div className="article-detail">
+-              {home.video.enabled && home.video.src ? (
+-                <>
+-                <video src={home.video.src} poster={home.video.poster || undefined} controls preload="metadata">
+-                  <track kind="captions" label="中文字幕" />
+-                </video>
+-                {home.video.description && <p>{home.video.description}</p>}
+-                </>
+-              ) : (
+-                <p>{home.video.description || '唯卡品牌影片即将上线，敬请期待。'}</p>
+-              )}
+-              {(!home.video.enabled || !home.video.src) && <img src={home.video.poster || '/assets/paint.jpg'} alt={home.video.title || '唯卡汽车膜产品展示'} />}
+-            </div>
+           ) : detail && /品牌/.test(detail) ? (
+             <div className="article-detail">
+               {brand.image && <img src={brand.image} alt={brand.title} />}
+diff --git a/app/globals.css b/app/globals.css
+index 4f9b3d5..865a93b 100644
+--- a/app/globals.css
++++ b/app/globals.css
+@@ -20,4 +20,7 @@ footer{background:#080808;border-top:1px solid var(--color-border);padding:68px
+ .detail-card>picture{display:block}.detail-card>picture img{height:220px;width:100%;object-fit:cover;filter:brightness(.72)}.case-detail>picture{display:block;min-height:0}.case-detail>picture img{width:100%;height:100%;object-fit:cover;filter:brightness(.72)}@media(max-width:800px){.detail-card>picture img{height:200px}.case-detail>picture img{height:230px}}
+ /* Content keeps customer-entered line breaks without interpreting HTML. */
+ .hero-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center}.custom-logo{max-height:32px;max-width:120px;object-fit:contain}.hero-copy p,.product-copy h2,.product-copy p,.article-detail p,.detail-card p,.detail-card span,.case-detail p,.inner-hero h1,.inner-hero>span,.contact-details p{white-space:pre-line;overflow-wrap:anywhere}.contact-details img{max-width:160px}.content-layout-right>picture{order:2}.detail-card dl{width:100%}.detail-card dd{margin:0}.detail-card dl>div{border-bottom:1px solid var(--color-border);padding:8px 0}.store-results article+article{margin-top:24px}@media(max-width:800px){.hero-photo{object-position:63% center}.content-layout-right>picture{order:0}}
+-.article-detail video{width:100%;max-height:330px;object-fit:cover;margin-top:20px;background:#000}
++.home-brand-video{width:100%;max-width:none;background:#000}
++.home-brand-video video{display:block;width:100%;height:auto;max-height:85vh;object-fit:contain;background:#000}
++.home-brand-video .brand-film img{display:block;height:auto;max-height:85vh;aspect-ratio:16/9;object-fit:contain}
++.home-brand-video [role=alert]{padding:16px;text-align:center}
+diff --git a/scripts/validate-release.mjs b/scripts/validate-release.mjs
+index 9dc5c29..fcd7d68 100644
+--- a/scripts/validate-release.mjs
++++ b/scripts/validate-release.mjs
+@@ -29,7 +29,8 @@ export async function validateRelease(root) {
+   for (const file of files) {
+     if (/(?:^|\/)editor(?:[-.][^/]*)?\.(?:js|css)$/.test(file)) errors.push(`Private/development file: ${file}`);
+     if (/(?:^|\/)(?:\.[^/]+|node_modules|src|scripts|server|editor|tools|backups|content-editor)(?:\/|$)|\.(?:map|ts|tsx|log|env|cmd|ps1|bak|tmp)$/.test(file)) errors.push(`Private/development file: ${file}`);
+-    if (!/\.(?:html|css|js|json|rsc|txt|svg|mp4|webm)$/.test(file)) continue;
++    // Media bytes are not source text; their URLs are checked in HTML/JS below.
++    if (!/\.(?:html|css|js|json|rsc|txt|svg)$/.test(file)) continue;
+     const text = await readFile(path.join(root, file), 'utf8');
+     if (/x-editor-token|\/api\/(?:upload|save|restore)|VooCoo 内容编辑器|editor\.css|editor\.js/.test(text)) errors.push(`Editor code leaked into Release: ${file}`);
+     if (/localhost|127\.0\.0\.1|file:\/\/|\b[A-Za-z]:\\|\.\.\/src\/|-----BEGIN .*PRIVATE KEY|(?:sk-proj-|ghp_)[A-Za-z0-9_-]{15,}/i.test(text)) errors.push(`Development path or credential pattern: ${file}`);
+diff --git a/content/site-data.ts b/content/site-data.ts
+index 0126256..c93900e 100644
+--- a/content/site-data.ts
++++ b/content/site-data.ts
+@@ -115,7 +115,7 @@ export const home: SiteContent["home"] = {
+     }
+   ],
+   "video": {
+-    "enabled": false,
++    "enabled": true,
+     "title": "VooCoo 品牌影片",
+     "description": "正式宣传视频待客户提供。",
+     "poster": "/assets/content/home-video-poster.png",
+diff --git a/tools/content-editor/editor.js b/tools/content-editor/editor.js
+index e9199a6..8e1c27c 100644
+--- a/tools/content-editor/editor.js
++++ b/tools/content-editor/editor.js
+@@ -564,7 +564,10 @@ function videoField(parent, key, path, holder) {
+       const bytes = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.onerror = reject; reader.readAsDataURL(chosen); });
+       URL.revokeObjectURL(local);
+       const result = await api('upload-video', { name: 'home-brand-video', extension, bytes });
+-      parent[key] = result.path; parent.type = 'local'; await refresh();
++      parent[key] = result.path; parent.type = 'local'; parent.enabled = true;
++      const enabled = document.querySelector('[data-path="home.video.enabled"]');
++      if (enabled) enabled.checked = true;
++      await refresh();
+       message('视频已上传；点击保存后首页会读取新视频。');
+     } catch (e) { message(e.message); await refresh(); }
+     finally { busy = false; state(); file.value = ''; }
+@@ -573,7 +576,7 @@ function videoField(parent, key, path, holder) {
+   actions.append(
+     button('替换视频', () => file.click()),
+     button('删除视频', () => { const old = parent[key]; if (!old) return; const refs = refCount(old); if (!confirm(refs > 1 ? `该视频仍被 ${refs} 个内容项引用。将只清空当前首页视频，保留资源。是否继续？` : '清空首页视频并回退为暂无视频状态？')) return; parent[key] = ''; void refresh(); changed(); }),
+-    button('删除视频资源', async () => { try { const old = parent[key]; if (!old) throw Error('请先清空视频字段并保存，再删除资源'); if (refCount(old)) throw Error(`该视频仍被 ${refCount(old)} 个内容项引用。请先清空字段并保存。`); await api('delete', { path: old }); void refresh(); } catch (e) { message(e.message); } }),
++    button('删除视频资源', async () => { try { const old = parent[key]; if (!old) { await assets(); return; } if (refCount(old)) throw Error(`该视频仍被 ${refCount(old)} 个内容项引用。请先清空字段并保存。`); await api('delete', { path: old }); parent[key] = ''; await refresh(); changed(); } catch (e) { message(e.message); } }),
+   );
+   box.append(actions, file); holder.append(box); void refresh();
+ }

@@ -28,7 +28,7 @@ await rm(release, { recursive: true, force: true });
 await rename(staging, release);
 await validateRelease(release);
 const content = await readFile(path.join(project, 'content', 'site-data.ts'), 'utf8');
-const placeholders = [...content.matchAll(/status:\s*'placeholder'/g)].length;
+const placeholders = [...content.matchAll(/["']?status["']?\s*:\s*["']placeholder["']/g)].length;
 if (placeholders) console.warn(`WARN: ${placeholders} customer content placeholder entries remain in content/site-data.ts. Replace them before formal delivery.`);
 console.log('PASS: 客户静态 Release 已生成：' + release);
 console.log('请将目录内容上传到 Web Server 根目录，通过 HTTP/HTTPS 访问。');
