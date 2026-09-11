@@ -21,11 +21,11 @@ export async function validateRelease(root) {
     if (url.includes('${')) return;
     try { url = decodeURIComponent(url.split(/[?#]/)[0]); } catch { errors.push(`${owner}: invalid URL ${url}`); return; }
     const resolved = path.posix.normalize(url.startsWith('/') ? url.slice(1) : path.posix.join(documentRelative ? '' : path.posix.dirname(owner), url));
-    const target = resolved === '.' || resolved === '' ? 'index.html' : resolved.replace(/\/$/, '');
+    const target = resolved === '.' || resolved === './' || resolved === '' ? 'index.html' : resolved.replace(/\/$/, '');
     references++;
     if (!files.has(target) && !files.has(`${target}.html`) && !files.has(`${target}/index.html`)) errors.push(`${owner}: missing or case-mismatched ${url} => ${target}`);
   }
-  for (const required of ['index.html', '404.html', 'robots.txt', 'favicon.svg']) if (!files.has(required)) errors.push(`Missing ${required}`);
+  for (const required of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'favicon.svg']) if (!files.has(required)) errors.push(`Missing ${required}`);
   for (const file of files) {
     if (/(?:^|\/)editor(?:[-.][^/]*)?\.(?:js|css)$/.test(file)) errors.push(`Private/development file: ${file}`);
     if (/(?:^|\/)(?:\.[^/]+|node_modules|src|scripts|server|editor|tools|backups|content-editor)(?:\/|$)|\.(?:map|ts|tsx|log|env|cmd|ps1|bak|tmp)$/.test(file)) errors.push(`Private/development file: ${file}`);
@@ -57,6 +57,8 @@ export async function validateRelease(root) {
   for (const m of page.matchAll(/["']([^"'`/\s]+\.(?:png|jpe?g|webp|svg|gif|avif|mp4|webm))["']/gi)) check('/assets/' + m[1], 'app/page.tsx');
   const robots = files.has('robots.txt') ? await readFile(path.join(root, 'robots.txt'), 'utf8') : '';
   if (/Disallow:\s*\/\s*(?:$|\r?\n)/i.test(robots)) errors.push('robots.txt blocks the site');
+  const sitemap = files.has('sitemap.xml') ? await readFile(path.join(root, 'sitemap.xml'), 'utf8') : '';
+  if (!/<urlset\b[^>]*xmlns=["']http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9["']/i.test(sitemap) || !/<loc>\/[^<]*<\/loc>/i.test(sitemap)) errors.push('sitemap.xml is not a valid site-relative sitemap');
   if (errors.length) throw new Error('Release validation failed:\n' + [...new Set(errors)].join('\n'));
   const bytes = (await Promise.all([...files].map(f => stat(path.join(root, f))))).reduce((n, s) => n + s.size, 0);
   console.log(`PASS: ${files.size} files, ${references} resource references, ${(bytes / 1048576).toFixed(2)} MiB; HTML/SEO/private-file checks passed.`);

@@ -110,8 +110,6 @@ export default function Home() {
     setMobileMenu(false);
     if (title === '品牌介绍' || title === '品牌故事')
       window.location.assign('/products/#brand');
-    else if (title === '新闻中心')
-      document.getElementById('news')?.scrollIntoView({ behavior: 'smooth' });
     else setDetail(title);
   }
   function onTouchEnd(event: React.TouchEvent<HTMLElement>) {
@@ -368,7 +366,7 @@ export default function Home() {
           {[
             ['产品中心', '漆面保护膜', '汽车窗膜', '居家膜', '施工工艺'],
             ['案例中心', '案例分享', '产品介绍', '门店查询', '施工工艺'],
-            ['关于唯卡', '品牌介绍', '品牌故事', '新闻中心', '联系我们'],
+            ['关于唯卡', '品牌介绍', '品牌故事', '联系我们'],
           ].map((group) => (
             <div className="footer-links" key={group[0]}>
               <h3>{group[0]}</h3>

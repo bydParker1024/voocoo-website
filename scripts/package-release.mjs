@@ -1,4 +1,4 @@
-import { cp, mkdir, readdir, readFile, rm, rename } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { validateRelease } from './validate-release.mjs';
 
@@ -21,8 +21,22 @@ for (const entry of await readdir(staging)) {
   await mkdir(path.join(staging, route), { recursive: true });
   await cp(path.join(staging, entry), path.join(staging, route, 'index.html'));
 }
+// Use relative URLs in exported HTML so index.html can also be previewed by
+// opening it directly from disk; they continue to resolve under HTTP(S).
+async function makeHtmlUrlsRelative(dir) {
+  for (const entry of await readdir(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) await makeHtmlUrlsRelative(file);
+    else if (entry.name.endsWith('.html')) {
+      const prefix = path.relative(path.dirname(file), staging).replaceAll('\\', '/') || '.';
+      const html = await readFile(file, 'utf8');
+      await writeFile(file, html.replace(/\b(src|href|poster)=(['"])\/(?!\/)/gi, (_, attribute, quote) => `${attribute}=${quote}${prefix}/`));
+    }
+  }
+}
 // Vinext generates its own 404; deliver the small server-independent error page.
 await cp(path.join(project, 'public', '404.html'), path.join(staging, '404.html'));
+await makeHtmlUrlsRelative(staging);
 await validateRelease(staging);
 await rm(release, { recursive: true, force: true });
 await rename(staging, release);
