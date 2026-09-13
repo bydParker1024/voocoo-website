@@ -31,6 +31,7 @@ import { ResponsiveImage } from '@/components/responsive-image';
 import { ContactDetails } from '@/components/contact-details';
 import { textStyle } from '@/content/typography';
 const slides = home.heroSlides;
+const heroTextStyle = (path: string, fallback: number) => ({ '--hero-font-size': textStyle(path, fallback).fontSize }) as React.CSSProperties;
 const stories = home.stories;
 const products = contentProducts.map((p) => ({
   ...p,
@@ -203,13 +204,14 @@ export default function Home() {
                   width={1920}
                   height={820}
                   loading={index === 0 ? 'eager' : 'lazy'}
+                  fetchPriority={index === 0 ? 'high' : 'low'}
                 />
                 <div className="hero-shade" />
                 <div className="hero-copy">
                   <p className="hero-eyebrow" style={textStyle(`home.heroSlides.${index}.eyebrow`, 11)}>{item.eyebrow}</p>
                   <Heading>
-                    <span style={textStyle(`home.heroSlides.${index}.title`, 72)}>{item.title}</span>
-                    <strong style={textStyle(`home.heroSlides.${index}.highlight`, 72)}>{item.highlight}</strong>
+                    <span style={heroTextStyle(`home.heroSlides.${index}.title`, 72)}>{item.title}</span>
+                    <strong style={heroTextStyle(`home.heroSlides.${index}.highlight`, 72)}>{item.highlight}</strong>
                   </Heading>
                   {item.subtitle && (
                     <p className="hero-subtitle" style={textStyle(`home.heroSlides.${index}.subtitle`, 18)}>{item.subtitle}</p>

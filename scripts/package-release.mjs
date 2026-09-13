@@ -1,6 +1,7 @@
 import { cp, mkdir, readdir, readFile, rm, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { validateRelease } from './validate-release.mjs';
+import { optimizeReleaseImages } from './optimize-release-images.mjs';
 
 const project = path.resolve(import.meta.dirname, '..');
 const releaseRoot = path.resolve(project, '..', 'weika-website-release');
@@ -59,6 +60,7 @@ async function makeHtmlUrlsRelative(dir) {
 // Vinext generates its own 404; deliver the small server-independent error page.
 await cp(path.join(project, 'public', '404.html'), path.join(staging, '404.html'));
 await makeHtmlUrlsRelative(staging);
+await optimizeReleaseImages(staging);
 await validateRelease(staging);
 await rm(release, { recursive: true, force: true });
 await rename(staging, release);

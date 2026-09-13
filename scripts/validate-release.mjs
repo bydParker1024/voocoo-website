@@ -23,7 +23,8 @@ export async function validateRelease(root) {
     const resolved = path.posix.normalize(url.startsWith('/') ? url.slice(1) : path.posix.join(documentRelative ? '' : path.posix.dirname(owner), url));
     const target = resolved === '.' || resolved === './' || resolved === '' ? 'index.html' : resolved.replace(/\/$/, '');
     references++;
-    if (!files.has(target) && !files.has(`${target}.html`) && !files.has(`${target}/index.html`)) errors.push(`${owner}: missing or case-mismatched ${url} => ${target}`);
+    const optimizedImage = target.replace(/\.(?:jpe?g|png)$/i, '.webp');
+    if (!files.has(target) && !files.has(optimizedImage) && !files.has(`${target}.html`) && !files.has(`${target}/index.html`)) errors.push(`${owner}: missing or case-mismatched ${url} => ${target}`);
   }
   for (const required of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'favicon.svg']) if (!files.has(required)) errors.push(`Missing ${required}`);
   for (const file of files) {
