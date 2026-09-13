@@ -1,6 +1,7 @@
 import { cp, mkdir, readdir, rm, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { validateRelease } from './validate-release.mjs';
+import { optimizeReleaseImages } from './optimize-release-images.mjs';
 
 const project = path.resolve(import.meta.dirname, '..');
 const releaseRoot = path.resolve(project, '..', '部署网站release');
@@ -37,6 +38,7 @@ try {
     }
   }
   await cp(path.join(project, 'public', '404.html'), path.join(staging, '404.html'));
+  await optimizeReleaseImages(staging);
   await validateRelease(staging);
   await mkdir(releaseRoot, { recursive: true });
   await rename(staging, release);
