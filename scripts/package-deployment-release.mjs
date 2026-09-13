@@ -1,0 +1,48 @@
+import { cp, mkdir, readdir, rm, rename } from 'node:fs/promises';
+import path from 'node:path';
+import { validateRelease } from './validate-release.mjs';
+
+const project = path.resolve(import.meta.dirname, '..');
+const releaseRoot = path.resolve(project, '..', '部署网站release');
+const release = process.argv[2] ? path.resolve(process.argv[2]) : '';
+const staging = path.join(project, 'dist', 'deployment-release-staging');
+const source = path.join(project, 'dist', 'client');
+
+if (!release || path.relative(releaseRoot, release).startsWith('..') || path.relative(releaseRoot, release) === '') {
+  throw new Error('部署 Release 输出路径必须是部署网站release下的新版本文件夹。');
+}
+try { await readdir(release); throw new Error(`版本已存在，已取消以保护历史部署版本：${release}`); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+
+await rm(staging, { recursive: true, force: true });
+await mkdir(staging, { recursive: true });
+try {
+  for (const entry of await readdir(source)) {
+    if (!entry.startsWith('.') && !['_headers', 'vinext-client-entry-manifest.json'].includes(entry)) {
+      await cp(path.join(source, entry), path.join(staging, entry), { recursive: true });
+    }
+  }
+  async function htmlFiles(dir, files = []) {
+    for (const entry of await readdir(dir, { withFileTypes: true })) {
+      const file = path.join(dir, entry.name);
+      if (entry.isDirectory()) await htmlFiles(file, files);
+      else if (entry.name.endsWith('.html')) files.push(file);
+    }
+    return files;
+  }
+  for (const file of await htmlFiles(staging)) {
+    if (!['index.html', '404.html'].includes(path.basename(file))) {
+      const route = path.join(path.dirname(file), path.basename(file, '.html'));
+      await mkdir(route, { recursive: true });
+      await cp(file, path.join(route, 'index.html'));
+    }
+  }
+  await cp(path.join(project, 'public', '404.html'), path.join(staging, '404.html'));
+  await validateRelease(staging);
+  await mkdir(releaseRoot, { recursive: true });
+  await rename(staging, release);
+  await validateRelease(release);
+} catch (error) {
+  await rm(staging, { recursive: true, force: true });
+  throw error;
+}
+console.log(`PASS: OpenResty 部署静态 Release 已生成：${release}`);
