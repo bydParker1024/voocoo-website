@@ -45,6 +45,7 @@ const hasHomeVideo = Boolean(home.video.enabled && home.video.src);
 const primaryNavigation = site.navigation.filter((item) =>
   ['/products/', '/cases/', '/stores/'].includes(item.href),
 );
+const mobileNavigation = primaryNavigation.map((item) => ({ ...item, label: item.href === '/products/' ? '产品中心' : item.href === '/cases/' ? '案例中心' : item.label }));
 
 export default function Home() {
   const [isMobile, setIsMobile] = useState(false);
@@ -166,14 +167,11 @@ export default function Home() {
         </nav>
         {mobileMenu && (
           <div className="mobile-panel">
-            {primaryNavigation.map((item) => (
+            {mobileNavigation.map((item) => (
               <a key={item.href} href={item.href} onClick={() => setMobileMenu(false)}>
-                {item.label}
+                {item.label}<ArrowRight size={16} />
               </a>
             ))}
-            <a className="mobile-contact" href="#contact" onClick={() => setMobileMenu(false)}>
-              联系我们 <ArrowRight size={15} />
-            </a>
           </div>
         )}
       </header>
