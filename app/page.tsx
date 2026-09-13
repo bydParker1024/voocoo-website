@@ -56,6 +56,7 @@ const primaryNavigation = site.navigation.filter((item) =>
 
 export default function Home() {
   const [slide, setSlide] = useState(0);
+  const [mountedSlides, setMountedSlides] = useState(() => new Set([0]));
   const [paused, setPaused] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cookie, setCookie] = useState(false);
@@ -93,6 +94,13 @@ export default function Home() {
     const timer = window.setInterval(next, 6500);
     return () => window.clearInterval(timer);
   }, [paused, detail]);
+  useEffect(() => {
+    setMountedSlides((current) => new Set(current).add(slide));
+    const nextSlide = (slide + 1) % Math.max(1, slides.length);
+    const warmNext = () => setMountedSlides((current) => new Set(current).add(nextSlide));
+    const idle = window.setTimeout(warmNext, 1200);
+    return () => window.clearTimeout(idle);
+  }, [slide]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     const onKey = (event: KeyboardEvent) => {
@@ -196,7 +204,7 @@ export default function Home() {
                 href={item.ctaPrimaryLink || '/products/'}
                 aria-label={`${item.title || '唯卡产品'}，进入产品介绍`}
               >
-                <ResponsiveImage
+                {mountedSlides.has(index) && <ResponsiveImage
                   src={item.desktopImage}
                   mobileSrc={item.mobileImage}
                   alt={item.title}
@@ -205,7 +213,8 @@ export default function Home() {
                   height={820}
                   loading={index === 0 ? 'eager' : 'lazy'}
                   fetchPriority={index === 0 ? 'high' : 'low'}
-                />
+                  responsive
+                />}
                 <div className="hero-shade" />
                 <div className="hero-copy">
                   <p className="hero-eyebrow" style={textStyle(`home.heroSlides.${index}.eyebrow`, 11)}>{item.eyebrow}</p>
@@ -265,7 +274,7 @@ export default function Home() {
                 aria-label={`探索${label}`}
                 href={`/products/?series=${series}`}
               >
-                {cover && <img src={cover} alt="" loading="lazy" width={640} height={409} />}
+                {cover && <img src={cover} alt="" loading="lazy" decoding="async" width={640} height={409} />}
                 <span className="product-overlay">
                   <b>{String(index + 1).padStart(2, '0')}</b><i>{english}</i><strong>{label}</strong><p>{description}</p>
                   <small>{thickness} · {warranty}<br />{material} · {coating}</small><em>探索 {label} <ArrowRight size={16} /></em>
@@ -296,6 +305,7 @@ export default function Home() {
                   src={item.previewImages[0] || item.images[0] || '/assets/paint.jpg'}
                   alt={item.title}
                   loading="lazy"
+                  decoding="async"
                 />
                 <span>
                   <i>CASE / {String(index + 1).padStart(2, '0')}</i>
@@ -337,6 +347,7 @@ export default function Home() {
             src={home.video.poster || '/assets/paint.jpg'}
             alt={home.video.title || '唯卡品牌展示'}
             loading="lazy"
+            decoding="async"
             width={1920}
             height={855}
           />
