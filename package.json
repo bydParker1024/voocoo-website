@@ -8,8 +8,8 @@
   "scripts": {
     "editor": "node tools/content-editor/server.mjs",
     "prepare:hero-images": "node scripts/generate-hero-variants.mjs",
-    "dev": "npm run prepare:hero-images && vinext dev",
-    "build": "npm run prepare:hero-images && vinext build",
+    "dev": "vinext dev",
+    "build": "vinext build",
     "lint": "oxlint",
     "format": "oxfmt"
   },

@@ -206,7 +206,6 @@ export default function Home() {
                   height={820}
                   loading={index === 0 ? 'eager' : 'lazy'}
                   fetchPriority={index === 0 ? 'high' : 'low'}
-                  responsive
                 />}
                 <div className="hero-shade" />
                 <div className="hero-copy">
