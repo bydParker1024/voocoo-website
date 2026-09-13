@@ -5,36 +5,26 @@ import {
   ArrowLeft,
   ArrowRight,
   ArrowUp,
-  ChevronRight,
   Menu,
   MessageCircle,
   Pause,
   Play,
-  ShieldCheck,
   X,
 } from 'lucide-react';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-} from '@/components/ui/dialog';
 
 import {
   home,
   products as contentProducts,
   cases as contentCases,
-  company,
   site,
 } from '@/content/site-data';
 import { ResponsiveImage } from '@/components/responsive-image';
-import { ContactDetails } from '@/components/contact-details';
+import { Footer } from '@/components/site-chrome';
 import { textStyle } from '@/content/typography';
 const hasImage = (src: string) => Boolean(src?.trim());
 const desktopSlides = home.heroSlides.filter((item) => hasImage(item.desktopImage));
 const mobileSlides = home.heroSlides.filter((item) => hasImage(item.mobileImage));
 const heroTextStyle = (path: string, fallback: number) => ({ '--hero-font-size': textStyle(path, fallback).fontSize }) as React.CSSProperties;
-const stories = home.stories;
 const products = contentProducts.map((p) => ({
   ...p,
   code: p.number,
@@ -63,7 +53,6 @@ export default function Home() {
   const [paused, setPaused] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cookie, setCookie] = useState(false);
-  const [detail, setDetail] = useState<string | null>(null);
   const [filmStarted, setFilmStarted] = useState(false);
   const [filmError, setFilmError] = useState(false);
   const startFilm = useCallback((video: HTMLVideoElement | null) => {
@@ -71,8 +60,6 @@ export default function Home() {
   }, []);
   const [scrolled, setScrolled] = useState(false);
   const touchStart = useRef<number | null>(null);
-  const story = stories.find((item) => item.id === detail);
-  const service = detail && /查询|预约|联系|体验|经销商/.test(detail);
   const activeSlides = isMobile && mobileSlides.length ? mobileSlides : desktopSlides;
   const next = useCallback(() =>
     setSlide((current) => (current + 1) % Math.max(1, activeSlides.length)), [activeSlides.length]);
@@ -99,13 +86,12 @@ export default function Home() {
   useEffect(() => {
     if (
       paused ||
-      detail ||
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
     )
       return;
     const timer = window.setInterval(next, 6500);
     return () => window.clearInterval(timer);
-  }, [paused, detail, next]);
+  }, [paused, next]);
   useEffect(() => {
     const currentSlide = activeSlides[slide];
     if (!currentSlide) return;
@@ -129,12 +115,6 @@ export default function Home() {
       document.removeEventListener('keydown', onKey);
     };
   }, []);
-  function open(title: string) {
-    setMobileMenu(false);
-    if (title === '品牌介绍' || title === '品牌故事')
-      window.location.assign('/products/#brand');
-    else setDetail(title);
-  }
   function onTouchEnd(event: React.TouchEvent<HTMLElement>) {
     if (touchStart.current === null) return;
     const delta = event.changedTouches[0].clientX - touchStart.current;
@@ -172,9 +152,9 @@ export default function Home() {
               </a>
             ))}
           </div>
-          <button className="nav-contact" onClick={() => open('联系我们')}>
+          <a className="nav-contact" href="#contact">
             联系我们 <ArrowRight size={15} />
-          </button>
+          </a>
           <button
             className="mobile-toggle"
             aria-label={mobileMenu ? '关闭菜单' : '打开菜单'}
@@ -191,9 +171,9 @@ export default function Home() {
                 {item.label}
               </a>
             ))}
-            <button className="mobile-contact" onClick={() => open('联系我们')}>
+            <a className="mobile-contact" href="#contact" onClick={() => setMobileMenu(false)}>
               联系我们 <ArrowRight size={15} />
-            </button>
+            </a>
           </div>
         )}
       </header>
@@ -375,46 +355,11 @@ export default function Home() {
         </section>
         )}
       </main>
-      <footer id="contact">
-        <div className="footer-main">
-          <div className="footer-company">
-            <ContactDetails />
-            <a className="footer-logo" href="/">
-              {mark}
-              {site.brandEnglish} <em>{site.brandChinese}</em>
-            </a>
-            <p>唯卡汽车膜 · 漆面保护膜 · 汽车窗膜</p>
-            <p>{company.copyright}</p>
-            <div>
-              <button onClick={() => open('联系我们')}>联系我们</button>
-              <button onClick={() => open('隐私政策')}>隐私政策</button>
-              <button onClick={() => open('常见问题')}>常见问题</button>
-            </div>
-          </div>
-          {[
-            ['产品中心', '漆面保护膜', '汽车窗膜', '居家膜', '施工工艺'],
-            ['案例中心', '案例分享', '产品介绍', '门店查询', '施工工艺'],
-            ['关于唯卡', '品牌介绍', '品牌故事', '联系我们'],
-          ].map((group) => (
-            <div className="footer-links" key={group[0]}>
-              <h3>{group[0]}</h3>
-              {group.slice(1).map((item) => (
-                <button key={item} onClick={() => open(item)}>
-                  {item}
-                </button>
-              ))}
-            </div>
-          ))}
-        </div>
-        <div className="footer-bottom">
-          <span>VooCoo · 唯卡</span>
-          <span>为不凡而生</span>
-        </div>
-      </footer>
+      <Footer />
       <aside className="quick-tools" aria-label="快捷工具">
-        <button onClick={() => open('联系我们')} aria-label="联系我们">
+        <a href="#contact" aria-label="联系我们">
           <MessageCircle size={19} />
-        </button>
+        </a>
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
           aria-label="返回顶部"
@@ -435,96 +380,8 @@ export default function Home() {
           >
             同意
           </button>
-          <button className="privacy-link" onClick={() => open('隐私政策')}>
-            隐私条款
-          </button>
         </section>
       )}
-      <Dialog
-        open={!!detail}
-        onOpenChange={(value) => {
-          if (!value) setDetail(null);
-        }}
-      >
-        <DialogContent className="detail-dialog">
-          <DialogTitle className="detail-title">
-            {story?.title || detail}
-          </DialogTitle>
-          <DialogDescription>
-            {service ? '唯卡客户服务' : 'VooCoo 唯卡 · 为不凡而生'}
-          </DialogDescription>
-          {story ? (
-            <div className="article-detail">
-              <time>{story.date}</time>
-              <img src={story.image || undefined} alt={story.title} />
-              <p>{story.text}</p>
-            </div>
-          ) : detail === '全部资讯' ? (
-            <div className="article-list">
-              {stories.map((item) => (
-                <button key={item.id} onClick={() => setDetail(item.id)}>
-                  <time>{item.date}</time>
-                  <span>{item.title}</span>
-                  <ChevronRight size={18} />
-                </button>
-              ))}
-            </div>
-          ) : detail && /品牌/.test(detail) ? (
-            <div className="article-detail">
-              {brand.image && <img src={brand.image} alt={brand.title} />}
-              <h3>{brand.title}</h3>
-              <p>{brand.text}</p>
-              {brand.sections.map((s) => (
-                <section key={s.id}>
-                  <h3>{s.title}</h3>
-                  <p>{s.text}</p>
-                  {s.image && <img src={s.image} alt={s.title} />}
-                </section>
-              ))}
-            </div>
-          ) : service ? (
-            <div className="service-detail">
-              <ShieldCheck size={42} />
-              <ContactDetails />
-              <p>
-                {detail === '联系我们'
-                  ? company.phone ||
-                    company.email ||
-                    company.address ||
-                    company.wechat
-                    ? ''
-                    : '唯卡服务联系方式即将公布。'
-                  : '此项服务即将开放。'}
-              </p>
-              <p>我们正在完善服务信息，敬请关注后续更新。</p>
-              <button
-                className="button button-brand"
-                onClick={() => setDetail(null)}
-              >
-                我知道了
-              </button>
-            </div>
-          ) : (
-            <div className="article-detail">
-              <img
-                src={`/assets/${detail && /窗膜|隔热|新能源|VE|VP|X系列|K系列|居家/.test(detail) ? 'window.png' : 'paint.jpg'}`}
-                alt="唯卡汽车膜产品展示"
-              />
-              <p>
-                {detail && /品牌/.test(detail)
-                  ? brand.text
-                  : '唯卡为不同车型与使用需求提供汽车膜选择，以精致的保护呈现爱车本色。产品规格、适配情况与养护要求，请以正式发布的产品资料为准。'}
-              </p>
-              <button
-                className="button button-brand"
-                onClick={() => setDetail('联系我们')}
-              >
-                咨询产品
-              </button>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
