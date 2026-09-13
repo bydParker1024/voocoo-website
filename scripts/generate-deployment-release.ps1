@@ -27,6 +27,14 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command 
   Write-Host '错误：未找到可用的 Node.js 或 npm。' -ForegroundColor Red
   exit 1
 }
+$devServer = Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" -ErrorAction SilentlyContinue |
+  Where-Object { $_.CommandLine -like "*$projectDir*" -and $_.CommandLine -match 'vinext.*\bdev(?:\s|$)' } |
+  Select-Object -First 1
+if ($devServer) {
+  Write-Host '错误：检测到“启动唯卡网页.cmd”启动的开发服务器仍在运行。' -ForegroundColor Yellow
+  Write-Host '请关闭该开发服务器窗口后，再重新生成部署 Release。' -ForegroundColor Yellow
+  exit 2
+}
 
 Push-Location $projectDir
 try {
