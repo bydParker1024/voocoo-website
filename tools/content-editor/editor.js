@@ -657,7 +657,7 @@ function fields(obj, root, path, skip = []) {
     const images = el('div', undefined, 'fields');
     imageField(obj, desktopKey, [...path, desktopKey], images, 'PC 图片（桌面端）');
     imageField(obj, 'mobileImage', [...path, 'mobileImage'], images, '手机端图片（Mobile）');
-    pair.append(images, el('p', '手机端图片独立上传；未填写时自动使用 PC 图片。网站在宽度不超过 800px 时使用手机端图。', 'hint'));
+    pair.append(images, el('p', '手机端仅轮播已上传的手机端图片；未上传手机图的轮播项不会在手机端显示。若所有轮播项均未上传手机图，则使用 PC 图片作为兜底。', 'hint'));
     grid.append(pair);
   }
   for (const [key, value] of Object.entries(obj)) {

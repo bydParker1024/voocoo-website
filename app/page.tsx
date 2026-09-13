@@ -30,7 +30,9 @@ import {
 import { ResponsiveImage } from '@/components/responsive-image';
 import { ContactDetails } from '@/components/contact-details';
 import { textStyle } from '@/content/typography';
-const slides = home.heroSlides;
+const hasImage = (src: string) => Boolean(src?.trim());
+const desktopSlides = home.heroSlides.filter((item) => hasImage(item.desktopImage));
+const mobileSlides = home.heroSlides.filter((item) => hasImage(item.mobileImage));
 const heroTextStyle = (path: string, fallback: number) => ({ '--hero-font-size': textStyle(path, fallback).fontSize }) as React.CSSProperties;
 const stories = home.stories;
 const products = contentProducts.map((p) => ({
@@ -55,8 +57,9 @@ const primaryNavigation = site.navigation.filter((item) =>
 );
 
 export default function Home() {
+  const [isMobile, setIsMobile] = useState(false);
   const [slide, setSlide] = useState(0);
-  const [mountedSlides, setMountedSlides] = useState(() => new Set([0]));
+  const [mountedSlides, setMountedSlides] = useState<Set<string>>(() => new Set());
   const [paused, setPaused] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cookie, setCookie] = useState(false);
@@ -70,12 +73,21 @@ export default function Home() {
   const touchStart = useRef<number | null>(null);
   const story = stories.find((item) => item.id === detail);
   const service = detail && /查询|预约|联系|体验|经销商/.test(detail);
-  const next = () =>
-    setSlide((current) => (current + 1) % Math.max(1, slides.length));
+  const activeSlides = isMobile && mobileSlides.length ? mobileSlides : desktopSlides;
+  const next = useCallback(() =>
+    setSlide((current) => (current + 1) % Math.max(1, activeSlides.length)), [activeSlides.length]);
   const previous = () =>
     setSlide(
-      (current) => (current + slides.length - 1) % Math.max(1, slides.length),
+      (current) => (current + activeSlides.length - 1) % Math.max(1, activeSlides.length),
     );
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 800px)');
+    const sync = () => setIsMobile(query.matches);
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+  useEffect(() => setSlide((current) => current % Math.max(1, activeSlides.length)), [activeSlides.length]);
   useEffect(() => {
     // oxlint-disable-next-line react/react-compiler
     try {
@@ -93,14 +105,16 @@ export default function Home() {
       return;
     const timer = window.setInterval(next, 6500);
     return () => window.clearInterval(timer);
-  }, [paused, detail]);
+  }, [paused, detail, next]);
   useEffect(() => {
-    setMountedSlides((current) => new Set(current).add(slide));
-    const nextSlide = (slide + 1) % Math.max(1, slides.length);
-    const warmNext = () => setMountedSlides((current) => new Set(current).add(nextSlide));
+    const currentSlide = activeSlides[slide];
+    if (!currentSlide) return;
+    setMountedSlides((current) => new Set(current).add(currentSlide.id));
+    const nextSlide = activeSlides[(slide + 1) % activeSlides.length];
+    const warmNext = () => nextSlide && setMountedSlides((current) => new Set(current).add(nextSlide.id));
     const idle = window.setTimeout(warmNext, 1200);
     return () => window.clearTimeout(idle);
-  }, [slide]);
+  }, [activeSlides, slide]);
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     const onKey = (event: KeyboardEvent) => {
@@ -193,8 +207,9 @@ export default function Home() {
           }}
           onTouchEnd={onTouchEnd}
         >
-          {slides.map((item, index) => {
+          {activeSlides.map((item, index) => {
             const Heading = index === 0 ? 'h1' : 'h2';
+            const sourceIndex = home.heroSlides.indexOf(item);
             return (
               <a
                 key={item.id}
@@ -204,7 +219,7 @@ export default function Home() {
                 href={item.ctaPrimaryLink || '/products/'}
                 aria-label={`${item.title || '唯卡产品'}，进入产品介绍`}
               >
-                {mountedSlides.has(index) && <ResponsiveImage
+                {(index === slide || mountedSlides.has(item.id)) && <ResponsiveImage
                   src={item.desktopImage}
                   mobileSrc={item.mobileImage}
                   alt={item.title}
@@ -217,20 +232,20 @@ export default function Home() {
                 />}
                 <div className="hero-shade" />
                 <div className="hero-copy">
-                  <p className="hero-eyebrow" style={textStyle(`home.heroSlides.${index}.eyebrow`, 11)}>{item.eyebrow}</p>
+                  <p className="hero-eyebrow" style={textStyle(`home.heroSlides.${sourceIndex}.eyebrow`, 11)}>{item.eyebrow}</p>
                   <Heading>
-                    <span style={heroTextStyle(`home.heroSlides.${index}.title`, 72)}>{item.title}</span>
-                    <strong style={heroTextStyle(`home.heroSlides.${index}.highlight`, 72)}>{item.highlight}</strong>
+                    <span style={heroTextStyle(`home.heroSlides.${sourceIndex}.title`, 72)}>{item.title}</span>
+                    <strong style={heroTextStyle(`home.heroSlides.${sourceIndex}.highlight`, 72)}>{item.highlight}</strong>
                   </Heading>
                   {item.subtitle && (
-                    <p className="hero-subtitle" style={textStyle(`home.heroSlides.${index}.subtitle`, 18)}>{item.subtitle}</p>
+                    <p className="hero-subtitle" style={textStyle(`home.heroSlides.${sourceIndex}.subtitle`, 18)}>{item.subtitle}</p>
                   )}
-                  <p className="hero-subtitle" style={textStyle(`home.heroSlides.${index}.description`, 18)}>{item.description}</p>
+                  <p className="hero-subtitle" style={textStyle(`home.heroSlides.${sourceIndex}.description`, 18)}>{item.description}</p>
                 </div>
               </a>
             );
           })}
-          {slides.length === 0 && (
+          {activeSlides.length === 0 && (
             <div className="hero-copy">
               <h1>{site.brandChinese}</h1>
             </div>
@@ -241,7 +256,7 @@ export default function Home() {
             </button>
             <div className="slide-count">
               <b>{String(slide + 1).padStart(2, '0')}</b>
-              <span>/ {String(slides.length).padStart(2, '0')}</span>
+              <span>/ {String(activeSlides.length).padStart(2, '0')}</span>
               <i>
                 <em key={slide} />
               </i>
