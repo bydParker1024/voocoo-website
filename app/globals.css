@@ -47,3 +47,4 @@ footer{background:#080808;border-top:1px solid var(--color-border);padding:68px 
 .footer-company>.contact-details{display:block;margin-top:22px}.quick-tools a{width:45px;height:45px;border-radius:50%;background:#0d0d0dee;border:1px solid var(--color-brand);color:var(--color-brand);display:grid;place-items:center;transition:background var(--fast),color var(--fast),transform var(--fast)}.quick-tools a:hover{background:var(--color-brand);color:#090909;transform:translateY(-3px)}
 @media(max-width:800px){.mobile-panel{padding:8px 20px 14px}.mobile-panel a{display:flex;align-items:center;justify-content:space-between;min-height:52px;border-bottom:1px solid var(--color-border);color:#eee;font-size:16px}.mobile-panel a:last-child{border-bottom:0}}
 @media(min-width:801px){.catalog-visual{height:auto;display:block}.catalog-visual img{height:auto;object-fit:initial}}
+.custom-logo{filter:none}
