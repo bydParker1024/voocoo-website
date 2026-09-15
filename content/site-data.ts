@@ -17,7 +17,7 @@ export const site: SiteContent["site"] = {
       "label": "门店查询"
     }
   ],
-  "logo": "",
+  "logo": "/assets/voocoo-official-logo.png",
   "textSizes": {}
 };
 

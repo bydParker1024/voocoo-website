@@ -19,7 +19,7 @@ import {
   site,
 } from '@/content/site-data';
 import { ResponsiveImage } from '@/components/responsive-image';
-import { Footer } from '@/components/site-chrome';
+import { Brand, Footer } from '@/components/site-chrome';
 import { textStyle } from '@/content/typography';
 const hasImage = (src: string) => Boolean(src?.trim());
 const desktopSlides = home.heroSlides.filter((item) => hasImage(item.desktopImage));
@@ -125,27 +125,13 @@ export default function Home() {
       else next();
     }
   }
-  const mark = (
-    <span className="brand-mark" aria-hidden="true">
-      <i />
-      <i />
-    </span>
-  );
   return (
     <>
       <header
         className={`site-header ${scrolled ? 'is-scrolled' : ''}`}
       >
         <nav className="nav-inner" aria-label="主导航">
-          <a className="brand" href="/" aria-label="唯卡首页">
-            {site.logo ? (
-              <img className="custom-logo" src={site.logo} alt="" />
-            ) : (
-              mark
-            )}
-            <span className="brand-en">{site.brandEnglish}</span>
-            <span className="brand-cn">{site.brandChinese}</span>
-          </a>
+          <Brand />
           <div className="desktop-nav">
             {primaryNavigation.map((item) => (
               <a key={item.href} className="nav-item" href={item.href}>
