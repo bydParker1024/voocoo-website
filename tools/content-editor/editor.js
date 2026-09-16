@@ -766,7 +766,7 @@ function fields(obj, root, path, skip = []) {
       changed();
     };
     label.append(input);
-    const visualText = typeof value === 'string' && !['id', 'status', 'href', 'canonical', 'ogImage', 'src', 'image', 'desktopImage', 'mobileImage', 'poster', 'logo', 'qrcode', 'ctaPrimaryLink', 'ctaSecondaryLink'].includes(key);
+    const visualText = typeof value === 'string' && !['id', 'status', 'href', 'canonical', 'ogImage', 'src', 'image', 'desktopImage', 'mobileImage', 'poster', 'logo', 'qrcode', 'ctaPrimaryLink', 'ctaSecondaryLink', 'constructionDate'].includes(key);
     if (visualText) {
       const size = el('input');
       size.type = 'number'; size.min = '8'; size.max = '160'; size.step = '1';
