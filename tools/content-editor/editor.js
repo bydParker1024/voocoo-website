@@ -6,6 +6,7 @@ let data,
   busy = false,
   connected = false,
   activeCaseId = localStorage.getItem('voocoo-editor-case') || '',
+  activeSeriesEditor = localStorage.getItem('voocoo-editor-series') || 'U',
   caseImageView = localStorage.getItem('voocoo-editor-case-view') || 'thumb',
   section = localStorage.getItem('voocoo-editor-section') || 'home';
 const sections = {
@@ -944,6 +945,17 @@ function caseManager(root) {
   const item = data.cases[index], form = el('fieldset'); form.append(el('legend', `当前：CASE ${String(index + 1).padStart(2, '0')} · ${item.title || '未命名案例'}`), el('p', '首页最多展示 3 个推荐案例；未设置时自动使用排序最前的 3 个有效案例。', 'hint'));
   const actions = el('div', undefined, 'actions'); actions.append(button('案例上移', () => { if (!index) return; [data.cases[index - 1], data.cases[index]] = [data.cases[index], data.cases[index - 1]]; render(); }), button('案例下移', () => { if (index === data.cases.length - 1) return; [data.cases[index + 1], data.cases[index]] = [data.cases[index], data.cases[index + 1]]; render(); }), button('删除当前案例', () => { if (!confirm('删除当前案例？')) return; data.cases.splice(index, 1); activeCaseId = data.cases[index]?.id || data.cases[index - 1]?.id || ''; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); })); form.append(actions); fields(item, form, ['cases', String(index)], ['images']); caseImageManager(item, index, form); root.append(form);
 }
+function seriesHighlightsEditor(root) {
+  const defaults = [{ bigChar: '高', title: '高透亮泽', english: 'HIGH GLOSS' }, { bigChar: '耐', title: '耐久防护', english: 'DURABLE PROTECTION' }, { bigChar: '自', title: '自修复涂层', english: 'SELF-HEALING COATING' }, { bigChar: '精', title: '精准贴合', english: 'PRECISION FIT' }];
+  const items = data.home.productIntro.seriesImages || [];
+  const tabs = el('div', undefined, 'case-tabs');
+  for (const series of ['U', 'V', 'PC', 'S']) { const tab = button(`${series} SERIES`, () => { activeSeriesEditor = series; localStorage.setItem('voocoo-editor-series', series); render(); }); if (series === activeSeriesEditor) tab.className = 'active'; tabs.append(tab); }
+  root.append(el('h3', '产品卖点'), tabs);
+  const item = items.find((entry) => entry.series === activeSeriesEditor);
+  if (!item) return root.append(el('p', '当前系列配置尚未建立。', 'empty'));
+  if (!Array.isArray(item.highlights) || item.highlights.length !== 4) item.highlights = structuredClone(defaults);
+  item.highlights.forEach((highlight, index) => { const group = el('fieldset'); group.append(el('legend', `卖点 ${String(index + 1).padStart(2, '0')}`)); fields(highlight, group, ['home', 'productIntro', 'seriesImages', String(items.indexOf(item)), 'highlights', String(index)]); root.append(group); });
+}
 function render() {
   if (!data) return;
   if (!sections[section]) section = 'dashboard';
@@ -963,6 +975,7 @@ function render() {
     caseManager($('content'));
   else if (section === 'video')
     fields(data.home.video, $('content'), ['home', 'video']);
+  else if (section === 'home') { fields(data.home, $('content'), ['home'], ['productIntro']); seriesHighlightsEditor($('content')); }
   else if (Array.isArray(data[section]))
     array(data[section], section, $('content'), [section]);
   else fields(data[section], $('content'), [section]);
