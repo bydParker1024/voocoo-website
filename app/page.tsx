@@ -239,7 +239,7 @@ export default function Home() {
         </section>
         <section className="products" aria-labelledby="products-title">
           <div className="home-product-module">
-            <div className="home-product-hero"><ResponsiveImage src={activeSeriesImage?.image || home.productIntro.heroImage} mobileSrc={activeSeriesImage?.mobileImage || home.productIntro.heroMobileImage} alt="唯卡产品展示" className="home-product-image" width={2560} height={900} /><div className="home-product-hero-copy"><small>VOOCOO PAINT PROTECTION FILM</small><h2 id="products-title">{home.productIntro.heroTitleLine1}<strong>{home.productIntro.heroTitleLine2}</strong></h2><p>{home.productIntro.heroSubtitle}</p></div></div>
+            <div className="home-product-hero"><h2 id="products-title" className="sr-only">产品系列</h2><ResponsiveImage src={activeSeriesImage?.image || home.productIntro.heroImage} mobileSrc={activeSeriesImage?.mobileImage || home.productIntro.heroMobileImage} alt="唯卡产品展示" className="home-product-image" width={2560} height={900} /></div>
             <ul className="home-product-benefits" aria-label="产品优点">
               {activeHighlights.map((feature, index) => <li key={`${feature.title}-${index}`}><b>{feature.bigChar || defaultHighlights[index].bigChar}</b><span>{feature.title || defaultHighlights[index].title}</span><small>{feature.english || defaultHighlights[index].english}</small></li>)}
             </ul>
