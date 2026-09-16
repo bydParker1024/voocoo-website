@@ -35,6 +35,7 @@ export type SiteContent = {
     logo: string;
     navigation: { href: string; label: string }[];
     textSizes: Record<string, number>;
+    innerHeroHeights: { products: number; cases: number };
   };
   company: {
     companyName: string;

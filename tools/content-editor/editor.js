@@ -79,6 +79,9 @@ const labels = {
   brandChinese: '品牌中文',
   brandEnglish: '品牌英文',
   logo: 'Logo',
+  innerHeroHeights: '页面顶部高度（桌面端）',
+  products: '产品介绍页高度（px）',
+  cases: '案例分享页高度（px）',
   textSizes: '文字字号',
   navigation: '导航',
   href: '链接',
@@ -733,6 +736,9 @@ function fields(obj, root, path, skip = []) {
         input.type = 'number';
         input.step = 'any';
       }
+      if (path.join('.') === 'site.innerHeroHeights') {
+        input.type = 'number'; input.min = '360'; input.max = '520'; input.step = '10';
+      }
       input.placeholder = '未填写';
     }
     if (key === 'type') {
@@ -746,7 +752,7 @@ function fields(obj, root, path, skip = []) {
         message('首页最多推荐 3 个案例，请先取消其他推荐案例。');
         return;
       }
-      obj[key] = typeof value === 'boolean' ? input.checked : ['latitude', 'longitude'].includes(key)
+      obj[key] = typeof value === 'boolean' ? input.checked : ['latitude', 'longitude'].includes(key) || path.join('.') === 'site.innerHeroHeights'
         ? input.value === ''
           ? null
           : Number(input.value)

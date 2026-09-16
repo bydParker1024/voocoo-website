@@ -18,7 +18,11 @@ export const site: SiteContent["site"] = {
     }
   ],
   "logo": "/assets/voocoo-official-logo.png",
-  "textSizes": {}
+  "textSizes": {},
+  "innerHeroHeights": {
+    "products": 440,
+    "cases": 440
+  }
 };
 
 export const company: SiteContent["company"] = {
