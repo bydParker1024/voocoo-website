@@ -11,6 +11,7 @@ let data,
 const sections = {
   dashboard: '网站内容状态',
   home: '首页',
+  video: '宣传视频',
   products: '产品',
   cases: '案例',
   stores: '门店',
@@ -681,8 +682,7 @@ function fields(obj, root, path, skip = []) {
   for (const [key, value] of Object.entries(obj)) {
     if (skip.includes(key)) continue;
     if (key === 'textSizes') continue;
-    if (path.join('.') === 'home' && key === 'video') continue;
-    if (path.slice(0, 2).join('.') === 'home.heroSlides' && ['eyebrow', 'title', 'highlight', 'subtitle', 'description', 'ctaPrimary', 'ctaSecondary', 'ctaPrimaryLink', 'ctaSecondaryLink', 'detail'].includes(key)) continue;
+    if (path.slice(0, 2).join('.') === 'home.heroSlides' && ['ctaPrimary', 'ctaSecondary', 'ctaSecondaryLink', 'detail'].includes(key)) continue;
     if (pairedImages && [desktopKey, 'mobileImage', 'desktopImageScale'].includes(key)) continue;
     const at = [...path, key];
     if (path.join('.') === 'home.video' && key === 'src') { videoField(obj, key, at, grid); continue; }
@@ -965,6 +965,8 @@ function render() {
     );
   } else if (section === 'cases')
     caseManager($('content'));
+  else if (section === 'video')
+    fields(data.home.video, $('content'), ['home', 'video']);
   else if (Array.isArray(data[section]))
     array(data[section], section, $('content'), [section]);
   else fields(data[section], $('content'), [section]);
