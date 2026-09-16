@@ -14,6 +14,7 @@ import {
 
 import {
   home,
+  products as contentProducts,
   cases as contentCases,
   site,
 } from '@/content/site-data';
@@ -30,6 +31,7 @@ const productSeries = [
   ['PC', 'PC SERIES', 'PC系列', '旗舰级高性能车衣，更高规格防护与更长质保周期。', '9.5mil', '15年质保', '聚碳酸酯 TPU', '纳米高分子疏水疏油涂层'],
   ['S', 'S SERIES', 'S系列', '兼顾漆面保护与视觉风格表达，提供亮黑与哑光等效果选择。', '7.5–8.5mil', '5–7年质保', '拜耳 TPU 基膜', '热修复疏水涂层'],
 ] as const;
+const defaultHighlights = [{ bigChar: '高', title: '高透亮泽', english: 'HIGH GLOSS' }, { bigChar: '耐', title: '耐久防护', english: 'DURABLE PROTECTION' }, { bigChar: '自', title: '自修复涂层', english: 'SELF-HEALING COATING' }, { bigChar: '精', title: '精准贴合', english: 'PRECISION FIT' }];
 const validCases = contentCases.filter((item) => item.visible && item.images.length);
 const featuredCases = validCases.filter((item) => item.featured);
 const homeCases = (featuredCases.length ? featuredCases : validCases).slice(0, 3);
@@ -43,6 +45,7 @@ const mobileNavigation = primaryNavigation.map((item) => ({ ...item, label: item
 export default function Home() {
   const [isMobile, setIsMobile] = useState(false);
   const [slide, setSlide] = useState(0);
+  const [activeProductSeries, setActiveProductSeries] = useState<'U' | 'V' | 'PC' | 'S'>('U');
   const [mountedSlides, setMountedSlides] = useState<Set<string>>(() => new Set());
   const [paused, setPaused] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -55,6 +58,10 @@ export default function Home() {
   const [scrolled, setScrolled] = useState(false);
   const touchStart = useRef<number | null>(null);
   const activeSlides = isMobile && mobileSlides.length ? mobileSlides : desktopSlides;
+  const activeSeries = productSeries.find(([series]) => series === activeProductSeries) || productSeries[0];
+  const activeSeriesImage = home.productIntro.seriesImages.find((item) => item.series === activeProductSeries) || home.productIntro.seriesImages[0];
+  const activeHighlights = activeSeriesImage?.highlights?.length === 4 ? activeSeriesImage.highlights : defaultHighlights;
+  const activeProduct = contentProducts.find((product) => product.series === activeProductSeries);
   const next = useCallback(() =>
     setSlide((current) => (current + 1) % Math.max(1, activeSlides.length)), [activeSlides.length]);
   const previous = () =>
@@ -232,14 +239,11 @@ export default function Home() {
         </section>
         <section className="products" aria-labelledby="products-title">
           <div className="home-product-module">
-            <h2 id="products-title" className="sr-only">产品系列</h2>
-            <div className="home-product-frame"><img className="home-product-image" src={home.productIntro.image} alt="唯卡产品展示" loading="lazy" decoding="async" width={2560} height={900} /></div>
+            <div className="home-product-hero"><ResponsiveImage src={activeSeriesImage?.image || home.productIntro.heroImage} mobileSrc={activeSeriesImage?.mobileImage || home.productIntro.heroMobileImage} alt="唯卡产品展示" className="home-product-image" width={2560} height={900} /><div className="home-product-hero-copy"><small>VOOCOO PAINT PROTECTION FILM</small><h2 id="products-title">{home.productIntro.heroTitleLine1}<strong>{home.productIntro.heroTitleLine2}</strong></h2><p>{home.productIntro.heroSubtitle}</p></div></div>
             <ul className="home-product-benefits" aria-label="产品优点">
-              {home.productIntro.benefits.filter(Boolean).map((benefit, index) => <li key={benefit}><b aria-hidden="true">{benefit.trim().slice(0, 1)}</b><span>{benefit}</span><small>FEATURE {String(index + 1).padStart(2, '0')}</small></li>)}
+              {activeHighlights.map((feature, index) => <li key={`${feature.title}-${index}`}><b>{feature.bigChar || defaultHighlights[index].bigChar}</b><span>{feature.title || defaultHighlights[index].title}</span><small>{feature.english || defaultHighlights[index].english}</small></li>)}
             </ul>
-            <nav className="home-product-series" aria-label="产品系列">
-              {productSeries.map(([series, english, label], index) => <a key={series} href={`/products/?series=${series}`}><em>{String(index + 1).padStart(2, '0')}</em><small>{english}</small><strong>{label}</strong><ArrowRight size={16} /></a>)}
-            </nav>
+            <section className="home-series-showcase" aria-label="产品系列展示"><div className="home-series-tabs" role="tablist">{productSeries.map(([series, english]) => <button key={series} role="tab" aria-selected={activeProductSeries === series} className={activeProductSeries === series ? 'active' : ''} onClick={() => setActiveProductSeries(series)}>{english}</button>)}</div><div className="home-series-detail"><div><small>{activeSeries[1]}</small><h3>{activeProduct?.name || activeSeries[2]}</h3><p>{activeProduct?.description || activeSeriesImage?.text || '产品信息即将更新'}</p>{activeProduct && <a href={`/products/?series=${activeProduct.series}#${activeProduct.id}`}>查看产品详情 <ArrowRight size={16} /></a>}</div>{activeProduct && <dl>{[['厚度', activeProduct.thickness], ['质保', activeProduct.warranty], ['基材', activeProduct.material], ['涂层', activeProduct.coating], ['胶水', activeProduct.adhesive]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}</div></section>
           </div>
         </section>
         <section className="cases" aria-labelledby="cases-title">

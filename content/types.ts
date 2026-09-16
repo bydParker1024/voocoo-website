@@ -76,7 +76,15 @@ export type SiteContent = {
       status: ContentStatus;
     }[];
     video: { enabled: boolean; title: string; description: string; src: string; poster: string; type: 'local'; status: ContentStatus };
-    productIntro: { image: string; benefits: string[] };
+    productIntro: {
+      heroImage: string;
+      heroMobileImage: string;
+      heroTitleLine1: string;
+      heroTitleLine2: string;
+      heroSubtitle: string;
+      features: { bigChar: string; title: string; english: string }[];
+      seriesImages: { series: 'U' | 'V' | 'PC' | 'S'; image: string; mobileImage: string; text: string; highlights?: { bigChar: string; title: string; english: string }[] }[];
+    };
     sections: Section[];
   };
   products: {
