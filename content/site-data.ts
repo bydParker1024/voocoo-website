@@ -172,6 +172,15 @@ export const home: SiteContent["home"] = {
     "type": "local",
     "status": "placeholder"
   },
+  "productIntro": {
+    "image": "/assets/content/home-hero-slides-0-desktop-image.jpg",
+    "benefits": [
+      "高透亮泽",
+      "耐久防护",
+      "自修复涂层",
+      "精准贴合"
+    ]
+  },
   "sections": [
     {
       "id": "paint",

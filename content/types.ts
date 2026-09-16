@@ -76,6 +76,7 @@ export type SiteContent = {
       status: ContentStatus;
     }[];
     video: { enabled: boolean; title: string; description: string; src: string; poster: string; type: 'local'; status: ContentStatus };
+    productIntro: { image: string; benefits: string[] };
     sections: Section[];
   };
   products: {

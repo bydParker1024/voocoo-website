@@ -24,6 +24,8 @@ const labels = {
   heroSlides: 'Hero Banner',
   stories: '首页资讯',
   video: '品牌影片',
+  productIntro: '首页产品模块',
+  benefits: '产品优点（可增删）',
   enabled: '启用视频',
   type: '视频来源',
   sections: '内容 Section',

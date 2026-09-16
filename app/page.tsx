@@ -14,7 +14,6 @@ import {
 
 import {
   home,
-  products as contentProducts,
   cases as contentCases,
   site,
 } from '@/content/site-data';
@@ -25,12 +24,6 @@ const hasImage = (src: string) => Boolean(src?.trim());
 const desktopSlides = home.heroSlides.filter((item) => hasImage(item.desktopImage));
 const mobileSlides = home.heroSlides.filter((item) => hasImage(item.mobileImage));
 const heroTextStyle = (path: string, fallback: number) => ({ '--hero-font-size': textStyle(path, fallback).fontSize }) as React.CSSProperties;
-const products = contentProducts.map((p) => ({
-  ...p,
-  code: p.number,
-  title: p.name,
-  en: p.englishName,
-}));
 const productSeries = [
   ['U', 'U SERIES', 'U系列', '均衡型隐形车衣，兼顾提亮、防护与耐久表现。', '8.5mil', '10年质保', '德国拜耳基材', '疏水涂层'],
   ['V', 'V SERIES', 'V系列', '覆盖 7.5–9.5mil 多规格选择，满足不同防护需求。', '7.5–9.5mil', '5–10年质保', '万华 / 科思创', '亲水 / 疏水疏油涂层'],
@@ -238,28 +231,15 @@ export default function Home() {
           </div>
         </section>
         <section className="products" aria-labelledby="products-title">
-          <div className="section-heading product-system-heading">
-            <div><p>PRODUCT SYSTEM</p><h2 id="products-title">为每一程，留下专属保护</h2></div>
-            <div><span>唯卡隐形车衣拥有完整产品矩阵，覆盖 7.5–9.5mil 厚度、多种 TPU 基材与不同涂层体系，满足从基础防护到高阶光学防护的多样需求。</span><a className="text-link" href="/products/">探索全部产品 <ArrowRight size={16} /></a></div>
-          </div>
-          <div className="product-grid">
-            {productSeries.map(([series, english, label, description, thickness, warranty, material, coating], index) => {
-              const seriesProducts = products.filter((product) => product.series === series);
-              const cover = seriesProducts.find((product) => product.image)?.image;
-              return (
-              <a
-                key={series}
-                className="product-card"
-                aria-label={`探索${label}`}
-                href={`/products/?series=${series}`}
-              >
-                {cover && <img src={cover} alt="" loading="lazy" decoding="async" width={640} height={409} />}
-                <span className="product-overlay">
-                  <b>{String(index + 1).padStart(2, '0')}</b><i>{english}</i><strong>{label}</strong><p>{description}</p>
-                  <small>{thickness} · {warranty}<br />{material} · {coating}</small><em>探索 {label} <ArrowRight size={16} /></em>
-                </span>
-              </a>);
-            })}
+          <div className="home-product-module">
+            <h2 id="products-title" className="sr-only">产品系列</h2>
+            <img className="home-product-image" src={home.productIntro.image} alt="唯卡产品展示" loading="lazy" decoding="async" width={2560} height={900} />
+            <ul className="home-product-benefits" aria-label="产品优点">
+              {home.productIntro.benefits.filter(Boolean).map((benefit) => <li key={benefit}>{benefit}</li>)}
+            </ul>
+            <nav className="home-product-series" aria-label="产品系列">
+              {productSeries.map(([series, english, label]) => <a key={series} href={`/products/?series=${series}`}><small>{english}</small><strong>{label}</strong><ArrowRight size={16} /></a>)}
+            </nav>
           </div>
         </section>
         <section className="cases" aria-labelledby="cases-title">
