@@ -205,25 +205,29 @@ export const home: SiteContent["home"] = {
         "series": "U",
         "image": "/assets/products/u85.png",
         "mobileImage": "",
-        "text": "高透亮泽 · 长效防护"
+        "text": "高透亮泽 · 长效防护",
+        "highlights": []
       },
       {
         "series": "V",
         "image": "/assets/products/v10.jpg",
         "mobileImage": "",
-        "text": "多规格选择 · 均衡防护"
+        "text": "多规格选择 · 均衡防护",
+        "highlights": []
       },
       {
         "series": "PC",
         "image": "/assets/products/pc95.jpg",
         "mobileImage": "",
-        "text": "旗舰性能 · 长效守护"
+        "text": "旗舰性能 · 长效守护",
+        "highlights": []
       },
       {
         "series": "S",
         "image": "/assets/products/s80.jpg",
         "mobileImage": "",
-        "text": "视觉表达 · 漆面保护"
+        "text": "视觉表达 · 漆面保护",
+        "highlights": []
       }
     ]
   },
