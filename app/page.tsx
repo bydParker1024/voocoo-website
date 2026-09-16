@@ -188,8 +188,9 @@ export default function Home() {
                   mobileSrc={item.mobileImage}
                   alt={item.title}
                   className="hero-photo"
-                  width={1920}
-                  height={820}
+                  width={2560}
+                  height={744}
+                  style={{ '--hero-image-scale': String((item.desktopImageScale ?? 100) / 100) } as React.CSSProperties}
                   loading={index === 0 ? 'eager' : 'lazy'}
                   fetchPriority={index === 0 ? 'high' : 'low'}
                 />}

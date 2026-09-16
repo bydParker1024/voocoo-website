@@ -57,6 +57,7 @@ export type SiteContent = {
       subtitle: string;
       description: string;
       desktopImage: string;
+      desktopImageScale?: number;
       mobileImage: string;
       ctaPrimary: string;
       ctaSecondary: string;

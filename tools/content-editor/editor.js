@@ -34,6 +34,7 @@ const labels = {
   subtitle: '副标题',
   description: '简介 / 描述',
   desktopImage: 'PC 图片',
+  desktopImageScale: 'PC 图片缩放',
   mobileImage: '手机端图片（Mobile）',
   ctaPrimary: '主按钮文字',
   ctaPrimaryLink: '点击整张 Banner 后跳转链接（空值默认产品页）',
@@ -102,6 +103,7 @@ const templates = {
     subtitle: '',
     description: '',
     desktopImage: '',
+    desktopImageScale: 100,
     mobileImage: '',
     ctaPrimary: '',
     ctaSecondary: '',
@@ -646,6 +648,19 @@ function heroPreview(item, index, path) {
   preview.append(copy);
   return preview;
 }
+function heroImageScaleField(item, path, root) {
+  const label = el('label', undefined, 'field wide');
+  const value = el('span', `PC 图片缩放：${item.desktopImageScale ?? 100}%`);
+  const input = el('input');
+  input.type = 'range'; input.min = '100'; input.max = '150'; input.step = '1'; input.value = String(item.desktopImageScale ?? 100);
+  input.oninput = () => {
+    item.desktopImageScale = Number(input.value);
+    value.textContent = `PC 图片缩放：${input.value}%`;
+    changed();
+  };
+  label.append(value, input, el('small', '100% 为原始比例；仅影响桌面端 Banner，手机端保持独立显示。', 'hint'));
+  root.append(label);
+}
 function fields(obj, root, path, skip = []) {
   const grid = el('div', undefined, 'fields');
   root.append(grid);
@@ -659,12 +674,13 @@ function fields(obj, root, path, skip = []) {
     imageField(obj, 'mobileImage', [...path, 'mobileImage'], images, '手机端图片（Mobile）');
     pair.append(images, el('p', '手机端仅轮播已上传的手机端图片；未上传手机图的轮播项不会在手机端显示。若所有轮播项均未上传手机图，则使用 PC 图片作为兜底。', 'hint'));
     grid.append(pair);
+    heroImageScaleField(obj, path, grid);
   }
   for (const [key, value] of Object.entries(obj)) {
     if (skip.includes(key)) continue;
     if (key === 'textSizes') continue;
     if (path.slice(0, 2).join('.') === 'home.heroSlides' && ['ctaPrimary', 'ctaSecondary', 'ctaSecondaryLink', 'detail'].includes(key)) continue;
-    if (pairedImages && [desktopKey, 'mobileImage'].includes(key)) continue;
+    if (pairedImages && [desktopKey, 'mobileImage', 'desktopImageScale'].includes(key)) continue;
     const at = [...path, key];
     if (path.join('.') === 'home.video' && key === 'src') { videoField(obj, key, at, grid); continue; }
     if (Array.isArray(value)) {
