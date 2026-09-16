@@ -1,14 +1,11 @@
 'use client';
 /* oxlint-disable next/no-img-element, next/no-html-link-for-pages, react/react-compiler */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowLeft,
   ArrowRight,
   ArrowUp,
   Menu,
   MessageCircle,
-  Pause,
-  Play,
   X,
 } from 'lucide-react';
 
@@ -20,11 +17,9 @@ import {
 } from '@/content/site-data';
 import { ResponsiveImage } from '@/components/responsive-image';
 import { Brand, Footer } from '@/components/site-chrome';
-import { textStyle } from '@/content/typography';
 const hasImage = (src: string) => Boolean(src?.trim());
 const desktopSlides = home.heroSlides.filter((item) => hasImage(item.desktopImage));
 const mobileSlides = home.heroSlides.filter((item) => hasImage(item.mobileImage));
-const heroTextStyle = (path: string, fallback: number) => ({ '--hero-font-size': textStyle(path, fallback).fontSize }) as React.CSSProperties;
 const products = contentProducts.map((p) => ({
   ...p,
   code: p.number,
@@ -32,16 +27,14 @@ const products = contentProducts.map((p) => ({
   en: p.englishName,
 }));
 const productSeries = [
-  ['U', 'U SERIES', 'U系列', '均衡型隐形车衣，兼顾提亮、防护与耐久表现。', '8.5mil', '10年质保', '德国拜耳基材', '疏水涂层'],
   ['V', 'V SERIES', 'V系列', '覆盖 7.5–9.5mil 多规格选择，满足不同防护需求。', '7.5–9.5mil', '5–10年质保', '万华 / 科思创', '亲水 / 疏水疏油涂层'],
   ['PC', 'PC SERIES', 'PC系列', '旗舰级高性能车衣，更高规格防护与更长质保周期。', '9.5mil', '15年质保', '聚碳酸酯 TPU', '纳米高分子疏水疏油涂层'],
+  ['U', 'U SERIES', 'U系列', '均衡型隐形车衣，兼顾提亮、防护与耐久表现。', '8.5mil', '10年质保', '德国拜耳基材', '疏水涂层'],
   ['S', 'S SERIES', 'S系列', '兼顾漆面保护与视觉风格表达，提供亮黑与哑光等效果选择。', '7.5–8.5mil', '5–7年质保', '拜耳 TPU 基膜', '热修复疏水涂层'],
 ] as const;
 const validCases = contentCases.filter((item) => item.visible && item.images.length);
 const featuredCases = validCases.filter((item) => item.featured);
 const homeCases = (featuredCases.length ? featuredCases : validCases).slice(0, 3);
-const hasHomeVideo = Boolean(home.video.enabled && home.video.src);
-
 const primaryNavigation = site.navigation.filter((item) =>
   ['/products/', '/cases/', '/stores/'].includes(item.href),
 );
@@ -51,23 +44,12 @@ export default function Home() {
   const [isMobile, setIsMobile] = useState(false);
   const [slide, setSlide] = useState(0);
   const [mountedSlides, setMountedSlides] = useState<Set<string>>(() => new Set());
-  const [paused, setPaused] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [cookie, setCookie] = useState(false);
-  const [filmStarted, setFilmStarted] = useState(false);
-  const [filmError, setFilmError] = useState(false);
-  const startFilm = useCallback((video: HTMLVideoElement | null) => {
-    if (video) void video.play().catch(() => {});
-  }, []);
   const [scrolled, setScrolled] = useState(false);
-  const touchStart = useRef<number | null>(null);
   const activeSlides = isMobile && mobileSlides.length ? mobileSlides : desktopSlides;
   const next = useCallback(() =>
     setSlide((current) => (current + 1) % Math.max(1, activeSlides.length)), [activeSlides.length]);
-  const previous = () =>
-    setSlide(
-      (current) => (current + activeSlides.length - 1) % Math.max(1, activeSlides.length),
-    );
   useEffect(() => {
     const query = window.matchMedia('(max-width: 800px)');
     const sync = () => setIsMobile(query.matches);
@@ -85,14 +67,10 @@ export default function Home() {
     }
   }, []);
   useEffect(() => {
-    if (
-      paused ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    )
-      return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = window.setInterval(next, 6500);
     return () => window.clearInterval(timer);
-  }, [paused, next]);
+  }, [next]);
   useEffect(() => {
     const currentSlide = activeSlides[slide];
     if (!currentSlide) return;
@@ -116,15 +94,6 @@ export default function Home() {
       document.removeEventListener('keydown', onKey);
     };
   }, []);
-  function onTouchEnd(event: React.TouchEvent<HTMLElement>) {
-    if (touchStart.current === null) return;
-    const delta = event.changedTouches[0].clientX - touchStart.current;
-    touchStart.current = null;
-    if (Math.abs(delta) > 45) {
-      if (delta > 0) previous();
-      else next();
-    }
-  }
   return (
     <>
       <header
@@ -164,29 +133,20 @@ export default function Home() {
       <main>
         <section
           className="hero"
-          aria-label="唯卡产品轮播"
+          aria-label="唯卡品牌视觉"
           aria-roledescription="轮播图"
-          onTouchStart={(event) => {
-            touchStart.current = event.touches[0].clientX;
-          }}
-          onTouchEnd={onTouchEnd}
         >
           {activeSlides.map((item, index) => {
-            const Heading = index === 0 ? 'h1' : 'h2';
-            const sourceIndex = home.heroSlides.indexOf(item);
             return (
-              <a
+              <div
                 key={item.id}
                 className={`hero-slide slide-${index} ${index === slide ? 'active' : ''}`}
                 aria-hidden={index !== slide}
-                tabIndex={index === slide ? 0 : -1}
-                href={item.ctaPrimaryLink || '/products/'}
-                aria-label={`${item.title || '唯卡产品'}，进入产品介绍`}
               >
                 {(index === slide || mountedSlides.has(item.id)) && <ResponsiveImage
                   src={item.desktopImage}
                   mobileSrc={item.mobileImage}
-                  alt={item.title}
+                  alt=""
                   className="hero-photo"
                   width={2560}
                   height={744}
@@ -194,48 +154,12 @@ export default function Home() {
                   loading={index === 0 ? 'eager' : 'lazy'}
                   fetchPriority={index === 0 ? 'high' : 'low'}
                 />}
-                <div className="hero-shade" />
-                <div className="hero-copy">
-                  <p className="hero-eyebrow" style={textStyle(`home.heroSlides.${sourceIndex}.eyebrow`, 11)}>{item.eyebrow}</p>
-                  <Heading>
-                    <span style={heroTextStyle(`home.heroSlides.${sourceIndex}.title`, 72)}>{item.title}</span>
-                    <strong style={heroTextStyle(`home.heroSlides.${sourceIndex}.highlight`, 72)}>{item.highlight}</strong>
-                  </Heading>
-                  {item.subtitle && (
-                    <p className="hero-subtitle" style={textStyle(`home.heroSlides.${sourceIndex}.subtitle`, 18)}>{item.subtitle}</p>
-                  )}
-                  <p className="hero-subtitle" style={textStyle(`home.heroSlides.${sourceIndex}.description`, 18)}>{item.description}</p>
-                </div>
-              </a>
+              </div>
             );
           })}
           {activeSlides.length === 0 && (
-            <div className="hero-copy">
-              <h1>{site.brandChinese}</h1>
-            </div>
+            <div className="hero-empty" aria-label="首页横幅图片待上传" />
           )}
-          <div className="hero-controls">
-            <button aria-label="上一张" onClick={previous}>
-              <ArrowLeft size={19} />
-            </button>
-            <div className="slide-count">
-              <b>{String(slide + 1).padStart(2, '0')}</b>
-              <span>/ {String(activeSlides.length).padStart(2, '0')}</span>
-              <i>
-                <em key={slide} />
-              </i>
-            </div>
-            <button aria-label="下一张" onClick={next}>
-              <ArrowRight size={19} />
-            </button>
-            <button
-              className="pause"
-              aria-label={paused ? '播放轮播' : '暂停轮播'}
-              onClick={() => setPaused(!paused)}
-            >
-              {paused ? <Play size={15} /> : <Pause size={15} />}
-            </button>
-          </div>
         </section>
         <section className="products" aria-labelledby="products-title">
           <div className="section-heading product-system-heading">
@@ -298,46 +222,6 @@ export default function Home() {
             ))}
           </div>
         </section>
-        {hasHomeVideo && (
-          <section className="home-brand-video" aria-label={home.video.title || '唯卡品牌影片'}>
-        {filmStarted ? (
-          <>
-            <video
-              key={home.video.src}
-              src={home.video.src}
-              poster={home.video.poster || undefined}
-              controls
-              playsInline
-              preload="none"
-              ref={startFilm}
-              onError={() => setFilmError(true)}
-            >
-              <track kind="captions" label="中文字幕" />
-            </video>
-            {filmError && <p role="alert">视频暂时无法播放，请刷新后重试。</p>}
-          </>
-        ) : (
-        <button
-          className="brand-film"
-          onClick={() => { setFilmError(false); setFilmStarted(true); }}
-          aria-label={home.video.title || '观看唯卡品牌影片'}
-        >
-          <img
-            src={home.video.poster || '/assets/paint.jpg'}
-            alt={home.video.title || '唯卡品牌展示'}
-            loading="lazy"
-            decoding="async"
-            width={1920}
-            height={855}
-          />
-          <span className="film-play">
-            <i />
-          </span>
-          <small>{home.video.title || 'VooCoo FILM'}</small>
-        </button>
-        )}
-        </section>
-        )}
       </main>
       <Footer />
       <aside className="quick-tools" aria-label="快捷工具">
