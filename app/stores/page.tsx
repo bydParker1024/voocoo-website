@@ -1,7 +1,7 @@
 /* oxlint-disable next/no-html-link-for-pages */
 import { MapPin, Phone, Mail, ArrowUpRight } from 'lucide-react';
 import { InnerPage } from '@/components/inner-page';
-import { company, stores } from '@/content/site-data';
+import { stores } from '@/content/site-data';
 import { textStyle } from '@/content/typography';
 
 export default function StoresPage() {
@@ -19,7 +19,7 @@ export default function StoresPage() {
             <div className="visit-contact">
               <span className="visit-eyebrow">CONTACT · 联系方式</span>
               {store.phone && <a className="visit-contact-item" href={`tel:${store.phone}`}><Phone size={22} aria-hidden="true" /><div><span>电话咨询</span><strong style={textStyle(`stores.${index}.phone`, 28)}>{store.phone}</strong></div><ArrowUpRight size={18} /></a>}
-              {company.email && <a className="visit-contact-item" href={`mailto:${company.email}`}><Mail size={22} aria-hidden="true" /><div><span>电子邮箱</span><strong>{company.email}</strong></div><ArrowUpRight size={18} /></a>}
+              {store.email && <a className="visit-contact-item" href={`mailto:${store.email}`}><Mail size={22} aria-hidden="true" /><div><span>电子邮箱</span><strong>{store.email}</strong></div><ArrowUpRight size={18} /></a>}
               {store.businessHours && <p>营业时间：{store.businessHours}</p>}
               <p className="visit-note">到访前建议电话联系，方便沟通您的需求与到店安排。</p>
             </div>

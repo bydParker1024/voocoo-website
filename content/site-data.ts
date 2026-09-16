@@ -414,12 +414,27 @@ export const cases: SiteContent["cases"] = [
 
 export const stores: Store[] = [
   {
-    "id": "hangzhou-weika",
+    "id": "hangzhou-006",
     "province": "浙江省",
     "city": "杭州市",
-    "name": "杭州唯卡科技有限公司",
-    "address": "浙江省杭州市拱墅区兴业街29号10幢202室",
+    "name": "唯卡·3M汽车膜特约施工黑钻中心（黑钻臻选006店）",
+    "address": "浙江省杭州市拱墅区石桥街道兴业街29号金通数字科技园区10幢101室",
     "phone": "18968329999",
+    "email": "306329018@qq.com",
+    "businessHours": "",
+    "latitude": null,
+    "longitude": null,
+    "image": null,
+    "status": "published"
+  },
+  {
+    "id": "hangzhou-001",
+    "province": "浙江省",
+    "city": "杭州市",
+    "name": "唯卡·3M汽车膜特约施工中心（黑钻臻选001店）",
+    "address": "浙江省杭州市滨江区建业路中廊大厦一楼",
+    "phone": "17718597794",
+    "email": "843511052@qq.com",
     "businessHours": "",
     "latitude": null,
     "longitude": null,
@@ -486,7 +501,7 @@ export const seo: SiteContent["seo"] = {
   },
   "stores": {
     "title": "门店查询｜VooCoo 唯卡",
-    "description": "杭州唯卡科技有限公司门店地址：浙江省杭州市拱墅区兴业街29号10幢202室。联系电话：18968329999。",
+    "description": "查询 VooCoo 唯卡杭州门店：拱墅黑钻臻选006店与滨江黑钻臻选001店的地址、电话和邮箱。",
     "canonical": "/stores/",
     "ogImage": ""
   },

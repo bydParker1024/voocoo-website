@@ -6,6 +6,7 @@ export type Store = {
   name: string;
   address: string;
   phone: string;
+  email: string;
   businessHours: string;
   latitude: number | null;
   longitude: number | null;
