@@ -29,7 +29,7 @@ export function ProductCatalog() {
       {visibleProducts.map((product) => <article className="catalog-card catalog-card-redesign" id={product.id} key={product.id}>
         <div className="catalog-visual">{product.image ? <img src={product.image} alt={product.name} width={640} height={440} loading="lazy" /> : <span aria-hidden="true">{product.series}</span>}<em>{product.number}</em></div>
         <div className="catalog-copy"><small>{product.englishName}</small><div className="catalog-title"><h2>{product.name}</h2><b>{product.seriesLabel}</b></div><p>{product.description}</p>
-          <dl>{[['厚度', product.thickness], ['质保', product.warranty], ['基材', product.material], ['涂层', product.coating]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+          <dl>{[['厚度', product.thickness], ['质保', product.warranty], ['基材', product.material]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
         </div>
       </article>)}
     </div>
