@@ -7,8 +7,8 @@ export default function ProductsPage() {
     <InnerPage
       activeHref="/products/"
       eyebrow="PRODUCT LIST"
-      title={<>产品介绍</>}
-      description="唯卡隐形车衣覆盖 U、V、PC、S 四大系列，满足不同车辆、不同场景下的漆面防护与视觉表达需求。"
+      title={<>为每一台车，选择恰当的保护。</>}
+      description="从日常防护到高性能视觉表达，唯卡四大产品系列以清晰的规格体系，帮助您找到适合爱车的漆面解决方案。"
     >
       <section className="inner-section" id="product-list">
         <ProductCatalog />
