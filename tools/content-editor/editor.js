@@ -7,9 +7,8 @@ let data,
   connected = false,
   activeCaseId = localStorage.getItem('voocoo-editor-case') || '',
   caseImageView = localStorage.getItem('voocoo-editor-case-view') || 'thumb',
-  section = localStorage.getItem('voocoo-editor-section') || 'dashboard';
+  section = localStorage.getItem('voocoo-editor-section') || 'home';
 const sections = {
-  dashboard: '网站内容状态',
   home: '首页',
   video: '宣传视频',
   products: '产品',
@@ -960,14 +959,7 @@ function render() {
     $('nav').append(b);
   }
   $('content').replaceChildren();
-  if (section === 'dashboard') {
-    dashboard($('content'));
-    $('content').append(
-      button('管理上传资源', () => {
-        void assets();
-      }),
-    );
-  } else if (section === 'cases')
+  if (section === 'cases')
     caseManager($('content'));
   else if (section === 'video')
     fields(data.home.video, $('content'), ['home', 'video']);
