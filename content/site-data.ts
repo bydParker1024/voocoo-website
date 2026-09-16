@@ -265,6 +265,7 @@ export const cases: SiteContent["cases"] = [
     "vehicle": "极氪 007GT ",
     "product": "S70哑光",
     "date": "",
+    "constructionDate": "2026.08",
     "description": "极氪 007GT  S70哑光",
     "images": [
       "/assets/content/cases-0-images-0.jpg",
@@ -288,6 +289,7 @@ export const cases: SiteContent["cases"] = [
     "vehicle": "领克 07GT",
     "product": "v100",
     "date": "",
+    "constructionDate": "",
     "description": "针对车身曲面及整体视觉效果，展示产品安装完成后的页面呈现形式。",
     "images": [
       "/assets/content/case-2-1.jpg",
@@ -314,6 +316,7 @@ export const cases: SiteContent["cases"] = [
     "vehicle": "尚界z7",
     "product": "v200",
     "date": "",
+    "constructionDate": "",
     "description": "当前为开发阶段内容占位，正式车辆、施工信息与图片由客户后续提供。",
     "images": [
       "/assets/content/case-3-1.jpg",
@@ -338,6 +341,7 @@ export const cases: SiteContent["cases"] = [
     "vehicle": "特斯拉ModleY",
     "product": "U85",
     "date": "",
+    "constructionDate": "",
     "description": "",
     "images": [
       "/assets/content/case-4-1.jpg",
@@ -357,6 +361,7 @@ export const cases: SiteContent["cases"] = [
     "vehicle": "蔚来ES8",
     "product": "S80",
     "date": "",
+    "constructionDate": "",
     "description": "",
     "images": [
       "/assets/content/case-5-1.jpg",
@@ -382,6 +387,7 @@ export const cases: SiteContent["cases"] = [
     "vehicle": "蔚来ES9",
     "product": "V300",
     "date": "",
+    "constructionDate": "",
     "description": "",
     "images": [
       "/assets/content/case-6-1.jpg",
@@ -407,6 +413,7 @@ export const cases: SiteContent["cases"] = [
     "vehicle": "小米YU7GT",
     "product": "v10",
     "date": "",
+    "constructionDate": "",
     "description": "",
     "images": [
       "/assets/content/case-7-1.jpg",

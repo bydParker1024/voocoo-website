@@ -109,6 +109,7 @@ export type SiteContent = {
     vehicle: string;
     product: string;
     date: string;
+    constructionDate: string;
     description: string;
     images: string[];
     previewImages: string[];

@@ -258,6 +258,7 @@ export async function validate(data, original) {
       throw Error('参数应为名称、值');
   }
   for (const c of data.cases) {
+    if (c.constructionDate && !/^\d{4}\.\d{2}$/.test(c.constructionDate)) throw Error('施工时间格式应为 YYYY.MM');
     if (!Array.isArray(c.images) || !c.images.every((v) => typeof v === 'string')) throw Error('案例图库类型错误');
     if (!Array.isArray(c.previewImages) || !c.previewImages.every((v) => typeof v === 'string')) throw Error('案例预览图类型错误');
     if (c.previewImages.length > 3 || c.previewImages.some((v) => !c.images.includes(v))) throw Error('案例预览图必须来自案例图片且不超过 3 张');
