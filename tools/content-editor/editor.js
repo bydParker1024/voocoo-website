@@ -954,6 +954,10 @@ function seriesHighlightsEditor(root) {
   const item = items.find((entry) => entry.series === activeSeriesEditor);
   if (!item) return root.append(el('p', '当前系列配置尚未建立。', 'empty'));
   if (!Array.isArray(item.highlights) || item.highlights.length !== 4) item.highlights = structuredClone(defaults);
+  const hero = el('fieldset'); hero.append(el('legend', '首页系列主视觉'));
+  hero.append(el('p', 'PC 主视觉图用于首页产品模块顶部大图；手机图为空时自动使用 PC 图。建议 PC：1920 × 900 px，Mobile：750 × 1000 px；使用 WebP / JPG 高清原图。', 'hint'));
+  fields(item, hero, ['home', 'productIntro', 'seriesImages', String(items.indexOf(item))], ['series', 'text', 'highlights']);
+  root.append(hero);
   item.highlights.forEach((highlight, index) => { const group = el('fieldset'); group.append(el('legend', `卖点 ${String(index + 1).padStart(2, '0')}`)); fields(highlight, group, ['home', 'productIntro', 'seriesImages', String(items.indexOf(item)), 'highlights', String(index)]); root.append(group); });
 }
 function render() {
