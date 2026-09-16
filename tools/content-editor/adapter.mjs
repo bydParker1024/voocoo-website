@@ -213,6 +213,7 @@ export async function validate(data, original) {
       'name',
       'address',
       'phone',
+      'email',
       'businessHours',
       'latitude',
       'longitude',
