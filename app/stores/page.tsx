@@ -6,7 +6,7 @@ import { textStyle } from '@/content/typography';
 
 export default function StoresPage() {
   return (
-    <InnerPage activeHref="/stores/" eyebrow="VISIT VooCoo · 杭州" title="到店咨询，联系唯卡" description="欢迎联系杭州唯卡，了解汽车膜产品、施工服务与品牌合作。" compact>
+    <InnerPage activeHref="/stores/" eyebrow="VISIT VooCoo · 杭州" title="到店咨询，联系唯卡" description="欢迎联系杭州唯卡，了解汽车膜产品、施工服务与品牌合作。">
       <section className="inner-section visit-section">
         {stores.map((store, index) => (
           <article className="visit-card" key={store.id}>
