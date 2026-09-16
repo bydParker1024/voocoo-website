@@ -233,12 +233,12 @@ export default function Home() {
         <section className="products" aria-labelledby="products-title">
           <div className="home-product-module">
             <h2 id="products-title" className="sr-only">产品系列</h2>
-            <img className="home-product-image" src={home.productIntro.image} alt="唯卡产品展示" loading="lazy" decoding="async" width={2560} height={900} />
+            <div className="home-product-frame"><img className="home-product-image" src={home.productIntro.image} alt="唯卡产品展示" loading="lazy" decoding="async" width={2560} height={900} /></div>
             <ul className="home-product-benefits" aria-label="产品优点">
-              {home.productIntro.benefits.filter(Boolean).map((benefit) => <li key={benefit}>{benefit}</li>)}
+              {home.productIntro.benefits.filter(Boolean).map((benefit, index) => <li key={benefit}><b aria-hidden="true">{benefit.trim().slice(0, 1)}</b><span>{benefit}</span><small>FEATURE {String(index + 1).padStart(2, '0')}</small></li>)}
             </ul>
             <nav className="home-product-series" aria-label="产品系列">
-              {productSeries.map(([series, english, label]) => <a key={series} href={`/products/?series=${series}`}><small>{english}</small><strong>{label}</strong><ArrowRight size={16} /></a>)}
+              {productSeries.map(([series, english, label], index) => <a key={series} href={`/products/?series=${series}`}><em>{String(index + 1).padStart(2, '0')}</em><small>{english}</small><strong>{label}</strong><ArrowRight size={16} /></a>)}
             </nav>
           </div>
         </section>
