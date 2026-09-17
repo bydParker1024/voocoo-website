@@ -15,6 +15,7 @@ import {
 import {
   home,
   products as contentProducts,
+  productSeries,
   cases as contentCases,
   site,
 } from '@/content/site-data';
@@ -25,12 +26,6 @@ const hasImage = (src: string) => Boolean(src?.trim());
 const desktopSlides = home.heroSlides.filter((item) => hasImage(item.desktopImage));
 const mobileSlides = home.heroSlides.filter((item) => hasImage(item.mobileImage));
 const heroTextStyle = (path: string, fallback: number) => ({ '--hero-font-size': textStyle(path, fallback).fontSize }) as React.CSSProperties;
-const productSeries = [
-  ['U', 'U SERIES', 'U系列', '均衡型隐形车衣，兼顾提亮、防护与耐久表现。', '8.5mil', '10年质保', '德国拜耳基材', '疏水涂层'],
-  ['V', 'V SERIES', 'V系列', '覆盖 7.5–9.5mil 多规格选择，满足不同防护需求。', '7.5–9.5mil', '5–10年质保', '万华 / 科思创', '亲水 / 疏水疏油涂层'],
-  ['PC', 'PC SERIES', 'PC系列', '旗舰级高性能车衣，更高规格防护与更长质保周期。', '9.5mil', '15年质保', '聚碳酸酯 TPU', '纳米高分子疏水疏油涂层'],
-  ['S', 'S SERIES', 'S系列', '兼顾漆面保护与视觉风格表达，提供亮黑与哑光等效果选择。', '7.5–8.5mil', '5–7年质保', '拜耳 TPU 基膜', '热修复疏水涂层'],
-] as const;
 const defaultHighlights = [{ bigChar: '高', title: '高透亮泽', english: 'HIGH GLOSS' }, { bigChar: '耐', title: '耐久防护', english: 'DURABLE PROTECTION' }, { bigChar: '自', title: '自修复涂层', english: 'SELF-HEALING COATING' }, { bigChar: '精', title: '精准贴合', english: 'PRECISION FIT' }];
 const validCases = contentCases.filter((item) => item.visible && item.images.length);
 const featuredCases = validCases.filter((item) => item.featured);
@@ -45,7 +40,8 @@ const mobileNavigation = primaryNavigation.map((item) => ({ ...item, label: item
 export default function Home() {
   const [isMobile, setIsMobile] = useState(false);
   const [slide, setSlide] = useState(0);
-  const [activeProductSeries, setActiveProductSeries] = useState<'U' | 'V' | 'PC' | 'S'>('U');
+  const homeSeries = productSeries.filter((series) => series.enabled && series.showOnHome);
+  const [activeProductSeries, setActiveProductSeries] = useState(homeSeries[0]?.id || '');
   const [activeProductId, setActiveProductId] = useState('');
   const [mountedSlides, setMountedSlides] = useState<Set<string>>(() => new Set());
   const [paused, setPaused] = useState(false);
@@ -59,10 +55,10 @@ export default function Home() {
   const [scrolled, setScrolled] = useState(false);
   const touchStart = useRef<number | null>(null);
   const activeSlides = isMobile && mobileSlides.length ? mobileSlides : desktopSlides;
-  const activeSeries = productSeries.find(([series]) => series === activeProductSeries) || productSeries[0];
-  const activeSeriesImage = home.productIntro.seriesImages.find((item) => item.series === activeProductSeries) || home.productIntro.seriesImages[0];
+  const activeSeries = homeSeries.find((series) => series.id === activeProductSeries) || homeSeries[0];
+  const activeSeriesImage = home.productIntro.seriesImages.find((item) => item.series.toLowerCase() === activeSeries?.id.toLowerCase()) || home.productIntro.seriesImages[0];
   const activeHighlights = activeSeriesImage?.highlights?.length === 4 ? activeSeriesImage.highlights : defaultHighlights;
-  const seriesProducts = contentProducts.filter((product) => product.series === activeProductSeries);
+  const seriesProducts = contentProducts.filter((product) => product.series.toLowerCase() === activeSeries?.id.toLowerCase());
   const activeProduct = seriesProducts.find((product) => product.id === activeProductId) || seriesProducts[0];
   const next = useCallback(() =>
     setSlide((current) => (current + 1) % Math.max(1, activeSlides.length)), [activeSlides.length]);
@@ -247,9 +243,9 @@ export default function Home() {
             </ul>
             <section className="home-series-showcase" aria-label="产品系列展示">
               <div className="home-series-tabs" role="tablist" aria-label="产品系列">
-                {productSeries.map(([series, english]) => (
-                  <button key={series} role="tab" aria-selected={activeProductSeries === series} className={activeProductSeries === series ? 'active' : ''} onClick={() => { setActiveProductSeries(series); setActiveProductId(''); }}>
-                    {english}
+                {homeSeries.map((series) => (
+                  <button key={series.id} role="tab" aria-selected={activeProductSeries === series.id} className={activeProductSeries === series.id ? 'active' : ''} onClick={() => { setActiveProductSeries(series.id); setActiveProductId(''); }}>
+                    {series.englishName}
                   </button>
                 ))}
               </div>
@@ -263,9 +259,9 @@ export default function Home() {
               <div className="home-series-detail" key={activeProduct?.id}>
                 <span className="home-product-watermark" aria-hidden="true">{activeProduct?.name.split(/\s/)[0]}</span>
                 <div className="home-series-copy">
-                  <small>{activeSeries[1]}</small>
-                  <h3>{activeProduct?.name || activeSeries[2]}</h3>
-                  <p>{activeProduct?.description || activeSeriesImage?.text || '产品信息即将更新'}</p>
+                  <small>{activeSeries?.englishName}</small>
+                  <h3>{activeProduct?.name || activeSeries?.name}</h3>
+                  <p>{activeProduct?.description || activeSeriesImage?.text || activeSeries?.description || '产品信息即将更新'}</p>
                   {activeProduct && <a href={`/products/?series=${activeProduct.series}#${activeProduct.id}`}>查看产品详情 <ArrowRight size={16} /></a>}
                 </div>
                 {activeProduct && <dl>{[['厚度', activeProduct.thickness], ['质保', activeProduct.warranty], ['涂层', activeProduct.coating], ['基材', activeProduct.material], ['胶水', activeProduct.adhesive]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}

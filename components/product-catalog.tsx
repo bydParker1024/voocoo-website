@@ -3,15 +3,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, X } from 'lucide-react';
-import { products } from '@/content/site-data';
-
-const filters = [['ALL', '全部产品'], ['U', 'U系列'], ['V', 'V系列'], ['PC', 'PC系列'], ['S', 'S系列']] as const;
+import { products, productSeries } from '@/content/site-data';
 
 export function ProductCatalog() {
   const [active, setActive] = useState('ALL');
   const [detailProductId, setDetailProductId] = useState<string | null>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
-  const visibleProducts = products.filter((product) => active === 'ALL' || product.series === active);
+  const enabledSeries = productSeries.filter((series) => series.enabled);
+  const filters = [['ALL', '全部产品'], ...enabledSeries.map((series) => [series.id, series.name])];
+  const visibleProducts = products.filter((product) => enabledSeries.some((series) => series.id.toLowerCase() === product.series.toLowerCase()) && (active === 'ALL' || product.series.toLowerCase() === active.toLowerCase()));
   const detailProduct = products.find((product) => product.id === detailProductId);
   useEffect(() => {
     const sync = () => setActive(new URLSearchParams(location.search).get('series') || 'ALL');
@@ -33,7 +33,7 @@ export function ProductCatalog() {
   return <>
     <div className="catalog-intro">
       <div><p>VOOCOO PRODUCT SYSTEM</p><h2>以系列为线索，快速找到适合的产品。</h2></div>
-      <span>共 {products.length} 款产品 · 4 个专业系列</span>
+      <span>共 {visibleProducts.length} 款产品 · {enabledSeries.length} 个专业系列</span>
     </div>
     <div className="catalog-toolbar">
       <div className="product-filters" role="tablist" aria-label="产品系列筛选">

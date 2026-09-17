@@ -7,6 +7,7 @@ let data,
   connected = false,
   activeCaseId = localStorage.getItem('voocoo-editor-case') || '',
   activeSeriesEditor = localStorage.getItem('voocoo-editor-series') || 'U',
+  activeProductId = localStorage.getItem('voocoo-editor-product') || '',
   caseImageView = localStorage.getItem('voocoo-editor-case-view') || 'thumb',
   section = localStorage.getItem('voocoo-editor-section') || 'home';
 const sections = {
@@ -131,7 +132,7 @@ const templates = {
     number: '',
     name: '',
     englishName: '',
-    series: 'U',
+    series: '',
     seriesLabel: '',
     subtitle: '',
     category: '',
@@ -193,6 +194,7 @@ const templates = {
   images: '',
   previewImages: '',
   detailImages: '',
+  productSeries: { id: '', name: '', englishName: '', description: '', enabled: false, showOnHome: false },
 };
 function el(tag, text, cls) {
   const n = document.createElement(tag);
@@ -948,10 +950,11 @@ function caseManager(root) {
 function seriesHighlightsEditor(root) {
   const defaults = [{ bigChar: '高', title: '高透亮泽', english: 'HIGH GLOSS' }, { bigChar: '耐', title: '耐久防护', english: 'DURABLE PROTECTION' }, { bigChar: '自', title: '自修复涂层', english: 'SELF-HEALING COATING' }, { bigChar: '精', title: '精准贴合', english: 'PRECISION FIT' }];
   const items = data.home.productIntro.seriesImages || [];
+  const seriesList = data.productSeries || [];
   const tabs = el('div', undefined, 'case-tabs');
-  for (const series of ['U', 'V', 'PC', 'S']) { const tab = button(`${series} SERIES`, () => { activeSeriesEditor = series; localStorage.setItem('voocoo-editor-series', series); render(); }); if (series === activeSeriesEditor) tab.className = 'active'; tabs.append(tab); }
+  for (const series of seriesList) { const tab = button(series.englishName || series.name, () => { activeSeriesEditor = series.id; localStorage.setItem('voocoo-editor-series', series.id); render(); }); if (series.id === activeSeriesEditor || series.id.toUpperCase() === activeSeriesEditor) tab.className = 'active'; tabs.append(tab); }
   root.append(el('h3', '产品卖点'), tabs);
-  const item = items.find((entry) => entry.series === activeSeriesEditor);
+  const item = items.find((entry) => entry.series.toLowerCase() === activeSeriesEditor.toLowerCase());
   if (!item) return root.append(el('p', '当前系列配置尚未建立。', 'empty'));
   if (!Array.isArray(item.highlights) || item.highlights.length !== 4) item.highlights = structuredClone(defaults);
   const hero = el('fieldset'); hero.append(el('legend', '首页系列主视觉'));
@@ -959,6 +962,33 @@ function seriesHighlightsEditor(root) {
   fields(item, hero, ['home', 'productIntro', 'seriesImages', String(items.indexOf(item))], ['series', 'text', 'highlights']);
   root.append(hero);
   item.highlights.forEach((highlight, index) => { const group = el('fieldset'); group.append(el('legend', `卖点 ${String(index + 1).padStart(2, '0')}`)); fields(highlight, group, ['home', 'productIntro', 'seriesImages', String(items.indexOf(item)), 'highlights', String(index)]); root.append(group); });
+}
+function seriesDialog(series, index) {
+  const count = data.products.filter((product) => product.series.toLowerCase() === series.id.toLowerCase()).length;
+  const dialog = el('dialog', undefined, 'series-delete-dialog');
+  dialog.append(el('h3', '删除系列'), el('p', `当前系列包含 ${count} 个产品，删除系列会同时影响这些产品及网站对应展示，是否继续？`));
+  const actions = el('div', undefined, 'actions');
+  actions.append(button('取消', () => dialog.close()), button('确认删除', () => { data.productSeries.splice(index, 1); data.home.productIntro.seriesImages = data.home.productIntro.seriesImages.filter((item) => item.series.toLowerCase() !== series.id.toLowerCase()); data.products = data.products.filter((product) => product.series.toLowerCase() !== series.id.toLowerCase()); activeSeriesEditor = data.productSeries[0]?.id || ''; dialog.close(); dialog.remove(); render(); }));
+  dialog.append(actions); document.body.append(dialog); dialog.showModal();
+}
+function productManager(root) {
+  const seriesList = data.productSeries || [];
+  if (!seriesList.some((item) => item.id === activeSeriesEditor)) activeSeriesEditor = seriesList[0]?.id || '';
+  const tabs = el('div', undefined, 'case-tabs editor-sticky-tabs');
+  seriesList.forEach((item) => { const tab = button(item.name || item.id, () => { activeSeriesEditor = item.id; localStorage.setItem('voocoo-editor-series', item.id); activeProductId = ''; render(); }); if (item.id === activeSeriesEditor) tab.className = 'active'; tabs.append(tab); });
+  tabs.append(button('+ 新增系列', () => { let n = 1, id = 'series-1'; while (seriesList.some((item) => item.id === id)) id = `series-${++n}`; const item = structuredClone(templates.productSeries); item.id = id; item.name = `新系列 ${n}`; item.englishName = `SERIES ${n}`; seriesList.push(item); data.home.productIntro.seriesImages.push({ series: id, image: '', mobileImage: '', text: '', highlights: [] }); activeSeriesEditor = id; render(); }));
+  root.append(tabs);
+  const index = seriesList.findIndex((item) => item.id === activeSeriesEditor); if (index < 0) return;
+  const series = seriesList[index];
+  const info = el('fieldset', undefined, 'editor-card'); info.append(el('legend', '01 · 系列基础信息'));
+  const actions = el('div', undefined, 'actions');
+  actions.append(button('复制系列', () => { let n = 2, id = `${series.id}-copy`; while (seriesList.some((item) => item.id === id)) id = `${series.id}-copy-${n++}`; const copy = structuredClone(series); copy.id = id; copy.name = `${series.name} 副本`; copy.enabled = false; copy.showOnHome = false; seriesList.splice(index + 1, 0, copy); const visual = data.home.productIntro.seriesImages.find((item) => item.series.toLowerCase() === series.id.toLowerCase()); if (visual) data.home.productIntro.seriesImages.push({ ...structuredClone(visual), series: id }); for (const product of data.products.filter((item) => item.series.toLowerCase() === series.id.toLowerCase())) { const duplicate = structuredClone(product); duplicate.id = `${product.id}-${id}`.toLowerCase().replace(/[^a-z0-9-]/g, ''); duplicate.series = id; duplicate.seriesLabel = copy.name; data.products.push(duplicate); } activeSeriesEditor = id; render(); }), button('系列上移', () => { if (index) [seriesList[index - 1], seriesList[index]] = [seriesList[index], seriesList[index - 1]]; render(); }), button('系列下移', () => { if (index < seriesList.length - 1) [seriesList[index + 1], seriesList[index]] = [seriesList[index], seriesList[index + 1]]; render(); }), button('删除系列', () => seriesDialog(series, index))); info.append(actions); fields(series, info, ['productSeries', String(index)]); root.append(info);
+  const products = data.products.filter((item) => item.series.toLowerCase() === series.id.toLowerCase());
+  if (!products.some((item) => item.id === activeProductId)) activeProductId = products[0]?.id || '';
+  const productTabs = el('div', undefined, 'case-tabs'); products.forEach((item) => { const tab = button(item.name || item.id, () => { activeProductId = item.id; localStorage.setItem('voocoo-editor-product', item.id); render(); }); if (item.id === activeProductId) tab.className = 'active'; productTabs.append(tab); }); productTabs.append(button('+ 新增产品', () => { const item = structuredClone(templates.products); let n = 1; while (data.products.some((entry) => entry.id === `product-${n}`)) n++; item.id = `product-${n}`; item.series = series.id; item.seriesLabel = series.name; item.status = 'placeholder'; data.products.push(item); activeProductId = item.id; render(); })); root.append(el('h3', '02 · 产品管理'), productTabs);
+  const productIndex = data.products.findIndex((item) => item.id === activeProductId); if (productIndex < 0) return;
+  const product = data.products[productIndex], form = el('fieldset', undefined, 'editor-card'); form.append(el('legend', `03 · 产品编辑 · ${product.name || '未命名产品'}`));
+  const productActions = el('div', undefined, 'actions'); productActions.append(button('产品上移', () => { const all = data.products, previous = all.slice(0, productIndex).map((item, i) => [item, i]).filter(([item]) => item.series.toLowerCase() === series.id.toLowerCase()).at(-1); if (previous) [all[previous[1]], all[productIndex]] = [all[productIndex], all[previous[1]]]; render(); }), button('产品下移', () => { const all = data.products, next = all.slice(productIndex + 1).findIndex((item) => item.series.toLowerCase() === series.id.toLowerCase()); if (next >= 0) [all[productIndex + 1 + next], all[productIndex]] = [all[productIndex], all[productIndex + 1 + next]]; render(); }), button('删除当前产品', () => { if (confirm('删除当前产品？保存前可取消恢复。')) { data.products.splice(productIndex, 1); activeProductId = ''; render(); } })); form.append(productActions); fields(product, form, ['products', String(productIndex)]); root.append(form);
 }
 function render() {
   if (!data) return;
@@ -977,9 +1007,22 @@ function render() {
   $('content').replaceChildren();
   if (section === 'cases')
     caseManager($('content'));
+  else if (section === 'products')
+    productManager($('content'));
   else if (section === 'video')
     fields(data.home.video, $('content'), ['home', 'video']);
-  else if (section === 'home') { fields(data.home, $('content'), ['home'], ['productIntro']); seriesHighlightsEditor($('content')); }
+  else if (section === 'home') {
+    const quick = el('div', undefined, 'case-tabs editor-sticky-tabs');
+    const modules = [['heroSlides', 'Banner'], ['stories', '首页资讯'], ['video', '宣传视频'], ['productIntro', '产品展示'], ['sections', '内容模块']];
+    modules.filter(([key]) => key in data.home).forEach(([key, title]) => quick.append(button(title, () => document.getElementById(`home-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))));
+    $('content').append(quick);
+    for (const [key, title] of modules) {
+      if (!(key in data.home) || key === 'productIntro') continue;
+      const card = el('fieldset', undefined, 'editor-card'); card.id = `home-${key}`; card.append(el('legend', `${String(modules.indexOf([key, title]) + 1).padStart(2, '0')} · ${title}`));
+      const details = el('details'); details.open = key !== 'stories'; const summary = el('summary', '展开 / 收起'); details.append(summary); fields({ [key]: data.home[key] }, details, ['home']); card.append(details); $('content').append(card);
+    }
+    const productCard = el('fieldset', undefined, 'editor-card'); productCard.id = 'home-productIntro'; productCard.append(el('legend', '04 · 产品展示')); const details = el('details'); details.open = true; details.append(el('summary', '展开 / 收起')); seriesHighlightsEditor(details); productCard.append(details); $('content').append(productCard);
+  }
   else if (Array.isArray(data[section]))
     array(data[section], section, $('content'), [section]);
   else fields(data[section], $('content'), [section]);

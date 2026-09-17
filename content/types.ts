@@ -83,16 +83,24 @@ export type SiteContent = {
       heroTitleLine2: string;
       heroSubtitle: string;
       features: { bigChar: string; title: string; english: string }[];
-      seriesImages: { series: 'U' | 'V' | 'PC' | 'S'; image: string; mobileImage: string; text: string; highlights?: { bigChar: string; title: string; english: string }[] }[];
+      seriesImages: { series: string; image: string; mobileImage: string; text: string; highlights?: { bigChar: string; title: string; english: string }[] }[];
     };
     sections: Section[];
   };
+  productSeries: {
+    id: string;
+    name: string;
+    englishName: string;
+    description: string;
+    enabled: boolean;
+    showOnHome: boolean;
+  }[];
   products: {
     id: string;
     number: string;
     name: string;
     englishName: string;
-    series: 'U' | 'V' | 'PC' | 'S';
+    series: string;
     seriesLabel: string;
     subtitle: string;
     category: string;

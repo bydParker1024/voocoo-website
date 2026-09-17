@@ -238,8 +238,10 @@ export async function validate(data, original) {
     if (store.image !== null && typeof store.image !== 'string')
       throw Error('门店图片类型错误');
   }
+  const seriesIds = new Set(data.productSeries.map((series) => series.id.toLowerCase()));
+  if (!data.productSeries.every((series) => /^[a-z0-9-]+$/.test(series.id) && typeof series.name === 'string' && typeof series.englishName === 'string' && typeof series.description === 'string' && typeof series.enabled === 'boolean' && typeof series.showOnHome === 'boolean')) throw Error('系列字段错误');
   for (const p of data.products) {
-    if (!['U', 'V', 'PC', 'S'].includes(p.series)) throw Error('产品系列错误');
+    if (!seriesIds.has(p.series.toLowerCase())) throw Error('产品系列错误');
     if (!['seriesLabel', 'thickness', 'warranty', 'material', 'coating', 'adhesive'].every((key) => typeof p[key] === 'string')) throw Error('产品参数字段错误');
     if (
       ![p.tags, p.features, p.detailImages].every(

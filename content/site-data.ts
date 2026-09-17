@@ -337,6 +337,13 @@ export const home: SiteContent["home"] = {
   ]
 };
 
+export const productSeries: SiteContent["productSeries"] = [
+  { "id": "u", "name": "U系列", "englishName": "U SERIES", "description": "均衡型隐形车衣，兼顾提亮、防护与耐久表现。", "enabled": true, "showOnHome": true },
+  { "id": "v", "name": "V系列", "englishName": "V SERIES", "description": "多规格选择，满足不同防护需求。", "enabled": true, "showOnHome": true },
+  { "id": "pc", "name": "PC系列", "englishName": "PC SERIES", "description": "旗舰级高性能车衣。", "enabled": true, "showOnHome": true },
+  { "id": "s", "name": "S系列", "englishName": "S SERIES", "description": "漆面保护与视觉风格表达。", "enabled": true, "showOnHome": true }
+];
+
 export const products: SiteContent["products"] = [
   {
     "id": "u85",
