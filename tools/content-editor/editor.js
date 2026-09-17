@@ -54,7 +54,7 @@ const labels = {
   specs: '产品参数',
   value: '参数值',
   detailContent: '详细介绍',
-  detailImages: '详情图',
+  detailImages: '产品详情图片',
   vehicle: '车型',
   product: '使用产品',
   store: '施工门店',
