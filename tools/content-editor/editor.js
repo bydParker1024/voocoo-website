@@ -28,6 +28,7 @@ const labels = {
   productIntro: '首页产品模块',
   benefits: '产品优点（可增删）',
   enabled: '启用视频',
+  showOnHome: '首页展示',
   type: '视频来源',
   sections: '内容 Section',
   id: '唯一 ID',
@@ -219,6 +220,15 @@ function state(message) {
 }
 function changed() {
   state();
+}
+function normalizeProductSeries() {
+  for (const product of data.products) {
+    if (data.productSeries.some((series) => series.id.toLowerCase() === String(product.series).toLowerCase())) continue;
+    const series = data.productSeries.find((item) => item.name === product.seriesLabel) || data.productSeries.find((item) => item.id === activeSeriesEditor);
+    if (!series) continue;
+    product.series = series.id;
+    product.seriesLabel = series.name;
+  }
 }
 function message(text) {
   $('message').textContent = text;
@@ -714,7 +724,7 @@ function fields(obj, root, path, skip = []) {
       continue;
     }
     const label = el('label', undefined, 'field');
-    label.append(el('span', labels[key] || key));
+    label.append(el('span', path[0] === 'productSeries' && key === 'enabled' ? '是否启用' : labels[key] || key));
     let input;
     if (typeof value === 'boolean') {
       input = el('input'); input.type = 'checkbox'; input.checked = value;
@@ -1044,6 +1054,7 @@ function render() {
   state();
 }
 $('save').onclick = async () => {
+  normalizeProductSeries();
   busy = true;
   state('● 保存中');
   message('保存中…');
@@ -1066,43 +1077,7 @@ $('save').onclick = async () => {
     state();
   }
 };
-$('cancel').onclick = () => {
-  if (busy) return;
-  data = structuredClone(baseline);
-  render();
-  message(
-    '已取消本次修改，恢复上次读取 / 保存状态。上传但未引用的文件会保留。',
-  );
-};
-$('reload').onclick = () => {
-  if (!busy && (!dirty() || confirm('放弃未保存修改并重新读取？'))) void load();
-};
 $('reconnect').onclick = async () => { await checkConnection(); message(connected ? '编辑器服务已连接。' : '本地编辑服务连接失败，请确认「启动唯卡内容编辑器.bat」仍在运行。'); };
-$('preview').onclick = async () => {
-  const win = window.open('about:blank', 'voocoo-preview');
-  try {
-    const result = await api('preview');
-    if (!result.available)
-      throw Error(
-        '网站开发服务器未运行，请在项目目录另开终端执行 npm run dev，再点击预览。',
-      );
-    if (win) win.location = result.url;
-    else message('请允许弹出窗口，预览地址：' + result.url);
-  } catch (e) {
-    win?.close();
-    message(e.message);
-  }
-};
-$('restore').onclick = async () => {
-  if (busy) return;
-  if (!confirm('恢复最近一次保存前的内容？当前内容也会先备份。')) return;
-  try {
-    accept(await api('restore', { revision }));
-    message('恢复成功。');
-  } catch (e) {
-    message(e.message);
-  }
-};
 window.addEventListener('beforeunload', (event) => {
   if (dirty() || busy) {
     event.preventDefault();
