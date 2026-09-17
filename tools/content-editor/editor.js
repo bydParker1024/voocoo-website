@@ -687,6 +687,7 @@ function fields(obj, root, path, skip = []) {
   }
   for (const [key, value] of Object.entries(obj)) {
     if (skip.includes(key)) continue;
+    if (path[0] === 'products' && ['series', 'seriesLabel'].includes(key)) continue;
     if (key === 'textSizes') continue;
     if (path.slice(0, 2).join('.') === 'home.heroSlides' && ['ctaPrimary', 'ctaSecondary', 'ctaSecondaryLink', 'detail'].includes(key)) continue;
     if (pairedImages && [desktopKey, 'mobileImage', 'desktopImageScale'].includes(key)) continue;
@@ -758,11 +759,21 @@ function fields(obj, root, path, skip = []) {
         message('首页最多推荐 3 个案例，请先取消其他推荐案例。');
         return;
       }
-      obj[key] = typeof value === 'boolean' ? input.checked : ['latitude', 'longitude'].includes(key) || path.join('.') === 'site.innerHeroHeights'
+      const nextValue = typeof value === 'boolean' ? input.checked : ['latitude', 'longitude'].includes(key) || path.join('.') === 'site.innerHeroHeights'
         ? input.value === ''
           ? null
           : Number(input.value)
         : input.value;
+      if (path[0] === 'productSeries' && key === 'id') {
+        const oldId = String(obj.id).toLowerCase();
+        const newId = String(nextValue).toLowerCase();
+        data.products.forEach((product) => { if (product.series.toLowerCase() === oldId) product.series = newId; });
+        data.home.productIntro.seriesImages.forEach((item) => { if (item.series.toLowerCase() === oldId) item.series = newId; });
+        activeSeriesEditor = newId;
+      }
+      if (path[0] === 'productSeries' && key === 'name')
+        data.products.forEach((product) => { if (product.series.toLowerCase() === String(obj.id).toLowerCase()) product.seriesLabel = String(nextValue); });
+      obj[key] = nextValue;
       if (visualText) preview.textContent = input.value || '文字预览';
       document.querySelectorAll(`[data-page-preview="${at.join('.')}"]`).forEach((node) => { node.textContent = input.value || '未填写'; });
       changed();
