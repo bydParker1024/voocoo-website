@@ -46,6 +46,7 @@ export default function Home() {
   const [isMobile, setIsMobile] = useState(false);
   const [slide, setSlide] = useState(0);
   const [activeProductSeries, setActiveProductSeries] = useState<'U' | 'V' | 'PC' | 'S'>('U');
+  const [activeProductId, setActiveProductId] = useState('');
   const [mountedSlides, setMountedSlides] = useState<Set<string>>(() => new Set());
   const [paused, setPaused] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
@@ -61,7 +62,8 @@ export default function Home() {
   const activeSeries = productSeries.find(([series]) => series === activeProductSeries) || productSeries[0];
   const activeSeriesImage = home.productIntro.seriesImages.find((item) => item.series === activeProductSeries) || home.productIntro.seriesImages[0];
   const activeHighlights = activeSeriesImage?.highlights?.length === 4 ? activeSeriesImage.highlights : defaultHighlights;
-  const activeProduct = contentProducts.find((product) => product.series === activeProductSeries);
+  const seriesProducts = contentProducts.filter((product) => product.series === activeProductSeries);
+  const activeProduct = seriesProducts.find((product) => product.id === activeProductId) || seriesProducts[0];
   const next = useCallback(() =>
     setSlide((current) => (current + 1) % Math.max(1, activeSlides.length)), [activeSlides.length]);
   const previous = () =>
@@ -243,7 +245,32 @@ export default function Home() {
             <ul className="home-product-benefits" aria-label="产品优点">
               {activeHighlights.map((feature, index) => <li key={`${feature.title}-${index}`}><b>{feature.bigChar || defaultHighlights[index].bigChar}</b><span>{feature.title || defaultHighlights[index].title}</span><small>{feature.english || defaultHighlights[index].english}</small></li>)}
             </ul>
-            <section className="home-series-showcase" aria-label="产品系列展示"><div className="home-series-tabs" role="tablist">{productSeries.map(([series, english]) => <button key={series} role="tab" aria-selected={activeProductSeries === series} className={activeProductSeries === series ? 'active' : ''} onClick={() => setActiveProductSeries(series)}>{english}</button>)}</div><div className="home-series-detail"><div><small>{activeSeries[1]}</small><h3>{activeProduct?.name || activeSeries[2]}</h3><p>{activeProduct?.description || activeSeriesImage?.text || '产品信息即将更新'}</p>{activeProduct && <a href={`/products/?series=${activeProduct.series}#${activeProduct.id}`}>查看产品详情 <ArrowRight size={16} /></a>}</div>{activeProduct && <dl>{[['厚度', activeProduct.thickness], ['质保', activeProduct.warranty], ['基材', activeProduct.material], ['涂层', activeProduct.coating], ['胶水', activeProduct.adhesive]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}</div></section>
+            <section className="home-series-showcase" aria-label="产品系列展示">
+              <div className="home-series-tabs" role="tablist" aria-label="产品系列">
+                {productSeries.map(([series, english]) => (
+                  <button key={series} role="tab" aria-selected={activeProductSeries === series} className={activeProductSeries === series ? 'active' : ''} onClick={() => { setActiveProductSeries(series); setActiveProductId(''); }}>
+                    {english}
+                  </button>
+                ))}
+              </div>
+              <div className="home-series-tabs home-model-tabs" role="tablist" aria-label="产品型号">
+                {seriesProducts.map((product) => (
+                  <button key={product.id} role="tab" aria-selected={activeProduct?.id === product.id} className={activeProduct?.id === product.id ? 'active' : ''} onClick={() => setActiveProductId(product.id)}>
+                    {product.name}
+                  </button>
+                ))}
+              </div>
+              <div className="home-series-detail" key={activeProduct?.id}>
+                <span className="home-product-watermark" aria-hidden="true">{activeProduct?.name.split(/\s/)[0]}</span>
+                <div className="home-series-copy">
+                  <small>{activeSeries[1]}</small>
+                  <h3>{activeProduct?.name || activeSeries[2]}</h3>
+                  <p>{activeProduct?.description || activeSeriesImage?.text || '产品信息即将更新'}</p>
+                  {activeProduct && <a href={`/products/?series=${activeProduct.series}#${activeProduct.id}`}>查看产品详情 <ArrowRight size={16} /></a>}
+                </div>
+                {activeProduct && <dl>{[['厚度', activeProduct.thickness], ['质保', activeProduct.warranty], ['涂层', activeProduct.coating], ['基材', activeProduct.material], ['胶水', activeProduct.adhesive]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+              </div>
+            </section>
           </div>
         </section>
         <section className="cases" aria-labelledby="cases-title">
