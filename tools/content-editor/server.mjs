@@ -34,6 +34,7 @@ const mime = {
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
 };
+const editorVersion = '20260917-2';
 export async function startEditor(port = 4310) {
   if (process.env.NODE_ENV === 'production') throw Error('内容编辑器仅限本地开发环境');
   const token = randomBytes(24).toString('hex');
@@ -69,7 +70,7 @@ export async function startEditor(port = 4310) {
       );
       const url = new URL(req.url, `http://${host}`);
       if (req.method === 'GET') {
-        if (url.pathname === '/api/health') return json({ ok: true });
+        if (url.pathname === '/api/health') return json({ ok: true, version: editorVersion });
         if (url.pathname === '/api/content') {
           const current = await read();
           return json({

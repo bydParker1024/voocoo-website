@@ -1,10 +1,12 @@
 const $ = (id) => document.getElementById(id);
+const EDITOR_VERSION = '20260917-2';
 let data,
   baseline,
   revision,
   token,
   busy = false,
   connected = false,
+  serviceOutdated = false,
   activeCaseId = localStorage.getItem('voocoo-editor-case') || '',
   activeSeriesEditor = localStorage.getItem('voocoo-editor-series') || 'U',
   activeProductId = localStorage.getItem('voocoo-editor-product') || '',
@@ -215,7 +217,7 @@ function state(message) {
   $('content').inert = busy;
   $('nav').inert = busy;
   $('state').textContent = message || (dirty() ? '● 有未保存修改' : '● 已保存');
-  $('save').disabled = busy || !connected || !dirty();
+  $('save').disabled = busy || !connected || serviceOutdated || !dirty();
   document.querySelectorAll('[data-write]').forEach((button) => { button.disabled = busy || !connected; });
 }
 function changed() {
@@ -276,8 +278,8 @@ async function api(route, body) {
   if (!r.ok) throw Error(result.error || '本地编辑服务操作失败');
   return result;
 }
-function updateConnection() { $('connection').textContent = `编辑器服务 · ${connected ? '● 已连接' : '● 连接失败'}`; $('connection').className = connected ? 'connected' : 'disconnected'; state(); }
-async function checkConnection() { try { const r = await fetch('/api/health', { cache: 'no-store' }); const body = await r.json(); connected = r.ok && body.ok; } catch { connected = false; } updateConnection(); return connected; }
+function updateConnection() { $('connection').textContent = serviceOutdated ? '编辑器服务 · 版本过旧，请重新开启编辑器' : `编辑器服务 · ${connected ? '● 已连接' : '● 连接失败'}`; $('connection').className = connected && !serviceOutdated ? 'connected' : 'disconnected'; state(); }
+async function checkConnection() { try { const r = await fetch('/api/health', { cache: 'no-store' }); const body = await r.json(); connected = r.ok && body.ok; serviceOutdated = connected && body.version !== EDITOR_VERSION; } catch { connected = false; serviceOutdated = false; } updateConnection(); return connected && !serviceOutdated; }
 function accept(result) {
   data = result.data;
   data.cases.forEach((item) => { if (typeof item.featured !== 'boolean') item.featured = false; });
@@ -723,7 +725,7 @@ function fields(obj, root, path, skip = []) {
       imageField(obj, key, at, grid);
       continue;
     }
-    const label = el('label', undefined, 'field');
+    const label = el('label', undefined, typeof value === 'boolean' ? 'field editor-switch' : 'field');
     label.append(el('span', path[0] === 'productSeries' && key === 'enabled' ? '是否启用' : labels[key] || key));
     let input;
     if (typeof value === 'boolean') {
@@ -789,6 +791,8 @@ function fields(obj, root, path, skip = []) {
       changed();
     };
     label.append(input);
+    if (path[0] === 'productSeries' && key === 'enabled') label.append(el('small', '开启后才会出现在正式产品页。', 'hint'));
+    if (path[0] === 'productSeries' && key === 'showOnHome') label.append(el('small', '还需同时开启“是否启用”，才会出现在首页。', 'hint'));
     const visualText = typeof value === 'string' && !['id', 'status', 'href', 'canonical', 'ogImage', 'src', 'image', 'desktopImage', 'mobileImage', 'poster', 'logo', 'qrcode', 'ctaPrimaryLink', 'ctaSecondaryLink', 'constructionDate'].includes(key);
     if (visualText) {
       const size = el('input');
@@ -1077,7 +1081,7 @@ $('save').onclick = async () => {
     state();
   }
 };
-$('reconnect').onclick = async () => { await checkConnection(); message(connected ? '编辑器服务已连接。' : '本地编辑服务连接失败，请确认「启动唯卡内容编辑器.bat」仍在运行。'); };
+$('reconnect').onclick = async () => { await checkConnection(); message(serviceOutdated ? '编辑器界面已更新，但当前服务仍是旧版本。请重新开启编辑器后再保存。' : connected ? '编辑器服务已连接。' : '本地编辑服务连接失败，请确认「启动唯卡内容编辑器.bat」仍在运行。'); };
 window.addEventListener('beforeunload', (event) => {
   if (dirty() || busy) {
     event.preventDefault();
