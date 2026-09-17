@@ -81,6 +81,9 @@ const labels = {
   email: '邮箱',
   wechat: '微信',
   qrcode: '公众号二维码',
+  qrCodes: '二维码 / 社交媒体',
+  image: '二维码图片',
+  visible: '在网站中显示',
   copyright: '版权信息',
   icp: 'ICP备案',
   brandChinese: '品牌中文',
@@ -181,6 +184,7 @@ const templates = {
     image: null,
     status: 'placeholder',
   },
+  qrCodes: { id: '', title: '', description: '', image: '', visible: true },
   sections: {
     id: '',
     eyebrow: '',

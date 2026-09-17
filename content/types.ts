@@ -28,6 +28,7 @@ export type Section = {
   layout: string;
   status: ContentStatus;
 };
+export type QrCode = { id: string; title: string; description: string; image: string; visible: boolean };
 export type SiteContent = {
   site: {
     brandChinese: string;
@@ -45,6 +46,7 @@ export type SiteContent = {
     email: string;
     wechat: string;
     qrcode: string;
+    qrCodes: QrCode[];
     copyright: string;
     icp: string;
     status: ContentStatus;

@@ -33,6 +33,12 @@ export const company: SiteContent["company"] = {
   "email": "306329018@qq.com",
   "wechat": "",
   "qrcode": "",
+  "qrCodes": [
+    { "id": "qr-1", "title": "", "description": "", "image": "", "visible": true },
+    { "id": "qr-2", "title": "", "description": "", "image": "", "visible": true },
+    { "id": "qr-3", "title": "", "description": "", "image": "", "visible": true },
+    { "id": "qr-4", "title": "", "description": "", "image": "", "visible": true }
+  ],
   "copyright": "© 2026 杭州唯卡科技有限公司。保留所有权利。",
   "icp": "",
   "status": "published"
