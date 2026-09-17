@@ -203,31 +203,115 @@ export const home: SiteContent["home"] = {
     "seriesImages": [
       {
         "series": "U",
-        "image": "/assets/products/u85.png",
+        "image": "/assets/content/home-product-intro-series-images-0-image-2.png",
         "mobileImage": "",
         "text": "高透亮泽 · 长效防护",
-        "highlights": []
+        "highlights": [
+          {
+            "bigChar": "高",
+            "title": "高透亮泽",
+            "english": "HIGH GLOSS"
+          },
+          {
+            "bigChar": "耐",
+            "title": "耐久防护",
+            "english": "DURABLE PROTECTION"
+          },
+          {
+            "bigChar": "自",
+            "title": "自修复涂层",
+            "english": "SELF-HEALING COATING"
+          },
+          {
+            "bigChar": "精",
+            "title": "精准贴合",
+            "english": "PRECISION FIT"
+          }
+        ]
       },
       {
         "series": "V",
-        "image": "/assets/products/v10.jpg",
+        "image": "/assets/content/home-product-intro-series-images-1-image.png",
         "mobileImage": "",
         "text": "多规格选择 · 均衡防护",
-        "highlights": []
+        "highlights": [
+          {
+            "bigChar": "高",
+            "title": "高透亮泽",
+            "english": "HIGH GLOSS"
+          },
+          {
+            "bigChar": "耐",
+            "title": "耐久防护",
+            "english": "DURABLE PROTECTION"
+          },
+          {
+            "bigChar": "自",
+            "title": "自修复涂层",
+            "english": "SELF-HEALING COATING"
+          },
+          {
+            "bigChar": "精",
+            "title": "精准贴合",
+            "english": "PRECISION FIT"
+          }
+        ]
       },
       {
         "series": "PC",
-        "image": "/assets/products/pc95.jpg",
+        "image": "/assets/content/home-product-intro-series-images-2-image.png",
         "mobileImage": "",
         "text": "旗舰性能 · 长效守护",
-        "highlights": []
+        "highlights": [
+          {
+            "bigChar": "高",
+            "title": "高透亮泽",
+            "english": "HIGH GLOSS"
+          },
+          {
+            "bigChar": "耐",
+            "title": "耐久防护",
+            "english": "DURABLE PROTECTION"
+          },
+          {
+            "bigChar": "自",
+            "title": "自修复涂层",
+            "english": "SELF-HEALING COATING"
+          },
+          {
+            "bigChar": "精",
+            "title": "精准贴合",
+            "english": "PRECISION FIT"
+          }
+        ]
       },
       {
         "series": "S",
-        "image": "/assets/products/s80.jpg",
+        "image": "/assets/content/home-product-intro-series-images-3-image.png",
         "mobileImage": "",
         "text": "视觉表达 · 漆面保护",
-        "highlights": []
+        "highlights": [
+          {
+            "bigChar": "高",
+            "title": "高透亮泽",
+            "english": "HIGH GLOSS"
+          },
+          {
+            "bigChar": "耐",
+            "title": "耐久防护",
+            "english": "DURABLE PROTECTION"
+          },
+          {
+            "bigChar": "自",
+            "title": "自修复涂层",
+            "english": "SELF-HEALING COATING"
+          },
+          {
+            "bigChar": "精",
+            "title": "精准贴合",
+            "english": "PRECISION FIT"
+          }
+        ]
       }
     ]
   },
@@ -319,7 +403,9 @@ export const products: SiteContent["products"] = [
     "specs": [],
     "detailContent": "",
     "status": "published",
-    "detailImages": [],
+    "detailImages": [
+      "/assets/content/products-2-detail-images-0.png"
+    ],
     "thickness": "8.5mil",
     "warranty": "5年",
     "material": "万华聚氨酯 TPU 基膜",
