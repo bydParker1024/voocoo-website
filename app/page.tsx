@@ -242,12 +242,15 @@ export default function Home() {
               {activeHighlights.map((feature, index) => <li key={`${feature.title}-${index}`}><b>{feature.bigChar || defaultHighlights[index].bigChar}</b><span>{feature.title || defaultHighlights[index].title}</span><small>{feature.english || defaultHighlights[index].english}</small></li>)}
             </ul>
             <section className="home-series-showcase" aria-label="产品系列展示">
-              <div className="home-series-tabs" role="tablist" aria-label="产品系列">
-                {homeSeries.map((series) => (
-                  <button key={series.id} role="tab" aria-selected={activeProductSeries === series.id} className={activeProductSeries === series.id ? 'active' : ''} onClick={() => { setActiveProductSeries(series.id); setActiveProductId(''); }}>
-                    {series.englishName}
-                  </button>
-                ))}
+              <div className="home-series-navigation">
+                <div className="home-series-tabs" role="tablist" aria-label="产品系列">
+                  {homeSeries.map((series) => (
+                    <button key={series.id} role="tab" aria-selected={activeProductSeries === series.id} className={activeProductSeries === series.id ? 'active' : ''} onClick={() => { setActiveProductSeries(series.id); setActiveProductId(''); }}>
+                      {series.englishName}
+                    </button>
+                  ))}
+                </div>
+                <a className="home-series-all" href="/products/">查看全部产品 <ArrowRight size={16} /></a>
               </div>
               <div className="home-series-tabs home-model-tabs" role="tablist" aria-label="产品型号">
                 {seriesProducts.map((product) => (
@@ -259,7 +262,6 @@ export default function Home() {
               <div className="home-series-detail" key={activeProduct?.id}>
                 <span className="home-product-watermark" aria-hidden="true">{activeProduct?.name.split(/\s/)[0]}</span>
                 <div className="home-series-copy">
-                  <small>{activeSeries?.englishName}</small>
                   <h3>{activeProduct?.name || activeSeries?.name}</h3>
                   <p>{activeProduct?.description || activeSeriesImage?.text || activeSeries?.description || '产品信息即将更新'}</p>
                   {activeProduct && <a href={`/products/?series=${activeProduct.series}#${activeProduct.id}`}>查看产品详情 <ArrowRight size={16} /></a>}
