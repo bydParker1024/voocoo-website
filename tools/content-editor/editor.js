@@ -831,6 +831,7 @@ function array(items, key, root, path) {
     });
     root.append(box); return;
   }
+  const fixedQrCodes = key === 'qrCodes' && path.join('.') === 'company.qrCodes';
   const name = sections[key] || labels[key] || '内容';
   const makeItem = () => {
     const item = structuredClone(templates[key] ?? '');
@@ -844,7 +845,9 @@ function array(items, key, root, path) {
   const add = () => { items.push(makeItem()); render(); };
   const toolbar = el('div', undefined, 'actions list-toolbar');
   toolbar.dataset.listPath = path.join('.');
-  toolbar.append(el('strong', `当前 ${items.length} 项`), button(`新增${name}`, add));
+  toolbar.append(el('strong', fixedQrCodes ? '固定 3 个二维码' : `当前 ${items.length} 项`));
+  if (!fixedQrCodes) toolbar.append(button(`新增${name}`, add));
+  if (!fixedQrCodes) {
   const label = el('label', '数量 ');
   const count = el('input');
   count.type = 'number'; count.min = '0'; count.max = '1000'; count.step = '1';
@@ -861,7 +864,8 @@ function array(items, key, root, path) {
     items.splice(target);
     render();
   }));
-  root.append(toolbar, el('p', '可新增、删除及排序。增加数量会创建空白项；减少数量会从末尾删除。点击保存后网站生效。', 'hint'));
+  }
+  root.append(toolbar, el('p', fixedQrCodes ? '可分别修改名称与图片，调整顺序后点击保存即可同步到网站 Footer。' : '可新增、删除及排序。增加数量会创建空白项；减少数量会从末尾删除。点击保存后网站生效。', 'hint'));
   if (key === 'images' && path[0] === 'cases') {
     const batch = el('input'); batch.type = 'file'; batch.accept = '.jpg,.jpeg,.png,.webp,.avif'; batch.multiple = true; batch.hidden = true;
     batch.onchange = async () => { const files = [...batch.files]; try { for (const file of files) { if (file.size > 20 * 1048576) throw Error(`${file.name} 超过 20 MB`); const extension = file.name.split('.').at(-1).toLowerCase(); if (!['jpg','jpeg','png','webp','avif'].includes(extension)) throw Error(`${file.name} 类型不支持`); const bytes = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.onerror = reject; reader.readAsDataURL(file); }); const result = await api('upload', { name: `case-${path[1]}-${items.length + 1}`, extension, bytes }); items.push(result.path); } message(`已加入 ${files.length} 张案例图片；点击保存后生效。`); render(); } catch (e) { message(e.message); } finally { batch.value = ''; } };
@@ -873,7 +877,7 @@ function array(items, key, root, path) {
     group.append(
       el(
         'legend',
-        `${key === 'heroSlides' ? 'Banner' : labels[key] || sections[key] || key} ${String(index + 1).padStart(2, '0')} ${item?.name || item?.title || ''}`,
+        `${fixedQrCodes ? '二维码' : key === 'heroSlides' ? 'Banner' : labels[key] || sections[key] || key} ${String(index + 1).padStart(2, '0')} ${item?.name || item?.title || ''}`,
       ),
     );
     const actions = el('div', undefined, 'actions');
@@ -887,9 +891,8 @@ function array(items, key, root, path) {
       render();
     });
     down.disabled = index === items.length - 1;
-    actions.append(
-      up,
-      down,
+    actions.append(up, down);
+    if (!fixedQrCodes) actions.append(
       button('删除此项', () => {
         if (confirm('删除此内容项？保存前可取消恢复。')) {
           items.splice(index, 1);
@@ -904,7 +907,7 @@ function array(items, key, root, path) {
     );
     group.append(actions);
     if (item && typeof item === 'object')
-      fields(item, group, [...path, String(index)]);
+      fields(item, group, [...path, String(index)], fixedQrCodes ? ['id', 'description', 'visible'] : []);
     else if (isImage(String(index), [...path, String(index)]))
       imageField(items, index, [...path, String(index)], group);
     else {
@@ -922,9 +925,7 @@ function array(items, key, root, path) {
   });
   if (!items.length)
     root.append(el('p', '暂无内容，可添加客户真实资料。', 'empty'));
-  root.append(
-    button(`新增${name}`, add),
-  );
+  if (!fixedQrCodes) root.append(button(`新增${name}`, add));
 }
 function caseImageManager(item, caseIndex, root) {
   const images = item.images;
@@ -1040,6 +1041,8 @@ function render() {
     productManager($('content'));
   else if (section === 'video')
     fields(data.home.video, $('content'), ['home', 'video']);
+  else if (section === 'company')
+    fields(data.company, $('content'), ['company'], ['qrcode']);
   else if (section === 'home') {
     const quick = el('div', undefined, 'case-tabs editor-sticky-tabs');
     const modules = [['heroSlides', 'Banner'], ['stories', '首页资讯'], ['video', '宣传视频'], ['productIntro', '产品展示'], ['sections', '内容模块']];
@@ -1057,7 +1060,7 @@ function render() {
   else fields(data[section], $('content'), [section]);
   if (section === 'site') {
     $('content').append(el('h3', '全局联系方式 / Footer（与联系我们共用）'));
-    fields(data.company, $('content'), ['company']);
+    fields(data.company, $('content'), ['company'], ['qrcode']);
   }
   state();
 }

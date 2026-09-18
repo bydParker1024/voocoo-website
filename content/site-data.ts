@@ -34,10 +34,27 @@ export const company: SiteContent["company"] = {
   "wechat": "",
   "qrcode": "",
   "qrCodes": [
-    { "id": "qr-1", "title": "", "description": "", "image": "", "visible": true },
-    { "id": "qr-2", "title": "", "description": "", "image": "", "visible": true },
-    { "id": "qr-3", "title": "", "description": "", "image": "", "visible": true },
-    { "id": "qr-4", "title": "", "description": "", "image": "", "visible": true }
+    {
+      "id": "qr-1",
+      "title": "微信1",
+      "description": "",
+      "image": "/assets/content/company-qr-codes-0-image.png",
+      "visible": true
+    },
+    {
+      "id": "qr-3",
+      "title": "店铺1",
+      "description": "",
+      "image": "/assets/content/company-qr-codes-2-image.png",
+      "visible": true
+    },
+    {
+      "id": "qr-4",
+      "title": "公众号",
+      "description": "",
+      "image": "/assets/content/company-qr-codes-3-image.png",
+      "visible": true
+    }
   ],
   "copyright": "© 2026 杭州唯卡科技有限公司。保留所有权利。",
   "icp": "",
