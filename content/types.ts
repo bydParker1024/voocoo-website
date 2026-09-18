@@ -97,6 +97,7 @@ export type SiteContent = {
     enabled: boolean;
     showOnHome: boolean;
   }[];
+  carBrands: { id: string; name: string }[];
   products: {
     id: string;
     number: string;
@@ -126,6 +127,9 @@ export type SiteContent = {
     title: string;
     vehicle: string;
     product: string;
+    productId: string;
+    brandId: string;
+    model: string;
     date: string;
     constructionDate: string;
     description: string;

@@ -162,6 +162,9 @@ const templates = {
     title: '',
     vehicle: '',
     product: '',
+    productId: '',
+    brandId: '',
+    model: '',
     date: '',
     constructionDate: '',
     description: '',
@@ -894,6 +897,10 @@ function array(items, key, root, path) {
     actions.append(up, down);
     if (!fixedQrCodes) actions.append(
       button('删除此项', () => {
+        if (key === 'carBrands') {
+          const used = data.cases.filter((entry) => entry.brandId === item.id).length;
+          if (used) return message(`该品牌仍被 ${used} 个案例使用，请先修改这些案例。`);
+        }
         if (confirm('删除此内容项？保存前可取消恢复。')) {
           items.splice(index, 1);
           if (key === 'images' && path[0] === 'cases') {
@@ -907,7 +914,7 @@ function array(items, key, root, path) {
     );
     group.append(actions);
     if (item && typeof item === 'object')
-      fields(item, group, [...path, String(index)], fixedQrCodes ? ['id', 'description', 'visible'] : []);
+      fields(item, group, [...path, String(index)], fixedQrCodes ? ['id', 'description', 'visible'] : key === 'carBrands' ? ['id'] : []);
     else if (isImage(String(index), [...path, String(index)]))
       imageField(items, index, [...path, String(index)], group);
     else {
@@ -969,13 +976,19 @@ function caseImageManager(item, caseIndex, root) {
   if (!images.length) grid.append(el('p', '暂无图片，可批量上传。', 'empty'));
 }
 function caseManager(root) {
+  const brandManager = el('fieldset', undefined, 'editor-card'); brandManager.append(el('legend', '汽车品牌管理')); array(data.carBrands, 'carBrands', brandManager, ['carBrands']); root.append(brandManager);
   if (!data.cases.some((item) => item.id === activeCaseId)) activeCaseId = data.cases[0]?.id || '';
   const tabs = el('div', undefined, 'case-tabs');
   data.cases.forEach((item, index) => { const tab = button(`CASE ${String(index + 1).padStart(2, '0')} ${item.title || ''}`, () => { activeCaseId = item.id; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); }); if (item.id === activeCaseId) tab.className = 'active'; tabs.append(tab); });
   const add = button('+ 新增案例', () => { const item = structuredClone(templates.cases); let n = 1; while (data.cases.some((entry) => entry.id === `cases-${n}`)) n++; item.id = `cases-${n}`; data.cases.push(item); activeCaseId = item.id; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); }); tabs.append(add); root.append(tabs);
   const index = data.cases.findIndex((item) => item.id === activeCaseId); if (index < 0) return;
   const item = data.cases[index], form = el('fieldset'); form.append(el('legend', `当前：CASE ${String(index + 1).padStart(2, '0')} · ${item.title || '未命名案例'}`), el('p', '首页最多展示 3 个推荐案例；未设置时自动使用排序最前的 3 个有效案例。', 'hint'));
-  const actions = el('div', undefined, 'actions'); actions.append(button('案例上移', () => { if (!index) return; [data.cases[index - 1], data.cases[index]] = [data.cases[index], data.cases[index - 1]]; render(); }), button('案例下移', () => { if (index === data.cases.length - 1) return; [data.cases[index + 1], data.cases[index]] = [data.cases[index], data.cases[index + 1]]; render(); }), button('删除当前案例', () => { if (!confirm('删除当前案例？')) return; data.cases.splice(index, 1); activeCaseId = data.cases[index]?.id || data.cases[index - 1]?.id || ''; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); })); form.append(actions); fields(item, form, ['cases', String(index)], ['images']); caseImageManager(item, index, form); root.append(form);
+  const actions = el('div', undefined, 'actions'); actions.append(button('案例上移', () => { if (!index) return; [data.cases[index - 1], data.cases[index]] = [data.cases[index], data.cases[index - 1]]; render(); }), button('案例下移', () => { if (index === data.cases.length - 1) return; [data.cases[index + 1], data.cases[index]] = [data.cases[index], data.cases[index + 1]]; render(); }), button('删除当前案例', () => { if (!confirm('删除当前案例？')) return; data.cases.splice(index, 1); activeCaseId = data.cases[index]?.id || data.cases[index - 1]?.id || ''; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); })); form.append(actions);
+  const relations = el('fieldset'); relations.append(el('legend', '案例筛选关联'));
+  const makeSelect = (labelText, value, entries, onChange) => { const label = el('label', labelText); const select = el('select'); select.append(el('option', '未关联')); select.firstChild.value = ''; entries.forEach(([id, name]) => { const option = el('option', name); option.value = id; if (id === value) option.selected = true; select.append(option); }); select.onchange = () => { onChange(select.value); changed(); }; label.append(select); relations.append(label); };
+  makeSelect('使用产品', item.productId, data.products.map((product) => [product.id, product.name]), (value) => { item.productId = value; item.product = data.products.find((product) => product.id === value)?.name || item.product; });
+  makeSelect('汽车品牌', item.brandId, data.carBrands.map((brand) => [brand.id, brand.name]).sort((a, b) => new Intl.Collator('zh-Hans-u-co-pinyin').compare(a[1], b[1])), (value) => { item.brandId = value; });
+  const modelLabel = el('label', '具体车型'); const model = el('input'); model.value = item.model; model.oninput = () => { item.model = model.value; changed(); }; modelLabel.append(model); relations.append(modelLabel); form.append(relations); fields(item, form, ['cases', String(index)], ['images', 'product', 'vehicle', 'productId', 'brandId', 'model']); caseImageManager(item, index, form); root.append(form);
 }
 function seriesHighlightsEditor(root) {
   const defaults = [{ bigChar: '高', title: '高透亮泽', english: 'HIGH GLOSS' }, { bigChar: '耐', title: '耐久防护', english: 'DURABLE PROTECTION' }, { bigChar: '自', title: '自修复涂层', english: 'SELF-HEALING COATING' }, { bigChar: '精', title: '精准贴合', english: 'PRECISION FIT' }];

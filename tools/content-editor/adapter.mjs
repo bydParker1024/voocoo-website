@@ -90,7 +90,8 @@ export function serialize(data, declarations) {
 export async function read() {
   const text = await readFile(source, 'utf8');
   const parsed = parse(text);
-  parsed.data.cases?.forEach((item) => { if (typeof item.featured !== 'boolean') item.featured = false; });
+  parsed.data.cases?.forEach((item) => { if (typeof item.featured !== 'boolean') item.featured = false; if (typeof item.productId !== 'string') item.productId = ''; if (typeof item.brandId !== 'string') item.brandId = ''; if (typeof item.model !== 'string') item.model = ''; });
+  if (!Array.isArray(parsed.data.carBrands)) parsed.data.carBrands = [];
   return { ...parsed, revision: revision(text), text };
 }
 export async function assetFile(url) {
@@ -261,6 +262,9 @@ export async function validate(data, original) {
       throw Error('参数应为名称、值');
   }
   for (const c of data.cases) {
+    if (!['productId', 'brandId', 'model'].every((key) => typeof c[key] === 'string')) throw Error('案例筛选字段类型错误');
+    if (c.productId && !data.products.some((product) => product.id === c.productId)) throw Error('案例关联产品不存在');
+    if (c.brandId && !data.carBrands.some((brand) => brand.id === c.brandId)) throw Error('案例关联品牌不存在');
     if (c.constructionDate && !/^\d{4}\.\d{2}$/.test(c.constructionDate)) throw Error('施工时间格式应为 YYYY.MM');
     if (!Array.isArray(c.images) || !c.images.every((v) => typeof v === 'string')) throw Error('案例图库类型错误');
     if (!Array.isArray(c.previewImages) || !c.previewImages.every((v) => typeof v === 'string')) throw Error('案例预览图类型错误');

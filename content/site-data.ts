@@ -367,6 +367,10 @@ export const productSeries: SiteContent["productSeries"] = [
   { "id": "s", "name": "S系列", "englishName": "S SERIES", "description": "漆面保护与视觉风格表达。", "enabled": true, "showOnHome": true }
 ];
 
+export const carBrands: SiteContent["carBrands"] = [
+  { "id": "mercedes-benz", "name": "奔驰" }, { "id": "bmw", "name": "宝马" }, { "id": "audi", "name": "奥迪" }, { "id": "rolls-royce", "name": "劳斯莱斯" }, { "id": "ferrari", "name": "法拉利" }, { "id": "mclaren", "name": "迈凯伦" }, { "id": "lamborghini", "name": "兰博基尼" }, { "id": "aston-martin", "name": "阿斯顿马丁" }, { "id": "porsche", "name": "保时捷" }, { "id": "bentley", "name": "宾利" }, { "id": "bugatti", "name": "布加迪" }, { "id": "dodge", "name": "道奇" }, { "id": "jeep", "name": "Jeep" }, { "id": "jaguar", "name": "捷豹" }, { "id": "genesis", "name": "捷尼赛斯" }, { "id": "cadillac", "name": "凯迪拉克" }, { "id": "lexus", "name": "雷克萨斯" }, { "id": "land-rover", "name": "路虎" }, { "id": "lotus", "name": "路特斯" }, { "id": "maserati", "name": "玛莎拉蒂" }, { "id": "tesla", "name": "特斯拉" }, { "id": "nio", "name": "蔚来" }, { "id": "li-auto", "name": "理想" }, { "id": "xiaomi", "name": "小米" }, { "id": "xpeng", "name": "小鹏" }, { "id": "leapmotor", "name": "零跑" }, { "id": "avatr", "name": "阿维塔" }, { "id": "honda", "name": "本田" }, { "id": "toyota", "name": "丰田" }, { "id": "buick", "name": "别克" }, { "id": "kia", "name": "起亚" }, { "id": "byd", "name": "比亚迪" }, { "id": "denza", "name": "腾势" }, { "id": "wenjie", "name": "问界" }, { "id": "xiangjie", "name": "享界" }, { "id": "zunjie", "name": "尊界" }, { "id": "shangjie", "name": "尚界" }, { "id": "zhijie", "name": "智界" }, { "id": "ford", "name": "福特" }, { "id": "trumpchi", "name": "传祺" }, { "id": "hiphi", "name": "高合" }, { "id": "haval", "name": "哈弗" }, { "id": "hongqi", "name": "红旗" }, { "id": "geely", "name": "吉利" }, { "id": "zeekr", "name": "极氪" }, { "id": "lynk-co", "name": "领克" }, { "id": "onvo", "name": "乐道" }, { "id": "firefly", "name": "萤火虫" }, { "id": "voyah", "name": "岚图" }, { "id": "mazda", "name": "马自达" }, { "id": "mg", "name": "名爵" }, { "id": "mini", "name": "MINI" }, { "id": "chery", "name": "奇瑞" }, { "id": "nissan", "name": "日产" }, { "id": "subaru", "name": "斯巴鲁" }, { "id": "tank", "name": "坦克" }, { "id": "wey", "name": "魏牌" }, { "id": "hyundai", "name": "现代" }, { "id": "chevrolet", "name": "雪佛兰" }, { "id": "infiniti", "name": "英菲尼迪" }, { "id": "im", "name": "智己" }
+];
+
 export const products: SiteContent["products"] = [
   {
     "id": "u85",
@@ -594,6 +598,9 @@ export const cases: SiteContent["cases"] = [
     "title": "S70哑光",
     "vehicle": "极氪 007GT ",
     "product": "S70哑光",
+    "productId": "s70-matte",
+    "brandId": "zeekr",
+    "model": "007GT",
     "date": "",
     "constructionDate": "2026.08",
     "description": "极氪 007GT  S70哑光",
@@ -618,6 +625,9 @@ export const cases: SiteContent["cases"] = [
     "title": "v100",
     "vehicle": "领克 07GT",
     "product": "v100",
+    "productId": "v100",
+    "brandId": "lynk-co",
+    "model": "07GT",
     "date": "",
     "constructionDate": "2026.08",
     "description": "针对车身曲面及整体视觉效果，展示产品安装完成后的页面呈现形式。",
@@ -645,6 +655,9 @@ export const cases: SiteContent["cases"] = [
     "title": "v200",
     "vehicle": "尚界z7",
     "product": "v200",
+    "productId": "v200",
+    "brandId": "shangjie",
+    "model": "Z7",
     "date": "",
     "constructionDate": "2026.08",
     "description": "当前为开发阶段内容占位，正式车辆、施工信息与图片由客户后续提供。",
@@ -670,6 +683,9 @@ export const cases: SiteContent["cases"] = [
     "title": "U85",
     "vehicle": "特斯拉ModleY",
     "product": "U85",
+    "productId": "u85",
+    "brandId": "tesla",
+    "model": "Model Y",
     "date": "",
     "constructionDate": "2026.08",
     "description": "",
@@ -690,6 +706,9 @@ export const cases: SiteContent["cases"] = [
     "title": "S80",
     "vehicle": "蔚来ES8",
     "product": "S80",
+    "productId": "s80",
+    "brandId": "nio",
+    "model": "ES8",
     "date": "",
     "constructionDate": "2026.08",
     "description": "",
@@ -716,6 +735,9 @@ export const cases: SiteContent["cases"] = [
     "title": "V300",
     "vehicle": "蔚来ES9",
     "product": "V300",
+    "productId": "v300",
+    "brandId": "nio",
+    "model": "ES9",
     "date": "",
     "constructionDate": "2026.08",
     "description": "",
@@ -742,6 +764,9 @@ export const cases: SiteContent["cases"] = [
     "title": "v10",
     "vehicle": "小米YU7GT",
     "product": "v10",
+    "productId": "v10",
+    "brandId": "xiaomi",
+    "model": "YU7GT",
     "date": "",
     "constructionDate": "2026.08",
     "description": "",
