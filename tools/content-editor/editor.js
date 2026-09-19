@@ -26,6 +26,17 @@ const navigation = [
 ];
 const sectionTitles = Object.fromEntries(navigation.flatMap(([key, title, children = []]) => [[key, title], ...children.flatMap(([childKey, childTitle, grandchildren = []]) => [[childKey, childTitle], ...grandchildren.map(([grandKey, grandTitle]) => [grandKey, grandTitle])])]));
 const sectionDefaults = { home: 'home.banner', products: 'products.manage', cases: 'cases.manage', stores: 'stores.manage', company: 'company.info', seo: 'seo.home' };
+const sections = {
+  home: '首页',
+  video: '宣传视频',
+  products: '产品',
+  cases: '案例',
+  stores: '门店',
+  brand: '品牌介绍',
+  company: '联系我们 / Footer',
+  seo: 'SEO',
+  site: '站点设置',
+};
 const labels = {
   heroSlides: 'Hero Banner',
   stories: '首页资讯',
