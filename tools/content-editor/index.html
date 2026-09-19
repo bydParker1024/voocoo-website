@@ -16,13 +16,14 @@
     <main>
       <header>
         <h2 id="title">网站内容状态</h2>
-        <span id="connection" role="status">编辑器服务 · 检测中</span><span id="state" role="status">读取中</span>
+        <span id="connection" role="status">编辑器服务 · 检测中</span>
       </header>
       <p id="message" role="status"></p>
       <div id="content"></div>
       <footer>
-        <button id="save" class="primary">保存</button>
-        <button id="reconnect">重新检测服务</button>
+        <span id="state" role="status">读取中</span>
+        <span class="save-actions"><button id="reconnect">重新检测服务</button>
+        <button id="save" class="primary">保存</button></span>
       </footer>
     </main>
   </body>

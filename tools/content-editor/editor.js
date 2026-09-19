@@ -11,18 +11,21 @@ let data,
   activeSeriesEditor = localStorage.getItem('voocoo-editor-series') || 'U',
   activeProductId = localStorage.getItem('voocoo-editor-product') || '',
   caseImageView = localStorage.getItem('voocoo-editor-case-view') || 'thumb',
-  section = localStorage.getItem('voocoo-editor-section') || 'home';
-const sections = {
-  home: '首页',
-  video: '宣传视频',
-  products: '产品',
-  cases: '案例',
-  stores: '门店',
-  brand: '品牌介绍',
-  company: '联系我们 / Footer',
-  seo: 'SEO',
-  site: '站点设置',
-};
+  section = localStorage.getItem('voocoo-editor-section') || 'home.banner',
+  saveStatus = '';
+const navigation = [
+  ['home', '首页', [['home.banner', 'Banner'], ['home.products', '产品展示'], ['home.cases', '案例展示']]],
+  ['video', '宣传视频'],
+  ['products', '产品', [['products.series', '系列管理'], ['products.manage', '产品管理'], ['products.images', '产品详情图片']]],
+  ['cases', '案例', [['cases.manage', '案例管理'], ['cases.filters', '筛选配置', [['cases.filters.products', '产品筛选'], ['cases.filters.brands', '汽车品牌']]]]],
+  ['stores', '门店', [['stores.manage', '门店管理']]],
+  ['brand', '品牌介绍'],
+  ['company', '联系我们 / Footer', [['company.info', '公司信息'], ['company.navigation', 'Footer 导航'], ['company.qr', '二维码']]],
+  ['seo', 'SEO', [['seo.home', '首页'], ['seo.products', '产品'], ['seo.cases', '案例'], ['seo.stores', '门店']]],
+  ['site', '站点设置'],
+];
+const sectionTitles = Object.fromEntries(navigation.flatMap(([key, title, children = []]) => [[key, title], ...children.flatMap(([childKey, childTitle, grandchildren = []]) => [[childKey, childTitle], ...grandchildren.map(([grandKey, grandTitle]) => [grandKey, grandTitle])])]));
+const sectionDefaults = { home: 'home.banner', products: 'products.manage', cases: 'cases.manage', stores: 'stores.manage', company: 'company.info', seo: 'seo.home' };
 const labels = {
   heroSlides: 'Hero Banner',
   stories: '首页资讯',
@@ -58,6 +61,7 @@ const labels = {
   specs: '产品参数',
   value: '参数值',
   detailContent: '详细介绍',
+  caseFilterEnabled: '用于案例筛选',
   detailImages: '产品详情图片',
   vehicle: '车型',
   product: '使用产品',
@@ -155,6 +159,7 @@ const templates = {
     material: '',
     coating: '',
     adhesive: '',
+    caseFilterEnabled: true,
     status: 'placeholder',
   },
   cases: {
@@ -223,11 +228,12 @@ const dirty = () => JSON.stringify(data) !== JSON.stringify(baseline);
 function state(message) {
   $('content').inert = busy;
   $('nav').inert = busy;
-  $('state').textContent = message || (dirty() ? '● 有未保存修改' : '● 已保存');
+  $('state').textContent = message || saveStatus || (dirty() ? '● 有未保存修改' : '● 已保存');
   $('save').disabled = busy || !connected || serviceOutdated || !dirty();
   document.querySelectorAll('[data-write]').forEach((button) => { button.disabled = busy || !connected; });
 }
 function changed() {
+  saveStatus = '';
   state();
 }
 function normalizeProductSeries() {
@@ -975,8 +981,57 @@ function caseImageManager(item, caseIndex, root) {
   });
   if (!images.length) grid.append(el('p', '暂无图片，可批量上传。', 'empty'));
 }
+const brandSorter = new Intl.Collator('zh-Hans-u-co-pinyin', { sensitivity: 'base' });
+function brandDialog(brand) {
+  const dialog = el('dialog', undefined, 'compact-dialog');
+  const editing = Boolean(brand);
+  const label = el('label', '品牌名称'); const input = el('input'); input.value = brand?.name || ''; label.append(input);
+  const actions = el('div', undefined, 'actions');
+  actions.append(button('取消', () => { dialog.close(); dialog.remove(); }), button('保存', () => {
+    const name = input.value.trim(); if (!name) return message('品牌名称不能为空。');
+    if (editing) brand.name = name;
+    else { let n = 1; while (data.carBrands.some((item) => item.id === `brand-${n}`)) n++; data.carBrands.push({ id: `brand-${n}`, name }); }
+    changed(); dialog.close(); dialog.remove(); render();
+  }));
+  dialog.append(el('h3', editing ? '编辑品牌' : '新增品牌'), label, actions); document.body.append(dialog); dialog.showModal(); input.focus();
+}
+function brandManager(root) {
+  let query = '';
+  const shell = el('section', undefined, 'compact-manager');
+  const draw = () => {
+    shell.replaceChildren();
+    const toolbar = el('div', undefined, 'manager-toolbar'); const search = el('input'); search.placeholder = '搜索品牌……'; search.value = query; search.oninput = () => { query = search.value; draw(); document.querySelector('.manager-toolbar input')?.focus(); };
+    toolbar.append(search, button('+ 新增品牌', () => brandDialog())); shell.append(el('h3', '汽车品牌'), toolbar);
+    const table = el('div', undefined, 'manager-table'); table.append(el('div', '品牌名称　　排序　　使用案例数　　操作', 'manager-head'));
+    const brands = [...data.carBrands].sort((a, b) => brandSorter.compare(a.name, b.name)).filter((brand) => brand.name.includes(query));
+    brands.forEach((brand, index) => {
+      const count = data.cases.filter((item) => item.brandId === brand.id).length; const row = el('div', undefined, 'manager-row');
+      row.append(el('strong', brand.name), el('span', String(index + 1).padStart(2, '0')), el('span', String(count)));
+      const actions = el('span', undefined, 'row-actions'); actions.append(button('编辑', () => brandDialog(brand)), button('删除', () => { if (count) return message(`该品牌仍被 ${count} 个案例使用，请先修改相关案例后再删除。`); if (!confirm(`删除品牌“${brand.name}”？`)) return; data.carBrands.splice(data.carBrands.indexOf(brand), 1); changed(); draw(); })); row.append(actions); table.append(row);
+    });
+    if (!brands.length) table.append(el('p', '没有匹配品牌。', 'empty')); shell.append(table);
+  };
+  draw(); root.append(shell);
+}
+function productFilterManager(root) {
+  const shell = el('section', undefined, 'compact-manager'); shell.append(el('h3', '案例产品筛选'), el('p', '直接读取正式产品；新增产品后会自动出现在这里。', 'hint'));
+  const table = el('div', undefined, 'manager-table'); table.append(el('div', '系列　　　　产品　　　　　　　　　用于案例筛选', 'manager-head'));
+  data.products.forEach((product) => { const row = el('label', undefined, 'manager-row product-filter-row'); const series = data.productSeries.find((item) => item.id.toLowerCase() === product.series.toLowerCase()); const checkbox = el('input'); checkbox.type = 'checkbox'; checkbox.checked = product.caseFilterEnabled !== false; checkbox.onchange = () => { product.caseFilterEnabled = checkbox.checked; changed(); }; row.append(el('span', series?.name || product.seriesLabel), el('strong', product.name || product.id), checkbox); table.append(row); });
+  shell.append(table); root.append(shell);
+}
+function homeCaseManager(root) {
+  const shell = el('section', undefined, 'compact-manager'); shell.append(el('h3', '首页案例展示'), el('p', '控制案例页显示及首页推荐，案例内容仍在“案例管理”中编辑。', 'hint'));
+  const table = el('div', undefined, 'manager-table'); table.append(el('div', '案例　　　　　　　　　案例页显示　　首页推荐', 'manager-head'));
+  data.cases.forEach((item) => { const row = el('div', undefined, 'manager-row home-case-row'); const visible = el('input'); visible.type = 'checkbox'; visible.checked = item.visible; visible.onchange = () => { item.visible = visible.checked; changed(); }; const featured = el('input'); featured.type = 'checkbox'; featured.checked = Boolean(item.featured); featured.onchange = () => { item.featured = featured.checked; changed(); }; row.append(el('strong', item.title || item.id), visible, featured); table.append(row); });
+  shell.append(table); root.append(shell);
+}
+function productImagesManager(root) {
+  if (!data.products.some((item) => item.id === activeProductId)) activeProductId = data.products[0]?.id || '';
+  const tabs = el('div', undefined, 'case-tabs editor-sticky-tabs'); data.products.forEach((item) => { const tab = button(item.name || item.id, () => { activeProductId = item.id; localStorage.setItem('voocoo-editor-product', item.id); render(); }); if (item.id === activeProductId) tab.className = 'active'; tabs.append(tab); }); root.append(tabs);
+  const index = data.products.findIndex((item) => item.id === activeProductId); if (index < 0) return;
+  const form = el('fieldset', undefined, 'editor-card'); form.append(el('legend', `产品详情图片 · ${data.products[index].name || data.products[index].id}`)); fields({ detailImages: data.products[index].detailImages }, form, ['products', String(index)]); root.append(form);
+}
 function caseManager(root) {
-  const brandManager = el('fieldset', undefined, 'editor-card'); brandManager.append(el('legend', '汽车品牌管理')); array(data.carBrands, 'carBrands', brandManager, ['carBrands']); root.append(brandManager);
   if (!data.cases.some((item) => item.id === activeCaseId)) activeCaseId = data.cases[0]?.id || '';
   const tabs = el('div', undefined, 'case-tabs');
   data.cases.forEach((item, index) => { const tab = button(`CASE ${String(index + 1).padStart(2, '0')} ${item.title || ''}`, () => { activeCaseId = item.id; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); }); if (item.id === activeCaseId) tab.className = 'active'; tabs.append(tab); });
@@ -1014,7 +1069,7 @@ function seriesDialog(series, index) {
   actions.append(button('取消', () => dialog.close()), button('确认删除', () => { data.productSeries.splice(index, 1); data.home.productIntro.seriesImages = data.home.productIntro.seriesImages.filter((item) => item.series.toLowerCase() !== series.id.toLowerCase()); data.products = data.products.filter((product) => product.series.toLowerCase() !== series.id.toLowerCase()); activeSeriesEditor = data.productSeries[0]?.id || ''; dialog.close(); dialog.remove(); render(); }));
   dialog.append(actions); document.body.append(dialog); dialog.showModal();
 }
-function productManager(root) {
+function productManager(root, mode = 'products') {
   const seriesList = data.productSeries || [];
   if (!seriesList.some((item) => item.id === activeSeriesEditor)) activeSeriesEditor = seriesList[0]?.id || '';
   const tabs = el('div', undefined, 'case-tabs editor-sticky-tabs');
@@ -1025,7 +1080,7 @@ function productManager(root) {
   const series = seriesList[index];
   const info = el('fieldset', undefined, 'editor-card'); info.append(el('legend', '01 · 系列基础信息'));
   const actions = el('div', undefined, 'actions');
-  actions.append(button('复制系列', () => { let n = 2, id = `${series.id}-copy`; while (seriesList.some((item) => item.id === id)) id = `${series.id}-copy-${n++}`; const copy = structuredClone(series); copy.id = id; copy.name = `${series.name} 副本`; copy.enabled = false; copy.showOnHome = false; seriesList.splice(index + 1, 0, copy); const visual = data.home.productIntro.seriesImages.find((item) => item.series.toLowerCase() === series.id.toLowerCase()); if (visual) data.home.productIntro.seriesImages.push({ ...structuredClone(visual), series: id }); for (const product of data.products.filter((item) => item.series.toLowerCase() === series.id.toLowerCase())) { const duplicate = structuredClone(product); duplicate.id = `${product.id}-${id}`.toLowerCase().replace(/[^a-z0-9-]/g, ''); duplicate.series = id; duplicate.seriesLabel = copy.name; data.products.push(duplicate); } activeSeriesEditor = id; render(); }), button('系列上移', () => { if (index) [seriesList[index - 1], seriesList[index]] = [seriesList[index], seriesList[index - 1]]; render(); }), button('系列下移', () => { if (index < seriesList.length - 1) [seriesList[index + 1], seriesList[index]] = [seriesList[index], seriesList[index + 1]]; render(); }), button('删除系列', () => seriesDialog(series, index))); info.append(actions); fields(series, info, ['productSeries', String(index)]); root.append(info);
+  actions.append(button('复制系列', () => { let n = 2, id = `${series.id}-copy`; while (seriesList.some((item) => item.id === id)) id = `${series.id}-copy-${n++}`; const copy = structuredClone(series); copy.id = id; copy.name = `${series.name} 副本`; copy.enabled = false; copy.showOnHome = false; seriesList.splice(index + 1, 0, copy); const visual = data.home.productIntro.seriesImages.find((item) => item.series.toLowerCase() === series.id.toLowerCase()); if (visual) data.home.productIntro.seriesImages.push({ ...structuredClone(visual), series: id }); for (const product of data.products.filter((item) => item.series.toLowerCase() === series.id.toLowerCase())) { const duplicate = structuredClone(product); duplicate.id = `${product.id}-${id}`.toLowerCase().replace(/[^a-z0-9-]/g, ''); duplicate.series = id; duplicate.seriesLabel = copy.name; data.products.push(duplicate); } activeSeriesEditor = id; render(); }), button('系列上移', () => { if (index) [seriesList[index - 1], seriesList[index]] = [seriesList[index], seriesList[index - 1]]; render(); }), button('系列下移', () => { if (index < seriesList.length - 1) [seriesList[index + 1], seriesList[index]] = [seriesList[index], seriesList[index + 1]]; render(); }), button('删除系列', () => seriesDialog(series, index))); info.append(actions); fields(series, info, ['productSeries', String(index)]); if (mode === 'series') { root.append(info); return; }
   const products = data.products.filter((item) => item.series.toLowerCase() === series.id.toLowerCase());
   if (!products.some((item) => item.id === activeProductId)) activeProductId = products[0]?.id || '';
   const productTabs = el('div', undefined, 'case-tabs'); products.forEach((item) => { const tab = button(item.name || item.id, () => { activeProductId = item.id; localStorage.setItem('voocoo-editor-product', item.id); render(); }); if (item.id === activeProductId) tab.className = 'active'; productTabs.append(tab); }); productTabs.append(button('+ 新增产品', () => { const item = structuredClone(templates.products); let n = 1; while (data.products.some((entry) => entry.id === `product-${n}`)) n++; item.id = `product-${n}`; item.series = series.id; item.seriesLabel = series.name; item.status = 'placeholder'; data.products.push(item); activeProductId = item.id; render(); })); root.append(el('h3', '02 · 产品管理'), productTabs);
@@ -1033,58 +1088,73 @@ function productManager(root) {
   const product = data.products[productIndex], form = el('fieldset', undefined, 'editor-card'); form.append(el('legend', `03 · 产品编辑 · ${product.name || '未命名产品'}`));
   const productActions = el('div', undefined, 'actions'); productActions.append(button('产品上移', () => { const all = data.products, previous = all.slice(0, productIndex).map((item, i) => [item, i]).filter(([item]) => item.series.toLowerCase() === series.id.toLowerCase()).at(-1); if (previous) [all[previous[1]], all[productIndex]] = [all[productIndex], all[previous[1]]]; render(); }), button('产品下移', () => { const all = data.products, next = all.slice(productIndex + 1).findIndex((item) => item.series.toLowerCase() === series.id.toLowerCase()); if (next >= 0) [all[productIndex + 1 + next], all[productIndex]] = [all[productIndex], all[productIndex + 1 + next]]; render(); }), button('删除当前产品', () => { if (confirm('删除当前产品？保存前可取消恢复。')) { data.products.splice(productIndex, 1); activeProductId = ''; render(); } })); form.append(productActions); fields(product, form, ['products', String(productIndex)]); root.append(form);
 }
+function renderNavigation() {
+  $('nav').replaceChildren();
+  const addItems = (items, parent, depth = 1) => items.forEach(([key, title, children]) => {
+    const item = el('div', undefined, `nav-item depth-${depth}`); const activeBranch = section === key || section.startsWith(key + '.');
+    const b = button(children?.length ? `${activeBranch ? '▾' : '▸'} ${title}` : title, () => { if (children?.length) group.hidden = !group.hidden; else { section = key; render(); } });
+    if (section === key) b.className = 'active'; else if (activeBranch) b.className = 'branch-active'; item.append(b); parent.append(item);
+    let group; if (children?.length) { group = el('div', undefined, 'nav-group'); group.hidden = !activeBranch; item.append(group); addItems(children, group, depth + 1); }
+  });
+  addItems(navigation, $('nav'));
+}
 function render() {
   if (!data) return;
-  if (!sections[section]) section = 'dashboard';
+  section = sectionDefaults[section] || section;
+  if (!sectionTitles[section]) section = 'home.banner';
   localStorage.setItem('voocoo-editor-section', section);
-  $('title').textContent = sections[section];
-  $('nav').replaceChildren();
-  for (const [key, title] of Object.entries(sections)) {
-    const b = button(title, () => {
-      section = key;
-      render();
-    });
-    if (key === section) b.className = 'active';
-    $('nav').append(b);
-  }
+  $('title').textContent = sectionTitles[section];
+  renderNavigation();
   $('content').replaceChildren();
-  if (section === 'cases')
+  if (section === 'cases.manage')
     caseManager($('content'));
-  else if (section === 'products')
+  else if (section === 'home.cases')
+    homeCaseManager($('content'));
+  else if (section === 'cases.filters.brands')
+    brandManager($('content'));
+  else if (section === 'cases.filters.products')
+    productFilterManager($('content'));
+  else if (section === 'products.manage')
     productManager($('content'));
+  else if (section === 'products.images')
+    productImagesManager($('content'));
+  else if (section === 'products.series')
+    productManager($('content'), 'series');
   else if (section === 'video')
     fields(data.home.video, $('content'), ['home', 'video']);
-  else if (section === 'company')
-    fields(data.company, $('content'), ['company'], ['qrcode']);
-  else if (section === 'home') {
-    const quick = el('div', undefined, 'case-tabs editor-sticky-tabs');
-    const modules = [['heroSlides', 'Banner'], ['stories', '首页资讯'], ['video', '宣传视频'], ['productIntro', '产品展示'], ['sections', '内容模块']];
-    modules.filter(([key]) => key in data.home).forEach(([key, title]) => quick.append(button(title, () => document.getElementById(`home-${key}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))));
-    $('content').append(quick);
-    for (const [key, title] of modules) {
-      if (!(key in data.home) || key === 'productIntro') continue;
-      const card = el('fieldset', undefined, 'editor-card'); card.id = `home-${key}`; card.append(el('legend', `${String(modules.indexOf([key, title]) + 1).padStart(2, '0')} · ${title}`));
-      const details = el('details'); details.open = key !== 'stories'; const summary = el('summary', '展开 / 收起'); details.append(summary); fields({ [key]: data.home[key] }, details, ['home']); card.append(details); $('content').append(card);
-    }
-    const productCard = el('fieldset', undefined, 'editor-card'); productCard.id = 'home-productIntro'; productCard.append(el('legend', '04 · 产品展示')); const details = el('details'); details.open = true; details.append(el('summary', '展开 / 收起')); seriesHighlightsEditor(details); productCard.append(details); $('content').append(productCard);
+  else if (section === 'company.info')
+    fields(data.company, $('content'), ['company'], ['qrcode', 'qrCodes']);
+  else if (section === 'company.navigation')
+    array(data.site.navigation, 'navigation', $('content'), ['site', 'navigation']);
+  else if (section === 'company.qr')
+    fields({ qrCodes: data.company.qrCodes }, $('content'), ['company']);
+  else if (section === 'home.banner')
+    fields({ heroSlides: data.home.heroSlides }, $('content'), ['home']);
+  else if (section === 'home.products')
+    seriesHighlightsEditor($('content'));
+  else if (section === 'stores.manage')
+    array(data.stores, 'stores', $('content'), ['stores']);
+  else if (section.startsWith('seo.')) {
+    const key = section.split('.')[1]; fields(data.seo[key], $('content'), ['seo', key]);
   }
-  else if (Array.isArray(data[section]))
-    array(data[section], section, $('content'), [section]);
-  else fields(data[section], $('content'), [section]);
+  else if (section === 'brand') fields(data.brand, $('content'), ['brand']);
+  else if (section === 'site') fields(data.site, $('content'), ['site']);
   if (section === 'site') {
     $('content').append(el('h3', '全局联系方式 / Footer（与联系我们共用）'));
-    fields(data.company, $('content'), ['company'], ['qrcode']);
+    fields(data.company, $('content'), ['company'], ['qrcode', 'qrCodes']);
   }
   state();
 }
 $('save').onclick = async () => {
   normalizeProductSeries();
   busy = true;
+  saveStatus = '';
   state('● 保存中');
   message('保存中…');
   try {
     const result = await api('save', { data, revision });
     accept(result);
+    saveStatus = '';
     message(
       '保存成功。' +
         (result.warnings.length
@@ -1093,7 +1163,7 @@ $('save').onclick = async () => {
     );
   } catch (e) {
     message('保存失败：' + e.message + (data.home.video.src !== baseline.home.video.src ? '。新上传的视频仍保留在“管理上传资源”，可在确认后重试保存或手动回收。' : ''));
-    state('● 保存失败（修改已保留）');
+    saveStatus = '● 保存失败，请重试';
   } finally {
     busy = false;
     $('content').inert = false;

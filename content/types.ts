@@ -120,6 +120,7 @@ export type SiteContent = {
     material: string;
     coating: string;
     adhesive: string;
+    caseFilterEnabled?: boolean;
     status: ContentStatus;
   }[];
   cases: {

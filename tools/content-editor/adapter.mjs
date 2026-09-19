@@ -244,6 +244,7 @@ export async function validate(data, original) {
   for (const p of data.products) {
     if (!seriesIds.has(p.series.toLowerCase())) throw Error(`${p.id}: 产品系列 “${p.series}” 不存在`);
     if (!['seriesLabel', 'thickness', 'warranty', 'material', 'coating', 'adhesive'].every((key) => typeof p[key] === 'string')) throw Error('产品参数字段错误');
+    if (p.caseFilterEnabled !== undefined && typeof p.caseFilterEnabled !== 'boolean') throw Error('案例产品筛选字段错误');
     if (
       ![p.tags, p.features, p.detailImages].every(
         (a) => Array.isArray(a) && a.every((v) => typeof v === 'string'),
