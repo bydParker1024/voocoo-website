@@ -23,17 +23,41 @@ export const site: SiteContent["site"] = {
     "products": {
       "eyebrow": "PRODUCT LIST",
       "title": "为每一台车，选择恰当的保护。",
-      "description": "从日常防护到高性能视觉表达，唯卡产品系列以清晰的规格体系，帮助您找到适合爱车的漆面解决方案。"
+      "description": "从日常防护到高性能视觉表达，唯卡产品系列以清晰的规格体系，帮助您找到适合爱车的漆面解决方案。",
+      "titleAlign": "left",
+      "titlePositionX": 0,
+      "descriptionAlign": "left",
+      "descriptionPositionX": 0,
+      "mobileTitleAlign": "left",
+      "mobileTitlePositionX": 0,
+      "mobileDescriptionAlign": "left",
+      "mobileDescriptionPositionX": 0
     },
     "cases": {
       "eyebrow": "CASE STORIES",
       "title": "每一次施工，都有属于它的答案。",
-      "description": "查看不同车型、产品与施工方案的真实案例。"
+      "description": "查看不同车型、产品与施工方案的真实案例。",
+      "titleAlign": "left",
+      "titlePositionX": 0,
+      "descriptionAlign": "left",
+      "descriptionPositionX": 0,
+      "mobileTitleAlign": "left",
+      "mobileTitlePositionX": 0,
+      "mobileDescriptionAlign": "left",
+      "mobileDescriptionPositionX": 0
     },
     "stores": {
       "eyebrow": "STORE LOCATOR",
       "title": "找到离您更近的唯卡服务门店。",
-      "description": "查看门店地址与联系方式，选择适合您的施工服务点。"
+      "description": "查看门店地址与联系方式，选择适合您的施工服务点。",
+      "titleAlign": "left",
+      "titlePositionX": 0,
+      "descriptionAlign": "left",
+      "descriptionPositionX": 0,
+      "mobileTitleAlign": "left",
+      "mobileTitlePositionX": 0,
+      "mobileDescriptionAlign": "left",
+      "mobileDescriptionPositionX": 0
     }
   },
   "innerHeroHeights": {

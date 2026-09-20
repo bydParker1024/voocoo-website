@@ -38,9 +38,9 @@ export type SiteContent = {
     textSizes: Record<string, number>;
     innerHeroHeights: { products: number; cases: number };
     pageHeroes: {
-      products: { eyebrow: string; title: string; description: string };
-      cases: { eyebrow: string; title: string; description: string };
-      stores: { eyebrow: string; title: string; description: string };
+      products: HeroCopy;
+      cases: HeroCopy;
+      stores: HeroCopy;
     };
   };
   company: {
@@ -164,4 +164,17 @@ export type SiteContent = {
     brand: Seo;
     contact: Seo;
   };
+};
+export type HeroCopy = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  titleAlign: 'left' | 'center';
+  titlePositionX: number;
+  descriptionAlign: 'left' | 'center';
+  descriptionPositionX: number;
+  mobileTitleAlign: 'left' | 'center';
+  mobileTitlePositionX: number;
+  mobileDescriptionAlign: 'left' | 'center';
+  mobileDescriptionPositionX: number;
 };

@@ -150,6 +150,10 @@ export async function validate(data, original) {
     } else if (typeof value !== typeof model) throw Error(`${at}: 类型错误`);
   }
   shape(data, original, 'content');
+  for (const [page, hero] of Object.entries(data.site.pageHeroes || {})) {
+    if (!['left', 'center'].includes(hero.titleAlign) || !['left', 'center'].includes(hero.descriptionAlign) || !['left', 'center'].includes(hero.mobileTitleAlign) || !['left', 'center'].includes(hero.mobileDescriptionAlign)) throw Error(`${page}: Hero 对齐方式错误`);
+    if (![hero.titlePositionX, hero.descriptionPositionX, hero.mobileTitlePositionX, hero.mobileDescriptionPositionX].every((value) => typeof value === 'number' && value >= 0 && value <= 100)) throw Error(`${page}: Hero 水平位置应在 0 到 100 之间`);
+  }
   const pending = [];
   async function walk(value, at = '') {
     if (Array.isArray(value)) {

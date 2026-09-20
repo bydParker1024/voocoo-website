@@ -11,6 +11,7 @@ let data,
   activeSeriesEditor = localStorage.getItem('voocoo-editor-series') || 'U',
   activeProductId = localStorage.getItem('voocoo-editor-product') || '',
   caseImageView = localStorage.getItem('voocoo-editor-case-view') || 'thumb',
+  heroPreviewMode = 'desktop',
   section = localStorage.getItem('voocoo-editor-section') || 'home.banner',
   saveStatus = '';
 const navigation = [
@@ -1082,6 +1083,34 @@ function seriesDialog(series, index) {
   actions.append(button('取消', () => dialog.close()), button('确认删除', () => { data.productSeries.splice(index, 1); data.home.productIntro.seriesImages = data.home.productIntro.seriesImages.filter((item) => item.series.toLowerCase() !== series.id.toLowerCase()); data.products = data.products.filter((product) => product.series.toLowerCase() !== series.id.toLowerCase()); activeSeriesEditor = data.productSeries[0]?.id || ''; dialog.close(); dialog.remove(); render(); }));
   dialog.append(actions); document.body.append(dialog); dialog.showModal();
 }
+function heroLayoutEditor(root, page) {
+  const hero = data.site.pageHeroes[page];
+  const defaults = { titleAlign: 'left', titlePositionX: 0, descriptionAlign: 'left', descriptionPositionX: 0, mobileTitleAlign: 'left', mobileTitlePositionX: 0, mobileDescriptionAlign: 'left', mobileDescriptionPositionX: 0 };
+  const value = (key) => hero[key] ?? defaults[key];
+  const clamp = (amount) => Math.min(100, Math.max(0, Number(amount) || 0));
+  const card = el('fieldset', undefined, 'editor-card hero-layout-editor'); card.append(el('legend', '页面 Hero'));
+  const content = el('div', undefined, 'fields');
+  for (const [key, label, multiline] of [['eyebrow', '英文标签', false], ['title', '主标题', false], ['description', '页面简介', true]]) {
+    const field = el('label', undefined, 'field'); field.append(el('span', label)); const input = el(multiline ? 'textarea' : 'input'); input.value = hero[key] || ''; input.oninput = () => { hero[key] = input.value; changed(); preview(); }; field.append(input); content.append(field);
+  }
+  card.append(content);
+  const controls = el('div', undefined, 'hero-layout-controls');
+  const layoutControl = (name, alignKey, positionKey) => {
+    const row = el('section', undefined, 'hero-layout-control'); row.append(el('strong', name));
+    const actions = el('div', undefined, 'actions');
+    for (const [align, text, position] of [['left', '左对齐', 0], ['center', '居中', 50]]) { const action = button(text, () => { hero[alignKey] = align; hero[positionKey] = position; changed(); render(); }); if (value(alignKey) === align) action.className = 'active'; actions.append(action); }
+    const range = el('input'); range.type = 'range'; range.min = '0'; range.max = '100'; range.value = String(clamp(value(positionKey))); const output = el('output', `${range.value}%`); range.oninput = () => { hero[positionKey] = clamp(range.value); output.textContent = `${hero[positionKey]}%`; changed(); preview(); };
+    const slider = el('label', undefined, 'hero-position-slider'); slider.append(el('span', '水平位置'), range, output); row.append(actions, slider); return row;
+  };
+  const mode = heroPreviewMode === 'mobile'; const layoutKeys = mode ? { titleAlign: 'mobileTitleAlign', titlePositionX: 'mobileTitlePositionX', descriptionAlign: 'mobileDescriptionAlign', descriptionPositionX: 'mobileDescriptionPositionX' } : { titleAlign: 'titleAlign', titlePositionX: 'titlePositionX', descriptionAlign: 'descriptionAlign', descriptionPositionX: 'descriptionPositionX' };
+  controls.append(el('h3', mode ? '手机端布局' : '桌面端布局'), layoutControl('标题布局（英文标签跟随）', layoutKeys.titleAlign, layoutKeys.titlePositionX), layoutControl('简介布局', layoutKeys.descriptionAlign, layoutKeys.descriptionPositionX));
+  const reset = button('恢复默认布局', () => { Object.assign(hero, defaults); changed(); render(); }); reset.dataset.write = 'true'; card.append(controls, reset);
+  const previewCard = el('section', undefined, 'hero-layout-preview'); previewCard.append(el('h3', '效果预览'));
+  const previewActions = el('div', undefined, 'actions'); for (const [modeName, label] of [['desktop', '桌面预览'], ['mobile', '手机预览']]) { const action = button(label, () => { heroPreviewMode = modeName; render(); }); if (heroPreviewMode === modeName) action.className = 'active'; previewActions.append(action); }
+  const frame = el('div', undefined, `hero-layout-preview-frame ${heroPreviewMode}`); const titleBlock = el('div', undefined, 'hero-layout-preview-title'); const eyebrow = el('p'); const title = el('h2'); const descriptionBlock = el('div', undefined, 'hero-layout-preview-description'); const description = el('p'); titleBlock.append(eyebrow, title); descriptionBlock.append(description); frame.append(titleBlock, descriptionBlock); previewCard.append(previewActions, frame); root.append(card, previewCard);
+  function preview() { const mobile = heroPreviewMode === 'mobile'; const pick = (desktop, mobileKey) => mobile ? value(mobileKey) : value(desktop); eyebrow.textContent = hero.eyebrow || '英文标签'; title.textContent = hero.title || '主标题'; description.textContent = hero.description || '页面简介'; titleBlock.style.left = `${clamp(pick('titlePositionX', 'mobileTitlePositionX'))}%`; titleBlock.style.transform = `translateX(-${clamp(pick('titlePositionX', 'mobileTitlePositionX'))}%)`; titleBlock.style.textAlign = pick('titleAlign', 'mobileTitleAlign'); descriptionBlock.style.left = `${clamp(pick('descriptionPositionX', 'mobileDescriptionPositionX'))}%`; descriptionBlock.style.transform = `translateX(-${clamp(pick('descriptionPositionX', 'mobileDescriptionPositionX'))}%)`; descriptionBlock.style.textAlign = pick('descriptionAlign', 'mobileDescriptionAlign'); }
+  preview();
+}
 function legacyHomeFeatures(product) {
   return [['厚度', product.thickness], ['质保', product.warranty], ['涂层', product.coating], ['基材', product.material], ['胶水', product.adhesive]]
     .filter(([, description]) => Boolean(description))
@@ -1168,11 +1197,11 @@ function render() {
   else if (section === 'products.series')
     productManager($('content'), 'series');
   else if (section === 'products.hero')
-    fields(data.site.pageHeroes.products, $('content'), ['site', 'pageHeroes', 'products'], [], false);
+    heroLayoutEditor($('content'), 'products');
   else if (section === 'cases.hero')
-    fields(data.site.pageHeroes.cases, $('content'), ['site', 'pageHeroes', 'cases'], [], false);
+    heroLayoutEditor($('content'), 'cases');
   else if (section === 'stores.hero')
-    fields(data.site.pageHeroes.stores, $('content'), ['site', 'pageHeroes', 'stores'], [], false);
+    heroLayoutEditor($('content'), 'stores');
   else if (section === 'video')
     fields(data.home.video, $('content'), ['home', 'video']);
   else if (section === 'company.info')
