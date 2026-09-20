@@ -16,9 +16,9 @@ let data,
 const navigation = [
   ['home', '首页', [['home.banner', 'Banner'], ['home.products', '产品展示'], ['home.cases', '案例展示']]],
   ['video', '宣传视频'],
-  ['products', '产品', [['products.series', '系列管理'], ['products.manage', '产品管理'], ['products.images', '产品详情图片']]],
-  ['cases', '案例', [['cases.manage', '案例管理'], ['cases.filters', '筛选配置', [['cases.filters.products', '产品筛选'], ['cases.filters.brands', '汽车品牌']]]]],
-  ['stores', '门店', [['stores.manage', '门店管理']]],
+  ['products', '产品', [['products.hero', '页面 Hero'], ['products.series', '系列管理'], ['products.manage', '产品管理'], ['products.images', '产品详情图片']]],
+  ['cases', '案例', [['cases.hero', '页面 Hero'], ['cases.manage', '案例管理'], ['cases.filters', '筛选配置', [['cases.filters.products', '产品筛选'], ['cases.filters.brands', '汽车品牌']]]]],
+  ['stores', '门店', [['stores.hero', '页面 Hero'], ['stores.manage', '门店管理']]],
   ['brand', '品牌介绍'],
   ['company', '联系我们 / Footer', [['company.info', '公司信息'], ['company.navigation', 'Footer 导航'], ['company.qr', '二维码']]],
   ['seo', 'SEO', [['seo.home', '首页'], ['seo.products', '产品'], ['seo.cases', '案例'], ['seo.stores', '门店']]],
@@ -708,7 +708,7 @@ function heroImageScaleField(item, path, root) {
   label.append(value, input, el('small', '100% 为原始比例；仅影响桌面端 Banner，手机端保持独立显示。', 'hint'));
   root.append(label);
 }
-function fields(obj, root, path, skip = []) {
+function fields(obj, root, path, skip = [], allowTextStyle = true) {
   const grid = el('div', undefined, 'fields');
   root.append(grid);
   const desktopKey = 'desktopImage' in obj ? 'desktopImage' : 'image';
@@ -820,7 +820,7 @@ function fields(obj, root, path, skip = []) {
     if (path[0] === 'productSeries' && key === 'enabled') label.append(el('small', '开启后才会出现在正式产品页。', 'hint'));
     if (path[0] === 'productSeries' && key === 'showOnHome') label.append(el('small', '还需同时开启“是否启用”，才会出现在首页。', 'hint'));
     const visualText = typeof value === 'string' && !['id', 'status', 'href', 'canonical', 'ogImage', 'src', 'image', 'desktopImage', 'mobileImage', 'poster', 'logo', 'qrcode', 'ctaPrimaryLink', 'ctaSecondaryLink', 'constructionDate'].includes(key);
-    if (visualText) {
+    if (visualText && allowTextStyle) {
       const size = el('input');
       size.type = 'number'; size.min = '8'; size.max = '160'; size.step = '1';
       size.value = data.site.textSizes[at.join('.')] || '';
@@ -1167,6 +1167,12 @@ function render() {
     productImagesManager($('content'));
   else if (section === 'products.series')
     productManager($('content'), 'series');
+  else if (section === 'products.hero')
+    fields(data.site.pageHeroes.products, $('content'), ['site', 'pageHeroes', 'products'], [], false);
+  else if (section === 'cases.hero')
+    fields(data.site.pageHeroes.cases, $('content'), ['site', 'pageHeroes', 'cases'], [], false);
+  else if (section === 'stores.hero')
+    fields(data.site.pageHeroes.stores, $('content'), ['site', 'pageHeroes', 'stores'], [], false);
   else if (section === 'video')
     fields(data.home.video, $('content'), ['home', 'video']);
   else if (section === 'company.info')
@@ -1185,7 +1191,7 @@ function render() {
     const key = section.split('.')[1]; fields(data.seo[key], $('content'), ['seo', key]);
   }
   else if (section === 'brand') fields(data.brand, $('content'), ['brand']);
-  else if (section === 'site') fields(data.site, $('content'), ['site']);
+  else if (section === 'site') fields(data.site, $('content'), ['site'], ['pageHeroes']);
   if (section === 'site') {
     $('content').append(el('h3', '全局联系方式 / Footer（与联系我们共用）'));
     fields(data.company, $('content'), ['company'], ['qrcode', 'qrCodes']);

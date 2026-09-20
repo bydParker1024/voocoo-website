@@ -37,6 +37,11 @@ export type SiteContent = {
     navigation: { href: string; label: string }[];
     textSizes: Record<string, number>;
     innerHeroHeights: { products: number; cases: number };
+    pageHeroes: {
+      products: { eyebrow: string; title: string; description: string };
+      cases: { eyebrow: string; title: string; description: string };
+      stores: { eyebrow: string; title: string; description: string };
+    };
   };
   company: {
     companyName: string;

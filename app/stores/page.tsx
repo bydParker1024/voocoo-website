@@ -1,12 +1,12 @@
 /* oxlint-disable next/no-html-link-for-pages */
 import { MapPin, Phone, Mail, ArrowUpRight } from 'lucide-react';
 import { InnerPage } from '@/components/inner-page';
-import { stores } from '@/content/site-data';
+import { site, stores } from '@/content/site-data';
 import { textStyle } from '@/content/typography';
 
 export default function StoresPage() {
   return (
-    <InnerPage activeHref="/stores/" eyebrow="VISIT VooCoo · 杭州" title="到店咨询，联系唯卡" description="欢迎联系杭州唯卡，了解汽车膜产品、施工服务与品牌合作。">
+    <InnerPage activeHref="/stores/" {...site.pageHeroes.stores} secondaryHero>
       <section className="inner-section visit-section">
         {stores.map((store, index) => (
           <article className="visit-card" key={store.id}>

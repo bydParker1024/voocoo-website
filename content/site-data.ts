@@ -19,6 +19,23 @@ export const site: SiteContent["site"] = {
   ],
   "logo": "/assets/voocoo-official-logo.png",
   "textSizes": {},
+  "pageHeroes": {
+    "products": {
+      "eyebrow": "PRODUCT LIST",
+      "title": "为每一台车，选择恰当的保护。",
+      "description": "从日常防护到高性能视觉表达，唯卡产品系列以清晰的规格体系，帮助您找到适合爱车的漆面解决方案。"
+    },
+    "cases": {
+      "eyebrow": "CASE STORIES",
+      "title": "每一次施工，都有属于它的答案。",
+      "description": "查看不同车型、产品与施工方案的真实案例。"
+    },
+    "stores": {
+      "eyebrow": "STORE LOCATOR",
+      "title": "找到离您更近的唯卡服务门店。",
+      "description": "查看门店地址与联系方式，选择适合您的施工服务点。"
+    }
+  },
   "innerHeroHeights": {
     "products": 440,
     "cases": 440
