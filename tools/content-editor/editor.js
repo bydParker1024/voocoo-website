@@ -69,6 +69,7 @@ const labels = {
   image: '图片',
   tags: '标签',
   features: '产品卖点',
+  homeFeatures: '首页产品特点',
   specs: '产品参数',
   value: '参数值',
   detailContent: '详细介绍',
@@ -162,6 +163,7 @@ const templates = {
     mobileImage: '',
     tags: [],
     features: [],
+    homeFeatures: [],
     specs: [],
     detailImages: [],
     detailContent: '',
@@ -1080,6 +1082,40 @@ function seriesDialog(series, index) {
   actions.append(button('取消', () => dialog.close()), button('确认删除', () => { data.productSeries.splice(index, 1); data.home.productIntro.seriesImages = data.home.productIntro.seriesImages.filter((item) => item.series.toLowerCase() !== series.id.toLowerCase()); data.products = data.products.filter((product) => product.series.toLowerCase() !== series.id.toLowerCase()); activeSeriesEditor = data.productSeries[0]?.id || ''; dialog.close(); dialog.remove(); render(); }));
   dialog.append(actions); document.body.append(dialog); dialog.showModal();
 }
+function legacyHomeFeatures(product) {
+  return [['厚度', product.thickness], ['质保', product.warranty], ['涂层', product.coating], ['基材', product.material], ['胶水', product.adhesive]]
+    .filter(([, description]) => Boolean(description))
+    .map(([title, description], index) => ({ id: `${product.id}-legacy-feature-${index}`, title, description }));
+}
+function editableHomeFeatures(product) {
+  if (!Array.isArray(product.homeFeatures)) product.homeFeatures = legacyHomeFeatures(product).map((item) => ({ ...item }));
+  return product.homeFeatures;
+}
+function homeFeaturesEditor(product, root) {
+  const items = Array.isArray(product.homeFeatures) ? product.homeFeatures : legacyHomeFeatures(product);
+  const group = el('fieldset', undefined, 'editor-card home-features-editor');
+  group.append(el('legend', `04 · 首页产品特点（${items.length}/6）`), el('p', '首页产品卡片优先读取这里的名称和内容。旧产品首次修改时会自动转为新结构，原固定参数保留兼容。', 'hint'));
+  const grid = el('div', undefined, 'home-feature-list');
+  items.forEach((item, index) => {
+    const card = el('div', undefined, 'home-feature-item');
+    const title = el('label', undefined, 'field'); title.append(el('span', '名称'));
+    const titleInput = el('input'); titleInput.value = item.title; titleInput.placeholder = '例如：质保';
+    titleInput.oninput = () => { editableHomeFeatures(product)[index].title = titleInput.value; changed(); };
+    title.append(titleInput);
+    const description = el('label', undefined, 'field'); description.append(el('span', '内容'));
+    const descriptionInput = el('textarea'); descriptionInput.value = item.description; descriptionInput.placeholder = '例如：10年';
+    descriptionInput.oninput = () => { editableHomeFeatures(product)[index].description = descriptionInput.value; changed(); };
+    description.append(descriptionInput);
+    const actions = el('div', undefined, 'actions');
+    actions.append(button('上移', () => { const features = editableHomeFeatures(product); if (index) [features[index - 1], features[index]] = [features[index], features[index - 1]]; render(); }), button('下移', () => { const features = editableHomeFeatures(product); if (index < features.length - 1) [features[index + 1], features[index]] = [features[index], features[index + 1]]; render(); }), button('删除', () => { editableHomeFeatures(product).splice(index, 1); render(); }));
+    card.append(el('strong', `特点 ${index + 1}`), title, description, actions); grid.append(card);
+  });
+  group.append(grid);
+  const add = button('+ 新增特点', () => { const features = editableHomeFeatures(product); if (features.length >= 6) return; let n = features.length + 1; let id = `${product.id}-feature-${n}`; while (features.some((item) => item.id === id)) id = `${product.id}-feature-${++n}`; features.push({ id, title: '', description: '' }); render(); });
+  add.disabled = items.length >= 6; group.append(add);
+  if (items.length >= 6) group.append(el('small', '最多 6 项特点。', 'hint'));
+  root.append(group);
+}
 function productManager(root, mode = 'products') {
   const seriesList = data.productSeries || [];
   if (!seriesList.some((item) => item.id === activeSeriesEditor)) activeSeriesEditor = seriesList[0]?.id || '';
@@ -1097,7 +1133,7 @@ function productManager(root, mode = 'products') {
   const productTabs = el('div', undefined, 'case-tabs'); products.forEach((item) => { const tab = button(item.name || item.id, () => { activeProductId = item.id; localStorage.setItem('voocoo-editor-product', item.id); render(); }); if (item.id === activeProductId) tab.className = 'active'; productTabs.append(tab); }); productTabs.append(button('+ 新增产品', () => { const item = structuredClone(templates.products); let n = 1; while (data.products.some((entry) => entry.id === `product-${n}`)) n++; item.id = `product-${n}`; item.series = series.id; item.seriesLabel = series.name; item.status = 'placeholder'; data.products.push(item); activeProductId = item.id; render(); })); root.append(el('h3', '02 · 产品管理'), productTabs);
   const productIndex = data.products.findIndex((item) => item.id === activeProductId); if (productIndex < 0) return;
   const product = data.products[productIndex], form = el('fieldset', undefined, 'editor-card'); form.append(el('legend', `03 · 产品编辑 · ${product.name || '未命名产品'}`));
-  const productActions = el('div', undefined, 'actions'); productActions.append(button('产品上移', () => { const all = data.products, previous = all.slice(0, productIndex).map((item, i) => [item, i]).filter(([item]) => item.series.toLowerCase() === series.id.toLowerCase()).at(-1); if (previous) [all[previous[1]], all[productIndex]] = [all[productIndex], all[previous[1]]]; render(); }), button('产品下移', () => { const all = data.products, next = all.slice(productIndex + 1).findIndex((item) => item.series.toLowerCase() === series.id.toLowerCase()); if (next >= 0) [all[productIndex + 1 + next], all[productIndex]] = [all[productIndex], all[productIndex + 1 + next]]; render(); }), button('删除当前产品', () => { if (confirm('删除当前产品？保存前可取消恢复。')) { data.products.splice(productIndex, 1); activeProductId = ''; render(); } })); form.append(productActions); fields(product, form, ['products', String(productIndex)]); root.append(form);
+  const productActions = el('div', undefined, 'actions'); productActions.append(button('产品上移', () => { const all = data.products, previous = all.slice(0, productIndex).map((item, i) => [item, i]).filter(([item]) => item.series.toLowerCase() === series.id.toLowerCase()).at(-1); if (previous) [all[previous[1]], all[productIndex]] = [all[productIndex], all[previous[1]]]; render(); }), button('产品下移', () => { const all = data.products, next = all.slice(productIndex + 1).findIndex((item) => item.series.toLowerCase() === series.id.toLowerCase()); if (next >= 0) [all[productIndex + 1 + next], all[productIndex]] = [all[productIndex], all[productIndex + 1 + next]]; render(); }), button('删除当前产品', () => { if (confirm('删除当前产品？保存前可取消恢复。')) { data.products.splice(productIndex, 1); activeProductId = ''; render(); } })); form.append(productActions); fields(product, form, ['products', String(productIndex)], ['homeFeatures', 'thickness', 'warranty', 'material', 'coating', 'adhesive']); root.append(form); homeFeaturesEditor(product, root);
 }
 function renderNavigation() {
   $('nav').replaceChildren();

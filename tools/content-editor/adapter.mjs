@@ -142,7 +142,8 @@ export async function validate(data, original) {
     if (typeof model === 'object') {
       if (!value || typeof value !== 'object' || Array.isArray(value))
         throw Error(`${at}: 应为对象`);
-      if (Object.keys(value).sort().join() !== Object.keys(model).sort().join())
+      const optionalProductFields = /^content\.products\.\d+$/.test(at) ? ['homeFeatures'] : [];
+      if (Object.keys(value).filter((key) => !optionalProductFields.includes(key)).sort().join() !== Object.keys(model).sort().join())
         throw Error(`${at}: 字段结构不匹配`);
       for (const key of Object.keys(model))
         shape(value[key], model[key], `${at}.${key}`);
@@ -245,6 +246,7 @@ export async function validate(data, original) {
     if (!seriesIds.has(p.series.toLowerCase())) throw Error(`${p.id}: 产品系列 “${p.series}” 不存在`);
     if (!['seriesLabel', 'thickness', 'warranty', 'material', 'coating', 'adhesive'].every((key) => typeof p[key] === 'string')) throw Error('产品参数字段错误');
     if (p.caseFilterEnabled !== undefined && typeof p.caseFilterEnabled !== 'boolean') throw Error('案例产品筛选字段错误');
+    if (p.homeFeatures !== undefined && (!Array.isArray(p.homeFeatures) || p.homeFeatures.length > 6 || !p.homeFeatures.every((item) => item && typeof item.id === 'string' && typeof item.title === 'string' && typeof item.description === 'string'))) throw Error('首页产品特点字段错误');
     if (
       ![p.tags, p.features, p.detailImages].every(
         (a) => Array.isArray(a) && a.every((v) => typeof v === 'string'),

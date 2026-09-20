@@ -31,6 +31,17 @@ const validCases = contentCases.filter((item) => item.visible && item.images.len
 const featuredCases = validCases.filter((item) => item.featured);
 const homeCases = (featuredCases.length ? featuredCases : validCases).slice(0, 3);
 const hasHomeVideo = Boolean(home.video.enabled && home.video.src);
+const legacyHomeFeatures = (product: (typeof contentProducts)[number]) => [
+  ['厚度', product.thickness],
+  ['质保', product.warranty],
+  ['涂层', product.coating],
+  ['基材', product.material],
+  ['胶水', product.adhesive],
+]
+  .filter(([, description]) => Boolean(description))
+  .map(([title, description], index) => ({ id: `${product.id}-legacy-feature-${index}`, title, description }));
+const productHomeFeatures = (product: (typeof contentProducts)[number]) =>
+  Array.isArray(product.homeFeatures) ? product.homeFeatures : legacyHomeFeatures(product);
 
 const primaryNavigation = site.navigation.filter((item) =>
   ['/products/', '/cases/', '/stores/'].includes(item.href),
@@ -266,7 +277,7 @@ export default function Home() {
                   <p>{activeProduct?.description || activeSeriesImage?.text || activeSeries?.description || '产品信息即将更新'}</p>
                   {activeProduct && <a href={`/products/?series=${activeProduct.series}#${activeProduct.id}`}>查看产品详情 <ArrowRight size={16} /></a>}
                 </div>
-                {activeProduct && <dl>{[['厚度', activeProduct.thickness], ['质保', activeProduct.warranty], ['涂层', activeProduct.coating], ['基材', activeProduct.material], ['胶水', activeProduct.adhesive]].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>}
+                {activeProduct && <dl>{productHomeFeatures(activeProduct).map((feature) => <div key={feature.id}><dt>{feature.title}</dt><dd>{feature.description}</dd></div>)}</dl>}
               </div>
             </section>
           </div>

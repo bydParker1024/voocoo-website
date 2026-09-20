@@ -112,6 +112,8 @@ export type SiteContent = {
     mobileImage: string;
     tags: string[];
     features: string[];
+    /** 首页产品展示使用的可维护特点；缺省时由旧参数字段兼容生成。 */
+    homeFeatures?: { id: string; title: string; description: string }[];
     specs: { name: string; value: string }[];
     detailImages: string[];
     detailContent: string;
