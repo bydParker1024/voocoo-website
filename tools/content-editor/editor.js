@@ -8,12 +8,14 @@ let data,
   connected = false,
   serviceOutdated = false,
   activeCaseId = localStorage.getItem('voocoo-editor-case') || '',
+  caseEditing = false,
   activeSeriesEditor = localStorage.getItem('voocoo-editor-series') || 'U',
   activeProductId = localStorage.getItem('voocoo-editor-product') || '',
   caseImageView = localStorage.getItem('voocoo-editor-case-view') || 'thumb',
   heroPreviewMode = 'desktop',
   section = localStorage.getItem('voocoo-editor-section') || 'home.banner',
   saveStatus = '';
+const caseListState = { query: '', product: '', brand: '', page: 1 };
 const navigation = [
   ['home', '首页', [['home.banner', 'Banner'], ['home.products', '产品展示'], ['home.cases', '案例展示']]],
   ['video', '宣传视频'],
@@ -488,6 +490,14 @@ function refCount(url) {
   return count;
 }
 function imageField(parent, key, path, holder, displayLabel = labels[key] || '图片') {
+  const caseImage = path[0] === 'cases' && path[2] === 'images';
+  function setImage(value) {
+    const old = parent[key]; parent[key] = value;
+    if (caseImage) {
+      const item = data.cases[Number(path[1])];
+      item.previewImages = [...new Set(item.previewImages.map((src) => src === old && !parent.includes(old) ? value : src).filter(Boolean))];
+    }
+  }
   const box = el('div', undefined, 'field');
   box.append(el('span', displayLabel));
   const preview = el('img', undefined, 'image-preview');
@@ -522,6 +532,10 @@ function imageField(parent, key, path, holder, displayLabel = labels[key] || '�
         warning.textContent = 'WARN：当前图片比例可能不适合 PC Hero。';
     };
     preview.src = value;
+    if (path[0] === 'cases' && /^https:\/\//i.test(value)) {
+      hint.textContent = '远程图片 URL';
+      return;
+    }
     try {
       const meta = await api('asset?path=' + encodeURIComponent(value));
       if (seq === serial) {
@@ -582,8 +596,9 @@ function imageField(parent, key, path, holder, displayLabel = labels[key] || '�
         .replace(/[^a-z0-9-]/g, '-')
         .slice(0, 65);
       const result = await api('upload', { name, extension, bytes });
-      parent[key] = result.path;
+      setImage(result.path);
       await refresh();
+      if (caseImage) render();
       message('图片已上传，当前修改待保存。');
     } catch (e) {
       message(e.message);
@@ -598,8 +613,8 @@ function imageField(parent, key, path, holder, displayLabel = labels[key] || '�
   actions.append(
     button('替换图片', () => file.click()),
     button('清空图片字段', () => {
-      parent[key] = '';
-      void refresh();
+      setImage('');
+      if (caseImage) render(); else void refresh();
       changed();
     }),
     button('删除资源文件', async () => {
@@ -818,7 +833,9 @@ function fields(obj, root, path, skip = [], allowTextStyle = true) {
       if (path[0] === 'productSeries' && key === 'name')
         data.products.forEach((product) => { if (product.series.toLowerCase() === String(obj.id).toLowerCase()) product.seriesLabel = String(nextValue); });
       obj[key] = nextValue;
-      if (visualText) preview.textContent = input.value || '文字预览';
+      if (path[0] === 'cases' && key === 'id') activeCaseId = nextValue;
+      const textPreview = label.querySelector('.text-preview');
+      if (textPreview) textPreview.textContent = input.value || '文字预览';
       document.querySelectorAll(`[data-page-preview="${at.join('.')}"]`).forEach((node) => { node.textContent = input.value || '未填写'; });
       changed();
     };
@@ -989,6 +1006,14 @@ function caseImageManager(item, caseIndex, root) {
   const thumb = button('缩略图', () => { caseImageView = 'thumb'; localStorage.setItem('voocoo-editor-case-view', caseImageView); render(); });
   const expanded = button('展开全部', () => { caseImageView = 'expanded'; localStorage.setItem('voocoo-editor-case-view', caseImageView); render(); });
   if (caseImageView === 'thumb') thumb.className = 'primary'; else expanded.className = 'primary'; view.append(upload, file, el('span', '视图：', 'hint'), thumb, expanded); root.append(view);
+  const remote = el('div', undefined, 'case-image-url actions');
+  const url = el('input'); url.type = 'url'; url.placeholder = 'https://…/image.webp'; url.setAttribute('aria-label', '案例图片 URL');
+  remote.append(url, button('添加图片 URL', () => {
+    const value = url.value.trim();
+    try { if (new URL(value).protocol !== 'https:') throw Error(); }
+    catch { return message('请输入有效的 HTTPS 图片 URL。'); }
+    images.push(value); changed(); render();
+  })); root.append(remote);
   const grid = el('div', undefined, `case-image-grid ${caseImageView}`); root.append(grid);
   images.forEach((src, imageIndex) => {
     const card = el('section', undefined, 'case-image-card'); card.append(el('strong', String(imageIndex + 1).padStart(2, '0')));
@@ -998,7 +1023,7 @@ function caseImageManager(item, caseIndex, root) {
     actions.append(up, down, button('删除', () => { if (!confirm('删除该图片项？')) return; const removed = images.splice(imageIndex, 1)[0]; item.previewImages = item.previewImages.filter((value) => value !== removed); for (const value of images) if (item.previewImages.length < 3 && value && !item.previewImages.includes(value)) item.previewImages.push(value); render(); }));
     card.append(actions); imageField(images, imageIndex, ['cases', String(caseIndex), 'images', String(imageIndex)], card, `图片 ${String(imageIndex + 1).padStart(2, '0')}`); grid.append(card);
   });
-  if (!images.length) grid.append(el('p', '暂无图片，可批量上传。', 'empty'));
+  if (!images.length) grid.append(el('p', '暂无图片，可批量上传或添加图片 URL。', 'empty'));
 }
 const brandSorter = new Intl.Collator('zh-Hans-u-co-pinyin', { sensitivity: 'base' });
 function brandDialog(brand) {
@@ -1051,13 +1076,58 @@ function productImagesManager(root) {
   const form = el('fieldset', undefined, 'editor-card'); form.append(el('legend', `产品详情图片 · ${data.products[index].name || data.products[index].id}`)); fields({ detailImages: data.products[index].detailImages }, form, ['products', String(index)]); root.append(form);
 }
 function caseManager(root) {
-  if (!data.cases.some((item) => item.id === activeCaseId)) activeCaseId = data.cases[0]?.id || '';
-  const tabs = el('div', undefined, 'case-tabs');
-  data.cases.forEach((item, index) => { const tab = button(`CASE ${String(index + 1).padStart(2, '0')} ${item.title || ''}`, () => { activeCaseId = item.id; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); }); if (item.id === activeCaseId) tab.className = 'active'; tabs.append(tab); });
-  const add = button('+ 新增案例', () => { const item = structuredClone(templates.cases); let n = 1; while (data.cases.some((entry) => entry.id === `cases-${n}`)) n++; item.id = `cases-${n}`; data.cases.push(item); activeCaseId = item.id; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); }); tabs.append(add); root.append(tabs);
-  const index = data.cases.findIndex((item) => item.id === activeCaseId); if (index < 0) return;
+  const index = data.cases.findIndex((item) => item.id === activeCaseId);
+  if (!caseEditing || index < 0) {
+    caseEditing = false;
+    const shell = el('section', undefined, 'compact-manager case-manager');
+    const toolbar = el('div', undefined, 'manager-toolbar case-manager-toolbar');
+    const search = el('input'); search.type = 'search'; search.placeholder = '搜索车型、品牌、产品、案例编号'; search.setAttribute('aria-label', '搜索案例'); search.value = caseListState.query;
+    const products = new Map(data.products.map((item) => [item.id, item.name]));
+    const brands = new Map(data.carBrands.map((item) => [item.id, item.name]));
+    const selectFilter = (name, key, entries) => {
+      const select = el('select'); select.setAttribute('aria-label', name); select.append(el('option', name)); select.firstChild.value = '';
+      for (const [id, name] of entries) { const option = el('option', name); option.value = id; select.append(option); }
+      select.value = caseListState[key];
+      select.onchange = () => { caseListState[key] = select.value; caseListState.page = 1; draw(); };
+      return select;
+    };
+    const open = (item) => { activeCaseId = item.id; caseEditing = true; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); };
+    const add = button('+ 新增案例', () => { const item = structuredClone(templates.cases); let n = 1; while (data.cases.some((entry) => entry.id === `cases-${n}`)) n++; item.id = `cases-${n}`; data.cases.push(item); open(item); });
+    add.dataset.write = 'true';
+    toolbar.append(search, selectFilter('全部产品', 'product', products), selectFilter('全部品牌', 'brand', [...brands].sort((a, b) => brandSorter.compare(a[1], b[1]))), add);
+    const summary = el('p', undefined, 'hint'); summary.setAttribute('aria-live', 'polite');
+    const table = el('div', undefined, 'manager-table case-manager-table');
+    const pagination = el('div', undefined, 'actions case-manager-pagination'); pagination.setAttribute('aria-label', '案例管理分页');
+    const draw = () => {
+      const query = caseListState.query.trim().toLocaleLowerCase();
+      const matches = data.cases.map((item, index) => ({ item, index })).filter(({ item, index }) =>
+        (!caseListState.product || item.productId === caseListState.product) &&
+        (!caseListState.brand || item.brandId === caseListState.brand) &&
+        (!query || [item.id, item.title, item.model, item.vehicle, item.product, products.get(item.productId), brands.get(item.brandId), String(index + 1).padStart(2, '0')].filter(Boolean).join(' ').toLocaleLowerCase().includes(query)));
+      const pages = Math.max(1, Math.ceil(matches.length / 25));
+      caseListState.page = Math.min(caseListState.page, pages);
+      summary.textContent = `共 ${data.cases.length} 个案例，匹配 ${matches.length} 个；每页 25 条。`;
+      const head = el('div', undefined, 'manager-head case-manager-row');
+      ['编号', '案例 / 车型 / 品牌', '使用产品', '施工时间', '操作'].forEach((title) => head.append(el('span', title)));
+      table.replaceChildren(head);
+      for (const { item, index } of matches.slice((caseListState.page - 1) * 25, caseListState.page * 25)) {
+        const row = el('div', undefined, 'manager-row case-manager-row');
+        const title = el('div'); title.append(el('strong', item.title || item.model || '未命名案例'), el('div', [brands.get(item.brandId), item.model || item.vehicle, item.id].filter(Boolean).join(' · '), 'hint'));
+        const actions = el('span', undefined, 'row-actions'); actions.append(button('编辑', () => open(item)));
+        row.append(el('span', String(index + 1).padStart(2, '0')), title, el('span', products.get(item.productId) || item.product || '未关联'), el('span', item.constructionDate || item.date || '未填写'), actions); table.append(row);
+      }
+      if (!matches.length) table.append(el('p', '没有匹配案例，请调整搜索或筛选条件。', 'empty'));
+      const previous = button('上一页', () => { caseListState.page--; draw(); }); previous.disabled = caseListState.page === 1;
+      const next = button('下一页', () => { caseListState.page++; draw(); }); next.disabled = caseListState.page === pages;
+      pagination.replaceChildren(previous, el('span', `第 ${caseListState.page} / ${pages} 页`), next);
+      table.scrollTop = 0;
+    };
+    search.oninput = () => { caseListState.query = search.value; caseListState.page = 1; draw(); };
+    shell.append(toolbar, summary, table, pagination); root.append(shell); draw(); return;
+  }
+  root.append(button('返回案例列表', () => { caseEditing = false; render(); }));
   const item = data.cases[index], form = el('fieldset'); form.append(el('legend', `当前：CASE ${String(index + 1).padStart(2, '0')} · ${item.title || '未命名案例'}`), el('p', '首页最多展示 3 个推荐案例；未设置时自动使用排序最前的 3 个有效案例。', 'hint'));
-  const actions = el('div', undefined, 'actions'); actions.append(button('案例上移', () => { if (!index) return; [data.cases[index - 1], data.cases[index]] = [data.cases[index], data.cases[index - 1]]; render(); }), button('案例下移', () => { if (index === data.cases.length - 1) return; [data.cases[index + 1], data.cases[index]] = [data.cases[index], data.cases[index + 1]]; render(); }), button('删除当前案例', () => { if (!confirm('删除当前案例？')) return; data.cases.splice(index, 1); activeCaseId = data.cases[index]?.id || data.cases[index - 1]?.id || ''; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); })); form.append(actions);
+  const actions = el('div', undefined, 'actions'); actions.append(button('案例上移', () => { if (!index) return; [data.cases[index - 1], data.cases[index]] = [data.cases[index], data.cases[index - 1]]; render(); }), button('案例下移', () => { if (index === data.cases.length - 1) return; [data.cases[index + 1], data.cases[index]] = [data.cases[index], data.cases[index + 1]]; render(); }), button('删除当前案例', () => { if (!confirm('删除当前案例？')) return; data.cases.splice(index, 1); activeCaseId = ''; caseEditing = false; localStorage.setItem('voocoo-editor-case', activeCaseId); render(); })); form.append(actions);
   const relations = el('fieldset'); relations.append(el('legend', '案例筛选关联'));
   const makeSelect = (labelText, value, entries, onChange) => { const label = el('label', labelText); const select = el('select'); select.append(el('option', '未关联')); select.firstChild.value = ''; entries.forEach(([id, name]) => { const option = el('option', name); option.value = id; if (id === value) option.selected = true; select.append(option); }); select.onchange = () => { onChange(select.value); changed(); }; label.append(select); relations.append(label); };
   makeSelect('使用产品', item.productId, data.products.map((product) => [product.id, product.name]), (value) => { item.productId = value; item.product = data.products.find((product) => product.id === value)?.name || item.product; });

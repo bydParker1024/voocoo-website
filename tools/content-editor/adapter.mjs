@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 
 export const project = path.resolve(import.meta.dirname, '../..');
 export const source = path.join(project, 'content/site-data.ts');
+const summariesSource = path.join(project, 'content/case-summaries.ts');
 export const backups = path.join(project, 'content/backups');
 export const revision = (text) =>
   createHash('sha256').update(text).digest('hex');
@@ -88,6 +89,15 @@ export function serialize(data, declarations) {
       .join('\n\n') +
     '\n'
   );
+}
+function serializeCaseSummaries(cases) {
+  const summaries = cases.map(({ id, title, vehicle, productId, brandId, model, date, constructionDate, images, previewImages, visible, featured }) => ({
+    id, title, vehicle, productId, brandId, model, date, constructionDate,
+    coverImage: previewImages[0] || images[0] || '',
+    previewImages: (previewImages.length ? previewImages : images).slice(0, 3),
+    photoCount: images.length, visible, featured: Boolean(featured),
+  }));
+  return `export type CaseSummary = {\n  id: string; title: string; vehicle: string; productId: string; brandId: string;\n  model: string; date: string; constructionDate: string; coverImage: string;\n  previewImages: string[]; photoCount: number; visible: boolean; featured: boolean;\n};\n\n// Generated from content/site-data.ts by the local content editor. Keep only\n// fields needed by client-rendered case cards and the homepage.\nexport const caseSummaries: CaseSummary[] = ${JSON.stringify(summaries, null, 2)};\n`;
 }
 export async function read() {
   const text = await readFile(source, 'utf8');
@@ -201,7 +211,13 @@ export async function validate(data, original) {
       /^(image|desktopImage|mobileImage|poster|logo|qrcode|ogImage)$/.test(
         key,
       ) || /\.(images|previewImages|detailImages)\.\d+$/.test(at) || at === 'home.video.src';
-    if (isAsset && value) await assetFile(value);
+    if (isAsset && value) {
+      const remoteCaseImage = /^cases\.\d+\.(images|previewImages)\.\d+$/.test(at) && value.startsWith('https://');
+      if (remoteCaseImage) {
+        const url = new URL(value);
+        if (!url.hostname || url.username || url.password || /[\s<>"'\\]/.test(value)) throw Error(`${at}: 非法案例图片 URL`);
+      } else await assetFile(value);
+    }
     if (
       (key.endsWith('Link') || ['href', 'canonical', 'src'].includes(key)) &&
       value
@@ -290,12 +306,14 @@ export async function save(data, expected, { beforeRename } = {}) {
   if (saving) throw Error('正在保存，请稍后');
   saving = true;
   const temp = source + '.tmp';
+  const summariesTemp = summariesSource + '.tmp';
   try {
     const current = await read();
     if (current.revision !== expected)
       throw Error('文件已被其他窗口修改，请重新读取后编辑');
     const warnings = await validate(data, current.data);
     const text = serialize(data, current.declarations);
+    const summariesText = serializeCaseSummaries(data.cases);
     parse(text);
     const options = {
       noEmit: true,
@@ -328,10 +346,12 @@ export async function save(data, expected, { beforeRename } = {}) {
       { flag: 'wx' },
     );
     await writeFile(temp, text, { flag: 'wx' });
+    await writeFile(summariesTemp, summariesText, { flag: 'wx' });
     if (beforeRename) await beforeRename();
     if (revision(await readFile(source, 'utf8')) !== current.revision)
       throw Error('保存期间源文件发生变化');
     await rename(temp, source);
+    await rename(summariesTemp, summariesSource);
     // The editor must only report success after the actual content source can
     // be parsed back from disk; never trust the in-memory request payload.
     const verified = await read();
@@ -340,6 +360,7 @@ export async function save(data, expected, { beforeRename } = {}) {
     return { data: verified.data, revision: verified.revision, warnings };
   } finally {
     await rm(temp, { force: true });
+    await rm(summariesTemp, { force: true });
     saving = false;
   }
 }

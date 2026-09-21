@@ -12,9 +12,9 @@ import {
   home,
   products as contentProducts,
   productSeries,
-  cases as contentCases,
   site,
 } from '@/content/site-data';
+import { caseSummaries } from '@/content/case-summaries';
 import { ResponsiveImage } from '@/components/responsive-image';
 import { Footer, Header } from '@/components/site-chrome';
 import { textStyle } from '@/content/typography';
@@ -23,7 +23,7 @@ const desktopSlides = home.heroSlides.filter((item) => hasImage(item.desktopImag
 const mobileSlides = home.heroSlides.filter((item) => hasImage(item.mobileImage));
 const heroTextStyle = (path: string, fallback: number) => ({ '--hero-font-size': textStyle(path, fallback).fontSize }) as React.CSSProperties;
 const defaultHighlights = [{ bigChar: '高', title: '高透亮泽', english: 'HIGH GLOSS' }, { bigChar: '耐', title: '耐久防护', english: 'DURABLE PROTECTION' }, { bigChar: '自', title: '自修复涂层', english: 'SELF-HEALING COATING' }, { bigChar: '精', title: '精准贴合', english: 'PRECISION FIT' }];
-const validCases = contentCases.filter((item) => item.visible && item.images.length);
+const validCases = caseSummaries.filter((item) => item.visible && item.coverImage);
 const featuredCases = validCases.filter((item) => item.featured);
 const homeCases = (featuredCases.length ? featuredCases : validCases).slice(0, 3);
 const hasHomeVideo = Boolean(home.video.enabled && home.video.src);
@@ -243,7 +243,7 @@ export default function Home() {
                 href={`/cases/${item.id}/`}
               >
                 <img
-                  src={item.previewImages[0] || item.images[0] || '/assets/paint.jpg'}
+                  src={item.coverImage || '/assets/paint.jpg'}
                   alt={item.title}
                   loading="lazy"
                   decoding="async"
