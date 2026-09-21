@@ -4,12 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  ArrowUp,
-  Menu,
-  MessageCircle,
   Pause,
   Play,
-  X,
 } from 'lucide-react';
 
 import {
@@ -20,7 +16,7 @@ import {
   site,
 } from '@/content/site-data';
 import { ResponsiveImage } from '@/components/responsive-image';
-import { Brand, Footer } from '@/components/site-chrome';
+import { Footer, Header } from '@/components/site-chrome';
 import { textStyle } from '@/content/typography';
 const hasImage = (src: string) => Boolean(src?.trim());
 const desktopSlides = home.heroSlides.filter((item) => hasImage(item.desktopImage));
@@ -43,11 +39,6 @@ const legacyHomeFeatures = (product: (typeof contentProducts)[number]) => [
 const productHomeFeatures = (product: (typeof contentProducts)[number]) =>
   Array.isArray(product.homeFeatures) ? product.homeFeatures : legacyHomeFeatures(product);
 
-const primaryNavigation = site.navigation.filter((item) =>
-  ['/products/', '/cases/', '/stores/'].includes(item.href),
-);
-const mobileNavigation = primaryNavigation.map((item) => ({ ...item, label: item.href === '/products/' ? '产品中心' : item.href === '/cases/' ? '案例中心' : item.label }));
-
 export default function Home() {
   const [isMobile, setIsMobile] = useState(false);
   const [slide, setSlide] = useState(0);
@@ -56,14 +47,12 @@ export default function Home() {
   const [activeProductId, setActiveProductId] = useState('');
   const [mountedSlides, setMountedSlides] = useState<Set<string>>(() => new Set());
   const [paused, setPaused] = useState(false);
-  const [mobileMenu, setMobileMenu] = useState(false);
   const [cookie, setCookie] = useState(false);
   const [filmStarted, setFilmStarted] = useState(false);
   const [filmError, setFilmError] = useState(false);
   const startFilm = useCallback((video: HTMLVideoElement | null) => {
     if (video) void video.play().catch(() => {});
   }, []);
-  const [scrolled, setScrolled] = useState(false);
   const touchStart = useRef<number | null>(null);
   const activeSlides = isMobile && mobileSlides.length ? mobileSlides : desktopSlides;
   const activeSeries = homeSeries.find((series) => series.id === activeProductSeries) || homeSeries[0];
@@ -111,20 +100,6 @@ export default function Home() {
     const idle = window.setTimeout(warmNext, 1200);
     return () => window.clearTimeout(idle);
   }, [activeSlides, slide]);
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setMobileMenu(false);
-      }
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    document.addEventListener('keydown', onKey);
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, []);
   function onTouchEnd(event: React.TouchEvent<HTMLElement>) {
     if (touchStart.current === null) return;
     const delta = event.changedTouches[0].clientX - touchStart.current;
@@ -136,40 +111,7 @@ export default function Home() {
   }
   return (
     <>
-      <header
-        className={`site-header ${scrolled ? 'is-scrolled' : ''}`}
-      >
-        <nav className="nav-inner" aria-label="主导航">
-          <Brand />
-          <div className="desktop-nav">
-            {primaryNavigation.map((item) => (
-              <a key={item.href} className="nav-item" href={item.href}>
-                {item.label}
-              </a>
-            ))}
-          </div>
-          <a className="nav-contact" href="#contact">
-            联系我们 <ArrowRight size={15} />
-          </a>
-          <button
-            className="mobile-toggle"
-            aria-label={mobileMenu ? '关闭菜单' : '打开菜单'}
-            aria-expanded={mobileMenu}
-            onClick={() => setMobileMenu(!mobileMenu)}
-          >
-            {mobileMenu ? <X /> : <Menu />}
-          </button>
-        </nav>
-        {mobileMenu && (
-          <div className="mobile-panel">
-            {mobileNavigation.map((item) => (
-              <a key={item.href} href={item.href} onClick={() => setMobileMenu(false)}>
-                {item.label}<ArrowRight size={16} />
-              </a>
-            ))}
-          </div>
-        )}
-      </header>
+      <Header activeHref="/" />
       <main>
         <section
           className="hero"
@@ -360,17 +302,6 @@ export default function Home() {
         )}
       </main>
       <Footer />
-      <aside className="quick-tools" aria-label="快捷工具">
-        <a href="#contact" aria-label="联系我们">
-          <MessageCircle size={19} />
-        </a>
-        <button
-          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          aria-label="返回顶部"
-        >
-          <ArrowUp size={19} />
-        </button>
-      </aside>
       {cookie && (
         <section className="cookie-notice" aria-label="Cookie 使用提示">
           <p>本网站使用 Cookies 暂存访问偏好，以改善用户体验。</p>

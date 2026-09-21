@@ -5,6 +5,10 @@ export const site: SiteContent["site"] = {
   "brandEnglish": "VooCoo",
   "navigation": [
     {
+      "href": "/",
+      "label": "首页"
+    },
+    {
       "href": "/products/",
       "label": "产品介绍"
     },
