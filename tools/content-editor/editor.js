@@ -27,6 +27,11 @@ const navigation = [
 ];
 const sectionTitles = Object.fromEntries(navigation.flatMap(([key, title, children = []]) => [[key, title], ...children.flatMap(([childKey, childTitle, grandchildren = []]) => [[childKey, childTitle], ...grandchildren.map(([grandKey, grandTitle]) => [grandKey, grandTitle])])]));
 const sectionDefaults = { home: 'home.banner', products: 'products.manage', cases: 'cases.manage', stores: 'stores.manage', company: 'company.info', seo: 'seo.home' };
+const heroLayoutDefaults = {
+  products: { titleAlign: 'center', titlePositionX: 50, descriptionAlign: 'center', descriptionPositionX: 50, mobileTitleAlign: 'left', mobileTitlePositionX: 0, mobileDescriptionAlign: 'left', mobileDescriptionPositionX: 0, desktopHeroMinHeight: 420, mobileHeroMinHeight: 360 },
+  cases: { titleAlign: 'left', titlePositionX: 0, descriptionAlign: 'left', descriptionPositionX: 0, mobileTitleAlign: 'left', mobileTitlePositionX: 0, mobileDescriptionAlign: 'left', mobileDescriptionPositionX: 0, desktopHeroMinHeight: 420, mobileHeroMinHeight: 360 },
+  stores: { titleAlign: 'left', titlePositionX: 0, descriptionAlign: 'left', descriptionPositionX: 0, mobileTitleAlign: 'left', mobileTitlePositionX: 0, mobileDescriptionAlign: 'left', mobileDescriptionPositionX: 0, desktopHeroMinHeight: 420, mobileHeroMinHeight: 360 },
+};
 const sections = {
   home: '首页',
   video: '宣传视频',
@@ -1085,9 +1090,10 @@ function seriesDialog(series, index) {
 }
 function heroLayoutEditor(root, page) {
   const hero = data.site.pageHeroes[page];
-  const defaults = { titleAlign: 'left', titlePositionX: 0, descriptionAlign: 'left', descriptionPositionX: 0, mobileTitleAlign: 'left', mobileTitlePositionX: 0, mobileDescriptionAlign: 'left', mobileDescriptionPositionX: 0 };
+  const defaults = heroLayoutDefaults[page];
   const value = (key) => hero[key] ?? defaults[key];
   const clamp = (amount) => Math.min(100, Math.max(0, Number(amount) || 0));
+  const height = (amount, mobile) => Math.min(mobile ? 520 : 720, Math.max(mobile ? 260 : 320, Number(amount) || defaults[mobile ? 'mobileHeroMinHeight' : 'desktopHeroMinHeight']));
   const card = el('fieldset', undefined, 'editor-card hero-layout-editor'); card.append(el('legend', '页面 Hero'));
   const content = el('div', undefined, 'fields');
   for (const [key, label, multiline] of [['eyebrow', '英文标签', false], ['title', '主标题', false], ['description', '页面简介', true]]) {
@@ -1104,11 +1110,16 @@ function heroLayoutEditor(root, page) {
   };
   const mode = heroPreviewMode === 'mobile'; const layoutKeys = mode ? { titleAlign: 'mobileTitleAlign', titlePositionX: 'mobileTitlePositionX', descriptionAlign: 'mobileDescriptionAlign', descriptionPositionX: 'mobileDescriptionPositionX' } : { titleAlign: 'titleAlign', titlePositionX: 'titlePositionX', descriptionAlign: 'descriptionAlign', descriptionPositionX: 'descriptionPositionX' };
   controls.append(el('h3', mode ? '手机端布局' : '桌面端布局'), layoutControl('标题布局（英文标签跟随）', layoutKeys.titleAlign, layoutKeys.titlePositionX), layoutControl('简介布局', layoutKeys.descriptionAlign, layoutKeys.descriptionPositionX));
-  const reset = button('恢复默认布局', () => { Object.assign(hero, defaults); changed(); render(); }); reset.dataset.write = 'true'; card.append(controls, reset);
+  const heightKey = mode ? 'mobileHeroMinHeight' : 'desktopHeroMinHeight';
+  const heightControl = el('section', undefined, 'hero-layout-control'); heightControl.append(el('strong', 'Hero 高度'));
+  const heightRange = el('input'); heightRange.type = 'range'; heightRange.min = mode ? '260' : '320'; heightRange.max = mode ? '520' : '720'; heightRange.value = String(height(value(heightKey), mode));
+  const heightOutput = el('output', `${heightRange.value}px`); heightRange.oninput = () => { hero[heightKey] = height(heightRange.value, mode); heightOutput.textContent = `${hero[heightKey]}px`; changed(); preview(); };
+  const heightSlider = el('label', undefined, 'hero-position-slider'); heightSlider.append(el('span', 'Hero 高度'), heightRange, heightOutput); heightControl.append(heightSlider); controls.append(heightControl);
+  const reset = button('恢复默认布局', () => { const keys = mode ? ['mobileTitleAlign', 'mobileTitlePositionX', 'mobileDescriptionAlign', 'mobileDescriptionPositionX', 'mobileHeroMinHeight'] : ['titleAlign', 'titlePositionX', 'descriptionAlign', 'descriptionPositionX', 'desktopHeroMinHeight']; Object.assign(hero, Object.fromEntries(keys.map((key) => [key, defaults[key]]))); changed(); render(); }); reset.dataset.write = 'true'; card.append(controls, reset);
   const previewCard = el('section', undefined, 'hero-layout-preview'); previewCard.append(el('h3', '效果预览'));
   const previewActions = el('div', undefined, 'actions'); for (const [modeName, label] of [['desktop', '桌面预览'], ['mobile', '手机预览']]) { const action = button(label, () => { heroPreviewMode = modeName; render(); }); if (heroPreviewMode === modeName) action.className = 'active'; previewActions.append(action); }
   const frame = el('div', undefined, `hero-layout-preview-frame ${heroPreviewMode}`); const titleBlock = el('div', undefined, 'hero-layout-preview-title'); const eyebrow = el('p'); const title = el('h2'); const descriptionBlock = el('div', undefined, 'hero-layout-preview-description'); const description = el('p'); titleBlock.append(eyebrow, title); descriptionBlock.append(description); frame.append(titleBlock, descriptionBlock); previewCard.append(previewActions, frame); root.append(card, previewCard);
-  function preview() { const mobile = heroPreviewMode === 'mobile'; const pick = (desktop, mobileKey) => mobile ? value(mobileKey) : value(desktop); eyebrow.textContent = hero.eyebrow || '英文标签'; title.textContent = hero.title || '主标题'; description.textContent = hero.description || '页面简介'; titleBlock.style.left = `${clamp(pick('titlePositionX', 'mobileTitlePositionX'))}%`; titleBlock.style.transform = `translateX(-${clamp(pick('titlePositionX', 'mobileTitlePositionX'))}%)`; titleBlock.style.textAlign = pick('titleAlign', 'mobileTitleAlign'); descriptionBlock.style.left = `${clamp(pick('descriptionPositionX', 'mobileDescriptionPositionX'))}%`; descriptionBlock.style.transform = `translateX(-${clamp(pick('descriptionPositionX', 'mobileDescriptionPositionX'))}%)`; descriptionBlock.style.textAlign = pick('descriptionAlign', 'mobileDescriptionAlign'); }
+  function preview() { const mobile = heroPreviewMode === 'mobile'; const pick = (desktop, mobileKey) => mobile ? value(mobileKey) : value(desktop); frame.style.minHeight = `${height(value(mobile ? 'mobileHeroMinHeight' : 'desktopHeroMinHeight'), mobile)}px`; eyebrow.textContent = hero.eyebrow || '英文标签'; title.textContent = hero.title || '主标题'; description.textContent = hero.description || '页面简介'; titleBlock.style.left = `${clamp(pick('titlePositionX', 'mobileTitlePositionX'))}%`; titleBlock.style.transform = `translateX(-${clamp(pick('titlePositionX', 'mobileTitlePositionX'))}%)`; titleBlock.style.textAlign = pick('titleAlign', 'mobileTitleAlign'); descriptionBlock.style.left = `${clamp(pick('descriptionPositionX', 'mobileDescriptionPositionX'))}%`; descriptionBlock.style.transform = `translateX(-${clamp(pick('descriptionPositionX', 'mobileDescriptionPositionX'))}%)`; descriptionBlock.style.textAlign = pick('descriptionAlign', 'mobileDescriptionAlign'); }
   preview();
 }
 function legacyHomeFeatures(product) {
@@ -1220,7 +1231,7 @@ function render() {
     const key = section.split('.')[1]; fields(data.seo[key], $('content'), ['seo', key]);
   }
   else if (section === 'brand') fields(data.brand, $('content'), ['brand']);
-  else if (section === 'site') fields(data.site, $('content'), ['site'], ['pageHeroes']);
+  else if (section === 'site') fields(data.site, $('content'), ['site'], ['pageHeroes', 'innerHeroHeights']);
   if (section === 'site') {
     $('content').append(el('h3', '全局联系方式 / Footer（与联系我们共用）'));
     fields(data.company, $('content'), ['company'], ['qrcode', 'qrCodes']);

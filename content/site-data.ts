@@ -35,7 +35,9 @@ export const site: SiteContent["site"] = {
       "mobileTitleAlign": "left",
       "mobileTitlePositionX": 0,
       "mobileDescriptionAlign": "left",
-      "mobileDescriptionPositionX": 0
+      "mobileDescriptionPositionX": 0,
+      "desktopHeroMinHeight": 420,
+      "mobileHeroMinHeight": 360
     },
     "cases": {
       "eyebrow": "CASE STORIES",
@@ -48,7 +50,9 @@ export const site: SiteContent["site"] = {
       "mobileTitleAlign": "left",
       "mobileTitlePositionX": 0,
       "mobileDescriptionAlign": "left",
-      "mobileDescriptionPositionX": 0
+      "mobileDescriptionPositionX": 0,
+      "desktopHeroMinHeight": 420,
+      "mobileHeroMinHeight": 360
     },
     "stores": {
       "eyebrow": "STORE LOCATOR",
@@ -61,7 +65,9 @@ export const site: SiteContent["site"] = {
       "mobileTitleAlign": "left",
       "mobileTitlePositionX": 0,
       "mobileDescriptionAlign": "left",
-      "mobileDescriptionPositionX": 0
+      "mobileDescriptionPositionX": 0,
+      "desktopHeroMinHeight": 420,
+      "mobileHeroMinHeight": 360
     }
   },
   "innerHeroHeights": {

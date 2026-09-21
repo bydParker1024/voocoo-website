@@ -15,6 +15,8 @@ export const source = path.join(project, 'content/site-data.ts');
 export const backups = path.join(project, 'content/backups');
 export const revision = (text) =>
   createHash('sha256').update(text).digest('hex');
+const normalizeHeroHeight = (value, fallback, minimum, maximum) =>
+  Math.min(maximum, Math.max(minimum, Number.isFinite(value) ? value : fallback));
 // Parse data literals only. Never execute the contents of a content file.
 function literal(node) {
   if (
@@ -91,6 +93,7 @@ export async function read() {
   const text = await readFile(source, 'utf8');
   const parsed = parse(text);
   parsed.data.cases?.forEach((item) => { if (typeof item.featured !== 'boolean') item.featured = false; if (typeof item.productId !== 'string') item.productId = ''; if (typeof item.brandId !== 'string') item.brandId = ''; if (typeof item.model !== 'string') item.model = ''; });
+  Object.values(parsed.data.site?.pageHeroes || {}).forEach((hero) => { hero.desktopHeroMinHeight = normalizeHeroHeight(hero.desktopHeroMinHeight, 420, 320, 720); hero.mobileHeroMinHeight = normalizeHeroHeight(hero.mobileHeroMinHeight, 360, 260, 520); });
   if (!Array.isArray(parsed.data.carBrands)) parsed.data.carBrands = [];
   return { ...parsed, revision: revision(text), text };
 }
@@ -153,6 +156,8 @@ export async function validate(data, original) {
   for (const [page, hero] of Object.entries(data.site.pageHeroes || {})) {
     if (!['left', 'center'].includes(hero.titleAlign) || !['left', 'center'].includes(hero.descriptionAlign) || !['left', 'center'].includes(hero.mobileTitleAlign) || !['left', 'center'].includes(hero.mobileDescriptionAlign)) throw Error(`${page}: Hero 对齐方式错误`);
     if (![hero.titlePositionX, hero.descriptionPositionX, hero.mobileTitlePositionX, hero.mobileDescriptionPositionX].every((value) => typeof value === 'number' && value >= 0 && value <= 100)) throw Error(`${page}: Hero 水平位置应在 0 到 100 之间`);
+    if (!(typeof hero.desktopHeroMinHeight === 'number' && hero.desktopHeroMinHeight >= 320 && hero.desktopHeroMinHeight <= 720)) throw Error(`${page}: 桌面 Hero 高度应在 320 到 720 之间`);
+    if (!(typeof hero.mobileHeroMinHeight === 'number' && hero.mobileHeroMinHeight >= 260 && hero.mobileHeroMinHeight <= 520)) throw Error(`${page}: 手机 Hero 高度应在 260 到 520 之间`);
   }
   const pending = [];
   async function walk(value, at = '') {
