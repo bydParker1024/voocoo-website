@@ -10,7 +10,10 @@ import {
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 
-export const project = path.resolve(import.meta.dirname, '../..');
+const defaultProject = path.resolve(import.meta.dirname, '../..');
+export const project = path.resolve(
+  process.env.CONTENT_EDITOR_PROJECT || defaultProject,
+);
 export const source = path.join(project, 'content/site-data.ts');
 const summariesSource = path.join(project, 'content/case-summaries.ts');
 export const backups = path.join(project, 'content/backups');
