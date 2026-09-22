@@ -26,7 +26,11 @@ export async function validateRelease(root) {
     const optimizedImage = target.replace(/\.(?:jpe?g|png)$/i, '.webp');
     if (!files.has(target) && !files.has(optimizedImage) && !files.has(`${target}.html`) && !files.has(`${target}/index.html`)) errors.push(`${owner}: missing or case-mismatched ${url} => ${target}`);
   }
-  for (const required of ['index.html', '404.html', 'robots.txt', 'sitemap.xml', 'favicon.svg']) if (!files.has(required)) errors.push(`Missing ${required}`);
+  for (const required of ['index.html', '404.html', 'robots.txt', 'sitemap.xml']) if (!files.has(required)) errors.push(`Missing ${required}`);
+  const homepage = files.has('index.html') ? await readFile(path.join(root, 'index.html'), 'utf8') : '';
+  const icons = [...homepage.matchAll(/<link\b(?=[^>]*\brel=["'][^"']*\bicon\b[^"']*["'])[^>]*\bhref=["']([^"']+)["']/gi)];
+  if (!icons.length) errors.push('Homepage is missing an icon link');
+  else for (const icon of icons) check(icon[1], 'index.html');
   for (const file of files) {
     if (/(?:^|\/)editor(?:[-.][^/]*)?\.(?:js|css)$/.test(file)) errors.push(`Private/development file: ${file}`);
     if (/(?:^|\/)(?:\.[^/]+|node_modules|src|scripts|server|editor|tools|backups|content-editor)(?:\/|$)|\.(?:map|ts|tsx|log|env|cmd|ps1|bak|tmp)$/.test(file)) errors.push(`Private/development file: ${file}`);
