@@ -26,12 +26,14 @@ export const site: SiteContent["site"] = {
   "pageHeroes": {
     "products": {
       "eyebrow": "PRODUCT LIST",
-      "title": "为每一台车，选择恰当的保护。",
-      "description": "从日常防护到高性能视觉表达，唯卡产品系列以清晰的规格体系，帮助您找到适合爱车的漆面解决方案。",
-      "titleAlign": "left",
-      "titlePositionX": 0,
-      "descriptionAlign": "left",
-      "descriptionPositionX": 0,
+      "title": "产品介绍",
+      "description": "为每一台车，选择恰当的保护。",
+      "desktopHeroTextPositionY": 100,
+      "mobileHeroTextPositionY": 100,
+      "titleAlign": "center",
+      "titlePositionX": 50,
+      "descriptionAlign": "center",
+      "descriptionPositionX": 50,
       "mobileTitleAlign": "left",
       "mobileTitlePositionX": 0,
       "mobileDescriptionAlign": "left",
@@ -43,6 +45,8 @@ export const site: SiteContent["site"] = {
       "eyebrow": "CASE STORIES",
       "title": "每一次施工，都有属于它的答案。",
       "description": "查看不同车型、产品与施工方案的真实案例。",
+      "desktopHeroTextPositionY": 25,
+      "mobileHeroTextPositionY": 100,
       "titleAlign": "left",
       "titlePositionX": 0,
       "descriptionAlign": "left",
@@ -58,6 +62,8 @@ export const site: SiteContent["site"] = {
       "eyebrow": "STORE LOCATOR",
       "title": "找到离您更近的唯卡服务门店。",
       "description": "查看门店地址与联系方式，选择适合您的施工服务点。",
+      "desktopHeroTextPositionY": 100,
+      "mobileHeroTextPositionY": 100,
       "titleAlign": "left",
       "titlePositionX": 0,
       "descriptionAlign": "left",
@@ -412,14 +418,285 @@ export const home: SiteContent["home"] = {
 };
 
 export const productSeries: SiteContent["productSeries"] = [
-  { "id": "u", "name": "U系列", "englishName": "U SERIES", "description": "均衡型隐形车衣，兼顾提亮、防护与耐久表现。", "enabled": true, "showOnHome": true },
-  { "id": "v", "name": "V系列", "englishName": "V SERIES", "description": "多规格选择，满足不同防护需求。", "enabled": true, "showOnHome": true },
-  { "id": "pc", "name": "PC系列", "englishName": "PC SERIES", "description": "旗舰级高性能车衣。", "enabled": true, "showOnHome": true },
-  { "id": "s", "name": "S系列", "englishName": "S SERIES", "description": "漆面保护与视觉风格表达。", "enabled": true, "showOnHome": true }
+  {
+    "id": "u",
+    "name": "U系列",
+    "englishName": "U SERIES",
+    "description": "均衡型隐形车衣，兼顾提亮、防护与耐久表现。",
+    "enabled": true,
+    "showOnHome": true
+  },
+  {
+    "id": "v",
+    "name": "V系列",
+    "englishName": "V SERIES",
+    "description": "多规格选择，满足不同防护需求。",
+    "enabled": true,
+    "showOnHome": true
+  },
+  {
+    "id": "pc",
+    "name": "PC系列",
+    "englishName": "PC SERIES",
+    "description": "旗舰级高性能车衣。",
+    "enabled": true,
+    "showOnHome": true
+  },
+  {
+    "id": "s",
+    "name": "S系列",
+    "englishName": "S SERIES",
+    "description": "漆面保护与视觉风格表达。",
+    "enabled": true,
+    "showOnHome": true
+  }
 ];
 
 export const carBrands: SiteContent["carBrands"] = [
-  { "id": "mercedes-benz", "name": "奔驰" }, { "id": "bmw", "name": "宝马" }, { "id": "audi", "name": "奥迪" }, { "id": "rolls-royce", "name": "劳斯莱斯" }, { "id": "ferrari", "name": "法拉利" }, { "id": "mclaren", "name": "迈凯伦" }, { "id": "lamborghini", "name": "兰博基尼" }, { "id": "aston-martin", "name": "阿斯顿马丁" }, { "id": "porsche", "name": "保时捷" }, { "id": "bentley", "name": "宾利" }, { "id": "bugatti", "name": "布加迪" }, { "id": "dodge", "name": "道奇" }, { "id": "jeep", "name": "Jeep" }, { "id": "jaguar", "name": "捷豹" }, { "id": "genesis", "name": "捷尼赛斯" }, { "id": "cadillac", "name": "凯迪拉克" }, { "id": "lexus", "name": "雷克萨斯" }, { "id": "land-rover", "name": "路虎" }, { "id": "lotus", "name": "路特斯" }, { "id": "maserati", "name": "玛莎拉蒂" }, { "id": "tesla", "name": "特斯拉" }, { "id": "nio", "name": "蔚来" }, { "id": "li-auto", "name": "理想" }, { "id": "xiaomi", "name": "小米" }, { "id": "xpeng", "name": "小鹏" }, { "id": "leapmotor", "name": "零跑" }, { "id": "avatr", "name": "阿维塔" }, { "id": "honda", "name": "本田" }, { "id": "toyota", "name": "丰田" }, { "id": "buick", "name": "别克" }, { "id": "kia", "name": "起亚" }, { "id": "byd", "name": "比亚迪" }, { "id": "denza", "name": "腾势" }, { "id": "wenjie", "name": "问界" }, { "id": "xiangjie", "name": "享界" }, { "id": "zunjie", "name": "尊界" }, { "id": "shangjie", "name": "尚界" }, { "id": "zhijie", "name": "智界" }, { "id": "ford", "name": "福特" }, { "id": "trumpchi", "name": "传祺" }, { "id": "hiphi", "name": "高合" }, { "id": "haval", "name": "哈弗" }, { "id": "hongqi", "name": "红旗" }, { "id": "geely", "name": "吉利" }, { "id": "zeekr", "name": "极氪" }, { "id": "lynk-co", "name": "领克" }, { "id": "onvo", "name": "乐道" }, { "id": "firefly", "name": "萤火虫" }, { "id": "voyah", "name": "岚图" }, { "id": "mazda", "name": "马自达" }, { "id": "mg", "name": "名爵" }, { "id": "mini", "name": "MINI" }, { "id": "chery", "name": "奇瑞" }, { "id": "nissan", "name": "日产" }, { "id": "subaru", "name": "斯巴鲁" }, { "id": "tank", "name": "坦克" }, { "id": "wey", "name": "魏牌" }, { "id": "hyundai", "name": "现代" }, { "id": "chevrolet", "name": "雪佛兰" }, { "id": "infiniti", "name": "英菲尼迪" }, { "id": "im", "name": "智己" }
+  {
+    "id": "mercedes-benz",
+    "name": "奔驰"
+  },
+  {
+    "id": "bmw",
+    "name": "宝马"
+  },
+  {
+    "id": "audi",
+    "name": "奥迪"
+  },
+  {
+    "id": "rolls-royce",
+    "name": "劳斯莱斯"
+  },
+  {
+    "id": "ferrari",
+    "name": "法拉利"
+  },
+  {
+    "id": "mclaren",
+    "name": "迈凯伦"
+  },
+  {
+    "id": "lamborghini",
+    "name": "兰博基尼"
+  },
+  {
+    "id": "aston-martin",
+    "name": "阿斯顿马丁"
+  },
+  {
+    "id": "porsche",
+    "name": "保时捷"
+  },
+  {
+    "id": "bentley",
+    "name": "宾利"
+  },
+  {
+    "id": "bugatti",
+    "name": "布加迪"
+  },
+  {
+    "id": "dodge",
+    "name": "道奇"
+  },
+  {
+    "id": "jeep",
+    "name": "Jeep"
+  },
+  {
+    "id": "jaguar",
+    "name": "捷豹"
+  },
+  {
+    "id": "genesis",
+    "name": "捷尼赛斯"
+  },
+  {
+    "id": "cadillac",
+    "name": "凯迪拉克"
+  },
+  {
+    "id": "lexus",
+    "name": "雷克萨斯"
+  },
+  {
+    "id": "land-rover",
+    "name": "路虎"
+  },
+  {
+    "id": "lotus",
+    "name": "路特斯"
+  },
+  {
+    "id": "maserati",
+    "name": "玛莎拉蒂"
+  },
+  {
+    "id": "tesla",
+    "name": "特斯拉"
+  },
+  {
+    "id": "nio",
+    "name": "蔚来"
+  },
+  {
+    "id": "li-auto",
+    "name": "理想"
+  },
+  {
+    "id": "xiaomi",
+    "name": "小米"
+  },
+  {
+    "id": "xpeng",
+    "name": "小鹏"
+  },
+  {
+    "id": "leapmotor",
+    "name": "零跑"
+  },
+  {
+    "id": "avatr",
+    "name": "阿维塔"
+  },
+  {
+    "id": "honda",
+    "name": "本田"
+  },
+  {
+    "id": "toyota",
+    "name": "丰田"
+  },
+  {
+    "id": "buick",
+    "name": "别克"
+  },
+  {
+    "id": "kia",
+    "name": "起亚"
+  },
+  {
+    "id": "byd",
+    "name": "比亚迪"
+  },
+  {
+    "id": "denza",
+    "name": "腾势"
+  },
+  {
+    "id": "wenjie",
+    "name": "问界"
+  },
+  {
+    "id": "xiangjie",
+    "name": "享界"
+  },
+  {
+    "id": "zunjie",
+    "name": "尊界"
+  },
+  {
+    "id": "shangjie",
+    "name": "尚界"
+  },
+  {
+    "id": "zhijie",
+    "name": "智界"
+  },
+  {
+    "id": "ford",
+    "name": "福特"
+  },
+  {
+    "id": "trumpchi",
+    "name": "传祺"
+  },
+  {
+    "id": "hiphi",
+    "name": "高合"
+  },
+  {
+    "id": "haval",
+    "name": "哈弗"
+  },
+  {
+    "id": "hongqi",
+    "name": "红旗"
+  },
+  {
+    "id": "geely",
+    "name": "吉利"
+  },
+  {
+    "id": "zeekr",
+    "name": "极氪"
+  },
+  {
+    "id": "lynk-co",
+    "name": "领克"
+  },
+  {
+    "id": "onvo",
+    "name": "乐道"
+  },
+  {
+    "id": "firefly",
+    "name": "萤火虫"
+  },
+  {
+    "id": "voyah",
+    "name": "岚图"
+  },
+  {
+    "id": "mazda",
+    "name": "马自达"
+  },
+  {
+    "id": "mg",
+    "name": "名爵"
+  },
+  {
+    "id": "mini",
+    "name": "MINI"
+  },
+  {
+    "id": "chery",
+    "name": "奇瑞"
+  },
+  {
+    "id": "nissan",
+    "name": "日产"
+  },
+  {
+    "id": "subaru",
+    "name": "斯巴鲁"
+  },
+  {
+    "id": "tank",
+    "name": "坦克"
+  },
+  {
+    "id": "wey",
+    "name": "魏牌"
+  },
+  {
+    "id": "hyundai",
+    "name": "现代"
+  },
+  {
+    "id": "chevrolet",
+    "name": "雪佛兰"
+  },
+  {
+    "id": "infiniti",
+    "name": "英菲尼迪"
+  },
+  {
+    "id": "im",
+    "name": "智己"
+  }
 ];
 
 export const products: SiteContent["products"] = [
@@ -469,7 +746,39 @@ export const products: SiteContent["products"] = [
     "warranty": "5年",
     "material": "万华聚氨酯 TPU 基膜",
     "coating": "嵌入式热修复亲水涂层",
-    "adhesive": "车衣专用压敏胶"
+    "adhesive": "车衣专用压敏胶",
+    "homeFeatures": [
+      {
+        "id": "v10-legacy-feature-0",
+        "title": "厚度",
+        "description": "7.5mil"
+      },
+      {
+        "id": "v10-legacy-feature-1",
+        "title": "质保",
+        "description": "5年"
+      },
+      {
+        "id": "v10-legacy-feature-2",
+        "title": "涂层",
+        "description": "嵌入式热修复亲水涂层"
+      },
+      {
+        "id": "v10-legacy-feature-3",
+        "title": "基材",
+        "description": "万华聚氨酯 TPU 基膜"
+      },
+      {
+        "id": "v10-legacy-feature-4",
+        "title": "胶水测试",
+        "description": "没有胶水"
+      },
+      {
+        "id": "v10-feature-6",
+        "title": "测试2",
+        "description": "123"
+      }
+    ]
   },
   {
     "id": "v100",

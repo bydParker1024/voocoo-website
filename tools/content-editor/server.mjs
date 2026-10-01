@@ -127,7 +127,7 @@ export async function startEditor(port = 4310) {
               '/': 'index.html',
               '/editor.js': 'editor.js',
               '/editor.css': 'editor.css',
-              '/favicon.ico': path.join(project, 'public/favicon.svg'),
+              '/favicon.ico': path.join(project, 'public/favicon.png'),
             }[url.pathname];
         if (!file) return json({ error: 'Not found' }, 404);
         const target = path.isAbsolute(file)

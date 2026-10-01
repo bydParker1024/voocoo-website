@@ -78,7 +78,8 @@ try {
   const slider = () => editor.locator('.hero-layout-control').filter({ has: editor.locator('strong', { hasText: /^Hero 高度$/ }) }).locator('input[type="range"]');
   const texts = () => editor.locator('.hero-layout-editor .fields input, .hero-layout-editor .fields textarea').evaluateAll((nodes) => nodes.map((node) => node.value));
   const layout = () => editor.locator('.hero-layout-controls').evaluate((node) => ({
-    ranges: [...node.querySelectorAll('input[type="range"]')].map((input) => input.value),
+    // Vertical position has its own product-only check; keep this check focused on X and height.
+    ranges: [...node.querySelectorAll('input[type="range"]')].slice(0, 3).map((input) => input.value),
     alignments: [...node.querySelectorAll('button.active')].map((button) => button.textContent),
   }));
   async function height(value) {

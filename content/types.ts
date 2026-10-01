@@ -179,4 +179,6 @@ export type HeroCopy = {
   mobileDescriptionPositionX: number;
   desktopHeroMinHeight?: number;
   mobileHeroMinHeight?: number;
+  desktopHeroTextPositionY?: number;
+  mobileHeroTextPositionY?: number;
 };
