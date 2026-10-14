@@ -41,6 +41,7 @@ next-env.d.ts
 /dist/
 /public/assets/content/home-hero-slides-*-image-*.jpg
 /public/assets/content/*.gallery.webp
+/public/assets/content/*.gallery-1280.webp
 /.wrangler/
 /outputs/
 /work/

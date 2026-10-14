@@ -3,7 +3,7 @@ import path from 'node:path';
 import sharp from 'sharp';
 
 const imagePattern = /\.(?:jpe?g|png|webp|avif)$/i;
-const derivedPattern = /\.(?:preview|gallery)\.(?:jpe?g|png|webp|avif)$/i;
+const derivedPattern = /\.(?:preview|gallery|gallery-1280)\.(?:jpe?g|png|webp|avif)$/i;
 async function files(dir, output = []) { for (const entry of await readdir(dir, { withFileTypes: true })) { const file = path.join(dir, entry.name); if (entry.isDirectory()) await files(file, output); else output.push(file); } return output; }
 export async function optimizeReleaseImages(root) {
   const all = await files(root); const replacements = new Map(); let before = 0; let after = 0;
