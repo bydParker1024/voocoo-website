@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
-import { caseImageMetadata } from '@/content/case-image-metadata';
 import './case-lightbox.css';
+
+type ImageSources = { gallery?: string; galleryWide?: string; preview?: string };
 
 function GalleryImage({ sources, alt, loading = 'lazy', className }: {
   sources: string[];
@@ -17,7 +18,7 @@ function GalleryImage({ sources, alt, loading = 'lazy', className }: {
   return <img className={className} src={source} alt={alt} loading={loading} decoding="async" onError={() => setAttempt((value) => value + 1)} />;
 }
 
-export function CaseLightbox({ images, title }: { images: string[]; title: string }) {
+export function CaseLightbox({ images, title, imageMetadata }: { images: string[]; title: string; imageMetadata: Record<string, ImageSources> }) {
   const [index, setIndex] = useState(0);
   const [overviewOpen, setOverviewOpen] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
@@ -45,14 +46,14 @@ export function CaseLightbox({ images, title }: { images: string[]; title: strin
 
   if (!count) return null;
   const src = images[index];
-  const meta = caseImageMetadata[src];
+  const meta = imageMetadata[src];
   const mainSources = [...new Set([meta?.galleryWide, src, meta?.gallery].filter((value): value is string => Boolean(value)))];
 
   return <section ref={galleryRef} className="case-detail-gallery" aria-label={`${title} 图片图库`}>
     {overviewOpen ? <div className="case-detail-gallery-overview">
       <div className="case-detail-gallery-overview-header"><strong>全部图片 · {count}</strong><button type="button" onClick={() => returnToSingle()}>返回单图浏览</button></div>
       <div className="case-detail-gallery-grid">{images.map((image, imageIndex) => {
-        const sources = [...new Set([caseImageMetadata[image]?.preview, caseImageMetadata[image]?.gallery, image].filter((value): value is string => Boolean(value)))];
+        const sources = [...new Set([imageMetadata[image]?.preview, imageMetadata[image]?.gallery, image].filter((value): value is string => Boolean(value)))];
         return <button type="button" key={`${image}-${imageIndex}`} className="case-detail-gallery-thumb" onClick={() => returnToSingle(imageIndex)}>
           <GalleryImage sources={sources} alt={`${title} - 图片 ${String(imageIndex + 1).padStart(2, '0')}`} />
           <span>{String(imageIndex + 1).padStart(2, '0')}</span>

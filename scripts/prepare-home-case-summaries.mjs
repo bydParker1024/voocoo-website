@@ -1,0 +1,19 @@
+import { readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const root = path.resolve(import.meta.dirname, '..');
+const source = await readFile(path.join(root, 'content/case-summaries.ts'), 'utf8');
+const declaration = 'export const caseSummaries: CaseSummary[] = ';
+const start = source.indexOf(declaration);
+if (start < 0) throw new Error('Cannot find generated case summaries');
+const valuesStart = start + declaration.length;
+const valuesEnd = source.lastIndexOf(';');
+if (valuesEnd < 0) throw new Error('Cannot read generated case summaries');
+const cases = JSON.parse(source.slice(valuesStart, valuesEnd));
+const visible = cases.filter((item) => item.visible && item.coverImage);
+const featured = visible.filter((item) => item.featured);
+const homeCases = (featured.length ? featured : visible).slice(0, 3).map(({ id, title, vehicle, coverImage }) => ({ id, title, vehicle, coverImage }));
+
+await writeFile(path.join(root, 'content/home-case-summaries.ts'),
+  `// Generated from content/case-summaries.ts before dev/build.\nexport const homeCaseSummaries: { id: string; title: string; vehicle: string; coverImage: string }[] = ${JSON.stringify(homeCases, null, 2)};\n`);
+console.log(`PASS: prepared ${homeCases.length} home case summaries`);
