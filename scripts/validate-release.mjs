@@ -24,7 +24,8 @@ export async function validateRelease(root) {
     const target = resolved === '.' || resolved === './' || resolved === '' ? 'index.html' : resolved.replace(/\/$/, '');
     references++;
     const optimizedImage = target.replace(/\.(?:jpe?g|png)$/i, '.webp');
-    if (!files.has(target) && !files.has(optimizedImage) && !files.has(`${target}.html`) && !files.has(`${target}/index.html`)) errors.push(`${owner}: missing or case-mismatched ${url} => ${target}`);
+    const previewImage = target.replace(/\.(?:jpe?g|png|webp|avif)$/i, '.preview.webp');
+    if (!files.has(target) && !files.has(optimizedImage) && !files.has(previewImage) && !files.has(`${target}.html`) && !files.has(`${target}/index.html`)) errors.push(`${owner}: missing or case-mismatched ${url} => ${target}`);
   }
   for (const required of ['index.html', '404.html', 'robots.txt', 'sitemap.xml']) if (!files.has(required)) errors.push(`Missing ${required}`);
   const homepage = files.has('index.html') ? await readFile(path.join(root, 'index.html'), 'utf8') : '';

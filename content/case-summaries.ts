@@ -16,11 +16,11 @@ export const caseSummaries: CaseSummary[] = [
     "model": "007GT",
     "date": "",
     "constructionDate": "2026.08",
-    "coverImage": "/assets/content/cases-0-images-0.jpg",
+    "coverImage": "/assets/content/cases-0-images-0.preview.webp",
     "previewImages": [
-      "/assets/content/cases-0-images-0.jpg",
-      "/assets/content/cases-0-images-1.jpg",
-      "/assets/content/cases-0-images-2.jpg"
+      "/assets/content/cases-0-images-0.preview.webp",
+      "/assets/content/cases-0-images-1.preview.webp",
+      "/assets/content/cases-0-images-2.preview.webp"
     ],
     "photoCount": 9,
     "visible": true,
@@ -35,11 +35,11 @@ export const caseSummaries: CaseSummary[] = [
     "model": "07GT",
     "date": "",
     "constructionDate": "2026.08",
-    "coverImage": "/assets/content/case-2-1.jpg",
+    "coverImage": "/assets/content/case-2-1.preview.webp",
     "previewImages": [
-      "/assets/content/case-2-1.jpg",
-      "/assets/content/case-2-3.jpg",
-      "/assets/content/case-2-5.jpg"
+      "/assets/content/case-2-1.preview.webp",
+      "/assets/content/case-2-3.preview.webp",
+      "/assets/content/case-2-5.preview.webp"
     ],
     "photoCount": 12,
     "visible": true,
@@ -54,11 +54,11 @@ export const caseSummaries: CaseSummary[] = [
     "model": "Z7",
     "date": "",
     "constructionDate": "2026.08",
-    "coverImage": "/assets/content/case-3-1.jpg",
+    "coverImage": "/assets/content/case-3-1.preview.webp",
     "previewImages": [
-      "/assets/content/case-3-1.jpg",
-      "/assets/content/case-3-3.jpg",
-      "/assets/content/case-3-5.jpg"
+      "/assets/content/case-3-1.preview.webp",
+      "/assets/content/case-3-3.preview.webp",
+      "/assets/content/case-3-5.preview.webp"
     ],
     "photoCount": 10,
     "visible": true,
@@ -73,11 +73,11 @@ export const caseSummaries: CaseSummary[] = [
     "model": "Model Y",
     "date": "",
     "constructionDate": "2026.08",
-    "coverImage": "/assets/content/case-4-1.jpg",
+    "coverImage": "/assets/content/case-4-1.preview.webp",
     "previewImages": [
-      "/assets/content/case-4-1.jpg",
-      "/assets/content/case-4-3.jpg",
-      "/assets/content/case-4-5.jpg"
+      "/assets/content/case-4-1.preview.webp",
+      "/assets/content/case-4-3.preview.webp",
+      "/assets/content/case-4-5.preview.webp"
     ],
     "photoCount": 5,
     "visible": true,
@@ -92,11 +92,11 @@ export const caseSummaries: CaseSummary[] = [
     "model": "ES8",
     "date": "",
     "constructionDate": "2026.08",
-    "coverImage": "/assets/content/case-5-1.jpg",
+    "coverImage": "/assets/content/case-5-1.preview.webp",
     "previewImages": [
-      "/assets/content/case-5-1.jpg",
-      "/assets/content/case-5-3.jpg",
-      "/assets/content/case-5-5.jpg"
+      "/assets/content/case-5-1.preview.webp",
+      "/assets/content/case-5-3.preview.webp",
+      "/assets/content/case-5-5.preview.webp"
     ],
     "photoCount": 11,
     "visible": true,
@@ -111,11 +111,11 @@ export const caseSummaries: CaseSummary[] = [
     "model": "ES9",
     "date": "",
     "constructionDate": "2026.08",
-    "coverImage": "/assets/content/case-6-1.jpg",
+    "coverImage": "/assets/content/case-6-1.preview.webp",
     "previewImages": [
-      "/assets/content/case-6-1.jpg",
-      "/assets/content/case-6-3.jpg",
-      "/assets/content/case-6-5.jpg"
+      "/assets/content/case-6-1.preview.webp",
+      "/assets/content/case-6-3.preview.webp",
+      "/assets/content/case-6-5.preview.webp"
     ],
     "photoCount": 11,
     "visible": true,
@@ -130,11 +130,11 @@ export const caseSummaries: CaseSummary[] = [
     "model": "YU7GT",
     "date": "",
     "constructionDate": "2026.08",
-    "coverImage": "/assets/content/case-7-1.jpg",
+    "coverImage": "/assets/content/case-7-1.preview.webp",
     "previewImages": [
-      "/assets/content/case-7-1.jpg",
-      "/assets/content/case-7-3.jpg",
-      "/assets/content/case-7-5.jpg"
+      "/assets/content/case-7-1.preview.webp",
+      "/assets/content/case-7-3.preview.webp",
+      "/assets/content/case-7-5.preview.webp"
     ],
     "photoCount": 8,
     "visible": true,

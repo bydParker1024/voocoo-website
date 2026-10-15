@@ -6,7 +6,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/cases-0-images-0.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/cases-0-images-0.gallery-1280.webp"
+    "galleryWide": "/assets/content/cases-0-images-0.gallery-1280.webp",
+    "preview": "/assets/content/cases-0-images-0.preview.webp"
   },
   "/assets/content/cases-0-images-1.jpg": {
     "width": 2160,
@@ -14,7 +15,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/cases-0-images-1.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/cases-0-images-1.gallery-1280.webp"
+    "galleryWide": "/assets/content/cases-0-images-1.gallery-1280.webp",
+    "preview": "/assets/content/cases-0-images-1.preview.webp"
   },
   "/assets/content/cases-0-images-2.jpg": {
     "width": 2160,
@@ -22,7 +24,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/cases-0-images-2.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/cases-0-images-2.gallery-1280.webp"
+    "galleryWide": "/assets/content/cases-0-images-2.gallery-1280.webp",
+    "preview": "/assets/content/cases-0-images-2.preview.webp"
   },
   "/assets/content/cases-0-images-3.jpg": {
     "width": 2160,
@@ -30,7 +33,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/cases-0-images-3.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/cases-0-images-3.gallery-1280.webp"
+    "galleryWide": "/assets/content/cases-0-images-3.gallery-1280.webp",
+    "preview": "/assets/content/cases-0-images-3.preview.webp"
   },
   "/assets/content/cases-0-images-4.jpg": {
     "width": 2160,
@@ -38,7 +42,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/cases-0-images-4.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/cases-0-images-4.gallery-1280.webp"
+    "galleryWide": "/assets/content/cases-0-images-4.gallery-1280.webp",
+    "preview": "/assets/content/cases-0-images-4.preview.webp"
   },
   "/assets/content/cases-0-images-5.jpg": {
     "width": 2160,
@@ -46,7 +51,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/cases-0-images-5.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/cases-0-images-5.gallery-1280.webp"
+    "galleryWide": "/assets/content/cases-0-images-5.gallery-1280.webp",
+    "preview": "/assets/content/cases-0-images-5.preview.webp"
   },
   "/assets/content/cases-0-images-6.jpg": {
     "width": 2160,
@@ -54,7 +60,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/cases-0-images-6.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/cases-0-images-6.gallery-1280.webp"
+    "galleryWide": "/assets/content/cases-0-images-6.gallery-1280.webp",
+    "preview": "/assets/content/cases-0-images-6.preview.webp"
   },
   "/assets/content/cases-0-images-7.jpg": {
     "width": 2160,
@@ -62,7 +69,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/cases-0-images-7.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/cases-0-images-7.gallery-1280.webp"
+    "galleryWide": "/assets/content/cases-0-images-7.gallery-1280.webp",
+    "preview": "/assets/content/cases-0-images-7.preview.webp"
   },
   "/assets/content/cases-0-images-8.jpg": {
     "width": 2160,
@@ -70,7 +78,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/cases-0-images-8.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/cases-0-images-8.gallery-1280.webp"
+    "galleryWide": "/assets/content/cases-0-images-8.gallery-1280.webp",
+    "preview": "/assets/content/cases-0-images-8.preview.webp"
   },
   "/assets/content/case-2-1.jpg": {
     "width": 2160,
@@ -78,7 +87,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-1.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-1.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-1.gallery-1280.webp",
+    "preview": "/assets/content/case-2-1.preview.webp"
   },
   "/assets/content/case-2-3.jpg": {
     "width": 2160,
@@ -86,7 +96,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-3.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-3.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-3.gallery-1280.webp",
+    "preview": "/assets/content/case-2-3.preview.webp"
   },
   "/assets/content/case-2-5.jpg": {
     "width": 2160,
@@ -94,7 +105,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-5.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-5.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-5.gallery-1280.webp",
+    "preview": "/assets/content/case-2-5.preview.webp"
   },
   "/assets/content/case-2-7.jpg": {
     "width": 2160,
@@ -102,7 +114,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-7.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-7.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-7.gallery-1280.webp",
+    "preview": "/assets/content/case-2-7.preview.webp"
   },
   "/assets/content/case-2-9.jpg": {
     "width": 2160,
@@ -110,7 +123,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-9.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-9.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-9.gallery-1280.webp",
+    "preview": "/assets/content/case-2-9.preview.webp"
   },
   "/assets/content/case-2-11.jpg": {
     "width": 2160,
@@ -118,7 +132,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-11.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-11.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-11.gallery-1280.webp",
+    "preview": "/assets/content/case-2-11.preview.webp"
   },
   "/assets/content/case-2-13.jpg": {
     "width": 2160,
@@ -126,7 +141,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-13.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-13.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-13.gallery-1280.webp",
+    "preview": "/assets/content/case-2-13.preview.webp"
   },
   "/assets/content/case-2-15.jpg": {
     "width": 2160,
@@ -134,7 +150,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-15.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-15.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-15.gallery-1280.webp",
+    "preview": "/assets/content/case-2-15.preview.webp"
   },
   "/assets/content/case-2-17.jpg": {
     "width": 2160,
@@ -142,7 +159,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-17.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-17.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-17.gallery-1280.webp",
+    "preview": "/assets/content/case-2-17.preview.webp"
   },
   "/assets/content/case-2-19.jpg": {
     "width": 2160,
@@ -150,7 +168,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-19.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-19.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-19.gallery-1280.webp",
+    "preview": "/assets/content/case-2-19.preview.webp"
   },
   "/assets/content/case-2-21.jpg": {
     "width": 2160,
@@ -158,7 +177,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-21.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-21.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-21.gallery-1280.webp",
+    "preview": "/assets/content/case-2-21.preview.webp"
   },
   "/assets/content/case-2-23.jpg": {
     "width": 2160,
@@ -166,7 +186,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-2-23.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-2-23.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-2-23.gallery-1280.webp",
+    "preview": "/assets/content/case-2-23.preview.webp"
   },
   "/assets/content/case-3-1.jpg": {
     "width": 2160,
@@ -174,7 +195,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-3-1.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-3-1.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-3-1.gallery-1280.webp",
+    "preview": "/assets/content/case-3-1.preview.webp"
   },
   "/assets/content/case-3-3.jpg": {
     "width": 2160,
@@ -182,7 +204,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-3-3.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-3-3.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-3-3.gallery-1280.webp",
+    "preview": "/assets/content/case-3-3.preview.webp"
   },
   "/assets/content/case-3-5.jpg": {
     "width": 2160,
@@ -190,7 +213,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-3-5.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-3-5.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-3-5.gallery-1280.webp",
+    "preview": "/assets/content/case-3-5.preview.webp"
   },
   "/assets/content/case-3-7.jpg": {
     "width": 2160,
@@ -198,7 +222,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-3-7.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-3-7.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-3-7.gallery-1280.webp",
+    "preview": "/assets/content/case-3-7.preview.webp"
   },
   "/assets/content/case-3-9.jpg": {
     "width": 2160,
@@ -206,7 +231,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-3-9.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-3-9.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-3-9.gallery-1280.webp",
+    "preview": "/assets/content/case-3-9.preview.webp"
   },
   "/assets/content/case-3-11.jpg": {
     "width": 2160,
@@ -214,7 +240,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-3-11.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-3-11.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-3-11.gallery-1280.webp",
+    "preview": "/assets/content/case-3-11.preview.webp"
   },
   "/assets/content/case-3-13.jpg": {
     "width": 2160,
@@ -222,7 +249,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-3-13.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-3-13.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-3-13.gallery-1280.webp",
+    "preview": "/assets/content/case-3-13.preview.webp"
   },
   "/assets/content/case-3-15.jpg": {
     "width": 2160,
@@ -230,7 +258,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-3-15.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-3-15.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-3-15.gallery-1280.webp",
+    "preview": "/assets/content/case-3-15.preview.webp"
   },
   "/assets/content/case-3-17.jpg": {
     "width": 2160,
@@ -238,7 +267,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-3-17.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-3-17.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-3-17.gallery-1280.webp",
+    "preview": "/assets/content/case-3-17.preview.webp"
   },
   "/assets/content/case-3-19.jpg": {
     "width": 2160,
@@ -246,7 +276,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-3-19.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-3-19.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-3-19.gallery-1280.webp",
+    "preview": "/assets/content/case-3-19.preview.webp"
   },
   "/assets/content/case-4-1.jpg": {
     "width": 2160,
@@ -254,7 +285,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-4-1.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-4-1.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-4-1.gallery-1280.webp",
+    "preview": "/assets/content/case-4-1.preview.webp"
   },
   "/assets/content/case-4-3.jpg": {
     "width": 2160,
@@ -262,7 +294,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-4-3.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-4-3.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-4-3.gallery-1280.webp",
+    "preview": "/assets/content/case-4-3.preview.webp"
   },
   "/assets/content/case-4-5.jpg": {
     "width": 2160,
@@ -270,7 +303,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-4-5.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-4-5.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-4-5.gallery-1280.webp",
+    "preview": "/assets/content/case-4-5.preview.webp"
   },
   "/assets/content/case-4-7.jpg": {
     "width": 2160,
@@ -278,7 +312,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-4-7.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-4-7.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-4-7.gallery-1280.webp",
+    "preview": "/assets/content/case-4-7.preview.webp"
   },
   "/assets/content/case-4-9.jpg": {
     "width": 2160,
@@ -286,7 +321,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-4-9.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-4-9.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-4-9.gallery-1280.webp",
+    "preview": "/assets/content/case-4-9.preview.webp"
   },
   "/assets/content/case-5-1.jpg": {
     "width": 2160,
@@ -294,7 +330,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-1.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-1.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-1.gallery-1280.webp",
+    "preview": "/assets/content/case-5-1.preview.webp"
   },
   "/assets/content/case-5-3.jpg": {
     "width": 2160,
@@ -302,7 +339,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-3.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-3.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-3.gallery-1280.webp",
+    "preview": "/assets/content/case-5-3.preview.webp"
   },
   "/assets/content/case-5-5.jpg": {
     "width": 2160,
@@ -310,7 +348,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-5.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-5.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-5.gallery-1280.webp",
+    "preview": "/assets/content/case-5-5.preview.webp"
   },
   "/assets/content/case-5-7.jpg": {
     "width": 2160,
@@ -318,7 +357,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-7.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-7.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-7.gallery-1280.webp",
+    "preview": "/assets/content/case-5-7.preview.webp"
   },
   "/assets/content/case-5-9.jpg": {
     "width": 2160,
@@ -326,7 +366,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-9.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-9.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-9.gallery-1280.webp",
+    "preview": "/assets/content/case-5-9.preview.webp"
   },
   "/assets/content/case-5-11.jpg": {
     "width": 2160,
@@ -334,7 +375,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-11.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-11.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-11.gallery-1280.webp",
+    "preview": "/assets/content/case-5-11.preview.webp"
   },
   "/assets/content/case-5-13.jpg": {
     "width": 2160,
@@ -342,7 +384,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-13.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-13.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-13.gallery-1280.webp",
+    "preview": "/assets/content/case-5-13.preview.webp"
   },
   "/assets/content/case-5-15.jpg": {
     "width": 2160,
@@ -350,7 +393,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-15.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-15.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-15.gallery-1280.webp",
+    "preview": "/assets/content/case-5-15.preview.webp"
   },
   "/assets/content/case-5-17.jpg": {
     "width": 2160,
@@ -358,7 +402,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-17.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-17.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-17.gallery-1280.webp",
+    "preview": "/assets/content/case-5-17.preview.webp"
   },
   "/assets/content/case-5-19.jpg": {
     "width": 2160,
@@ -366,7 +411,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-19.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-19.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-19.gallery-1280.webp",
+    "preview": "/assets/content/case-5-19.preview.webp"
   },
   "/assets/content/case-5-21.jpg": {
     "width": 2160,
@@ -374,7 +420,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-5-21.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-5-21.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-5-21.gallery-1280.webp",
+    "preview": "/assets/content/case-5-21.preview.webp"
   },
   "/assets/content/case-6-1.jpg": {
     "width": 2160,
@@ -382,7 +429,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-1.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-1.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-1.gallery-1280.webp",
+    "preview": "/assets/content/case-6-1.preview.webp"
   },
   "/assets/content/case-6-3.jpg": {
     "width": 2160,
@@ -390,7 +438,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-3.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-3.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-3.gallery-1280.webp",
+    "preview": "/assets/content/case-6-3.preview.webp"
   },
   "/assets/content/case-6-5.jpg": {
     "width": 2160,
@@ -398,7 +447,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-5.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-5.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-5.gallery-1280.webp",
+    "preview": "/assets/content/case-6-5.preview.webp"
   },
   "/assets/content/case-6-7.jpg": {
     "width": 2160,
@@ -406,7 +456,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-7.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-7.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-7.gallery-1280.webp",
+    "preview": "/assets/content/case-6-7.preview.webp"
   },
   "/assets/content/case-6-9.jpg": {
     "width": 2160,
@@ -414,7 +465,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-9.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-9.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-9.gallery-1280.webp",
+    "preview": "/assets/content/case-6-9.preview.webp"
   },
   "/assets/content/case-6-11.jpg": {
     "width": 2160,
@@ -422,7 +474,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-11.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-11.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-11.gallery-1280.webp",
+    "preview": "/assets/content/case-6-11.preview.webp"
   },
   "/assets/content/case-6-13.jpg": {
     "width": 2160,
@@ -430,7 +483,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-13.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-13.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-13.gallery-1280.webp",
+    "preview": "/assets/content/case-6-13.preview.webp"
   },
   "/assets/content/case-6-15.jpg": {
     "width": 2160,
@@ -438,7 +492,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-15.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-15.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-15.gallery-1280.webp",
+    "preview": "/assets/content/case-6-15.preview.webp"
   },
   "/assets/content/case-6-17.jpg": {
     "width": 2160,
@@ -446,7 +501,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-17.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-17.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-17.gallery-1280.webp",
+    "preview": "/assets/content/case-6-17.preview.webp"
   },
   "/assets/content/case-6-19.jpg": {
     "width": 2160,
@@ -454,7 +510,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-19.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-19.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-19.gallery-1280.webp",
+    "preview": "/assets/content/case-6-19.preview.webp"
   },
   "/assets/content/case-6-21.jpg": {
     "width": 2160,
@@ -462,7 +519,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-6-21.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-6-21.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-6-21.gallery-1280.webp",
+    "preview": "/assets/content/case-6-21.preview.webp"
   },
   "/assets/content/case-7-1.jpg": {
     "width": 2160,
@@ -470,7 +528,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-7-1.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-7-1.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-7-1.gallery-1280.webp",
+    "preview": "/assets/content/case-7-1.preview.webp"
   },
   "/assets/content/case-7-3.jpg": {
     "width": 2160,
@@ -478,7 +537,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-7-3.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-7-3.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-7-3.gallery-1280.webp",
+    "preview": "/assets/content/case-7-3.preview.webp"
   },
   "/assets/content/case-7-5.jpg": {
     "width": 2160,
@@ -486,7 +546,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-7-5.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-7-5.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-7-5.gallery-1280.webp",
+    "preview": "/assets/content/case-7-5.preview.webp"
   },
   "/assets/content/case-7-7.jpg": {
     "width": 2160,
@@ -494,7 +555,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-7-7.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-7-7.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-7-7.gallery-1280.webp",
+    "preview": "/assets/content/case-7-7.preview.webp"
   },
   "/assets/content/case-7-9.jpg": {
     "width": 2160,
@@ -502,7 +564,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-7-9.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-7-9.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-7-9.gallery-1280.webp",
+    "preview": "/assets/content/case-7-9.preview.webp"
   },
   "/assets/content/case-7-11.jpg": {
     "width": 2160,
@@ -510,7 +573,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-7-11.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-7-11.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-7-11.gallery-1280.webp",
+    "preview": "/assets/content/case-7-11.preview.webp"
   },
   "/assets/content/case-7-13.jpg": {
     "width": 2160,
@@ -518,7 +582,8 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-7-13.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-7-13.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-7-13.gallery-1280.webp",
+    "preview": "/assets/content/case-7-13.preview.webp"
   },
   "/assets/content/case-7-15.jpg": {
     "width": 2160,
@@ -526,6 +591,7 @@ export const caseImageMetadata: Record<string, { width: number; height: number; 
     "fullWidth": 1920,
     "gallery": "/assets/content/case-7-15.gallery.webp",
     "galleryWidth": 960,
-    "galleryWide": "/assets/content/case-7-15.gallery-1280.webp"
+    "galleryWide": "/assets/content/case-7-15.gallery-1280.webp",
+    "preview": "/assets/content/case-7-15.preview.webp"
   }
 };
