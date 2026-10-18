@@ -7,14 +7,15 @@ const project = path.resolve(import.meta.dirname, '..');
 const releaseRoot = path.resolve(project, '..', '部署网站release');
 const managerRoot = path.resolve(project, '..', 'weika-website-release');
 const release = process.argv[2] ? path.resolve(process.argv[2]) : '';
+const customRoot = process.argv[3] ? path.resolve(process.argv[3]) : null;
 const staging = path.join(project, 'dist', 'deployment-release-staging');
 const source = path.join(project, 'dist', 'client');
 
-if (!release || ![releaseRoot, managerRoot].some((root) => {
+if (!release || ![releaseRoot, managerRoot, customRoot].filter(Boolean).some((root) => {
   const relative = path.relative(root, release);
-  return relative && !relative.startsWith('..') && !path.isAbsolute(relative);
+  return relative && !relative.startsWith('..') && !path.isAbsolute(relative) && !relative.includes(path.sep);
 })) {
-  throw new Error('部署 Release 输出路径必须位于部署网站release或weika-website-release下的新版本文件夹。');
+  throw new Error('部署 Release 输出路径必须是允许输出目录下的新版本文件夹。');
 }
 try { await readdir(release); throw new Error(`版本已存在，已取消以保护历史部署版本：${release}`); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 

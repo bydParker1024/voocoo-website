@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..', '..', 'weika-website-release');
@@ -33,6 +33,16 @@ function check(m) {
 }
 const read = async p => JSON.parse(await readFile(p, 'utf8'));
 const save = async (p, data) => { await mkdir(path.dirname(p), { recursive: true }); await writeFile(p, JSON.stringify(data, null, 2) + '\n'); };
+async function currentState() {
+  let state;
+  try { state = await read(stateFile); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
+  if (!validVersion(state.version) || !/^[a-f0-9]{64}$/.test(state.manifestSha256)) throw Error('现有部署状态格式无效');
+  const file = path.join(stateDir, `${state.version}.json`);
+  if (await sha(file) !== state.manifestSha256) throw Error('现有部署 Manifest 校验失败');
+  const m = await read(file); check(m);
+  if (m.version !== state.version) throw Error('现有部署版本与 Manifest 不一致');
+  return state;
+}
 const saveState = async (data) => {
   const temporary = `${stateFile}.tmp`;
   try { await save(temporary, data); await rename(temporary, stateFile); }
@@ -52,18 +62,21 @@ if (command === 'baseline') {
   await saveState({ version, manifestSha256: await sha(path.join(stateDir, `${version}.json`)) });
   console.log(`基准已建立：${version}，${Object.keys(m.files).length} 个文件`);
 } else if (command === 'status') {
-  const state = await read(stateFile);
+  const state = await currentState();
+  if (!state) throw Error('尚未建立部署基准');
   console.log(`已确认部署版本：${state.version}`);
 } else if (command === 'package') {
   if (!validVersion(version)) throw Error('版本号无效');
   const source = path.resolve(process.argv[4]);
-  const state = await read(stateFile);
+  const state = await currentState();
+  if (!state) throw Error('尚未建立部署基准');
   if (!validVersion(state.version) || version === state.version) throw Error('版本号或基准无效');
   const baseFile = path.join(stateDir, `${state.version}.json`);
   if (await sha(baseFile) !== state.manifestSha256) throw Error('已部署基准 Manifest 校验失败');
   const old = await read(baseFile); check(old);
   const next = await manifest(source, version);
-  const target = path.join(root, `${version}-update`);
+  const outputRoot = process.argv[5] ? path.resolve(process.argv[5]) : root;
+  const target = path.join(outputRoot, `${version}-update`);
   try { await stat(target); throw Error(`更新版本已存在：${target}`); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   const added = [], changed = [], deleted = [];
   for (const [p, v] of Object.entries(next.files)) (old.files[p] ? (old.files[p].sha256 !== v.sha256 ? changed : null) : added)?.push(p);
@@ -83,10 +96,12 @@ if (command === 'baseline') {
   } catch (e) { throw e; }
 } else if (command === 'confirm') {
   if (!validVersion(version)) throw Error('版本号无效');
-  const state = await read(stateFile);
-  const update = await read(path.join(root, `${version}-update`, 'update.json'));
+  const state = await currentState();
+  if (!state) throw Error('尚未建立部署基准');
+  const outputRoot = process.argv[5] ? path.resolve(process.argv[5]) : root;
+  const update = await read(path.join(outputRoot, `${version}-update`, 'update.json'));
   if (update.to !== version || state.version !== update.from || await sha(path.join(stateDir, `${state.version}.json`)) !== state.manifestSha256 || update.baseManifestSha256 !== state.manifestSha256) throw Error('本地已部署基准或更新包来源不一致');
-  await stat(path.join(root, `${version}-update`, `${version}-update.zip`));
+  await stat(path.join(outputRoot, `${version}-update`, `${version}-update.zip`));
   const answer = process.argv[4];
   if (answer !== `服务器已验证${version}`) throw Error(`需明确确认：服务器已验证${version}`);
   const m = update.targetManifest; check(m);
@@ -96,4 +111,48 @@ if (command === 'baseline') {
   try { await saveState({ version, manifestSha256: await sha(file) }); }
   catch (error) { await rm(file, { force: true }); throw error; }
   console.log(`已确认部署版本：${version}`);
+} else if (command === 'reset') {
+  if (!validVersion(version)) throw Error('版本号无效');
+  const phrase = process.argv[4], kind = process.argv[5], source = path.resolve(process.argv[6] || '');
+  if (phrase !== `服务器确实运行${version}`) throw Error(`需明确确认：服务器确实运行${version}`);
+  const previous = await currentState();
+  let next;
+  if (kind === 'full') {
+    if (path.basename(source) !== version || !(await stat(path.join(source, 'index.html'))).isFile()) throw Error('完整 Release 目录名或首页文件无效');
+    next = await manifest(source, version);
+  } else if (kind === 'manifest') {
+    if (path.basename(source) !== `${version}-update`) throw Error('历史更新包目录与版本不符');
+    const update = await read(path.join(source, 'update.json'));
+    await stat(path.join(source, `${version}-update.zip`));
+    if (update.format !== 1 || update.to !== version || !validVersion(update.from)) throw Error('历史更新包元数据无效');
+    next = update.targetManifest;
+    check(next);
+    if (next.version !== version) throw Error('完整 Manifest 版本不符');
+    if (JSON.stringify(await read(path.join(source, 'manifest.json'))) !== JSON.stringify(next)) throw Error('历史更新包完整 Manifest 校验失败');
+    const saved = path.join(stateDir, `${version}.json`);
+    if (await stat(saved).then(() => true).catch(e => { if (e.code === 'ENOENT') return false; throw e; })) {
+      if (JSON.stringify(await read(saved)) !== JSON.stringify(next)) throw Error('历史 Manifest 与更新包记录不一致');
+    }
+  } else throw Error('基准来源必须是完整 Release 或已有完整 Manifest');
+  check(next);
+  const nextFile = path.join(stateDir, `${version}.json`);
+  const exists = await stat(nextFile).then(() => true).catch(e => { if (e.code === 'ENOENT') return false; throw e; });
+  if (exists && JSON.stringify(await read(nextFile)) !== JSON.stringify(next)) throw Error('同版本历史 Manifest 内容不同，拒绝覆盖');
+  const backup = path.join(stateDir, 'state-backups', `${new Date().toISOString().replaceAll(':', '-')}-${randomUUID()}`);
+  await mkdir(backup, { recursive: true });
+  const oldBytes = previous ? await readFile(stateFile) : null;
+  if (previous) {
+    await cp(stateFile, path.join(backup, 'deployed.json'));
+    await cp(path.join(stateDir, `${previous.version}.json`), path.join(backup, `${previous.version}.json`));
+  }
+  if (!exists) await save(nextFile, next);
+  try {
+    await saveState({ version, manifestSha256: await sha(nextFile) });
+    await appendFile(path.join(stateDir, 'baseline-history.jsonl'), JSON.stringify({ at: new Date().toISOString(), from: previous?.version ?? null, to: version, kind, source, backup }) + '\n');
+  } catch (error) {
+    if (oldBytes) { await writeFile(`${stateFile}.tmp`, oldBytes); await rename(`${stateFile}.tmp`, stateFile); }
+    else await rm(stateFile, { force: true });
+    throw error;
+  }
+  console.log(`部署基准已设置：${previous?.version ?? '未初始化'} -> ${version}；原状态备份：${backup}`);
 } else throw Error('用法：baseline|status|package|confirm');
