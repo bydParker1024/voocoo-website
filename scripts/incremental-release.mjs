@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { cp, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..', '..', 'weika-website-release');
@@ -33,6 +33,11 @@ function check(m) {
 }
 const read = async p => JSON.parse(await readFile(p, 'utf8'));
 const save = async (p, data) => { await mkdir(path.dirname(p), { recursive: true }); await writeFile(p, JSON.stringify(data, null, 2) + '\n'); };
+const saveState = async (data) => {
+  const temporary = `${stateFile}.tmp`;
+  try { await save(temporary, data); await rename(temporary, stateFile); }
+  catch (error) { await rm(temporary, { force: true }); throw error; }
+};
 const command = process.argv[2], version = process.argv[3];
 if (command === 'baseline') {
   if (!validVersion(version)) throw Error('版本号无效');
@@ -44,7 +49,7 @@ if (command === 'baseline') {
   if (answer !== `服务器确实运行${version}`) throw Error(`需明确确认：服务器确实运行${version}`);
   const m = await manifest(source, version);
   await save(path.join(stateDir, `${version}.json`), m);
-  await save(stateFile, { version, manifestSha256: await sha(path.join(stateDir, `${version}.json`)) });
+  await saveState({ version, manifestSha256: await sha(path.join(stateDir, `${version}.json`)) });
   console.log(`基准已建立：${version}，${Object.keys(m.files).length} 个文件`);
 } else if (command === 'status') {
   const state = await read(stateFile);
@@ -80,12 +85,15 @@ if (command === 'baseline') {
   if (!validVersion(version)) throw Error('版本号无效');
   const state = await read(stateFile);
   const update = await read(path.join(root, `${version}-update`, 'update.json'));
-  if (state.version !== update.from) throw Error('本地已部署基准与更新包来源不一致');
+  if (update.to !== version || state.version !== update.from || await sha(path.join(stateDir, `${state.version}.json`)) !== state.manifestSha256 || update.baseManifestSha256 !== state.manifestSha256) throw Error('本地已部署基准或更新包来源不一致');
+  await stat(path.join(root, `${version}-update`, `${version}-update.zip`));
   const answer = process.argv[4];
   if (answer !== `服务器已验证${version}`) throw Error(`需明确确认：服务器已验证${version}`);
   const m = update.targetManifest; check(m);
   const file = path.join(stateDir, `${version}.json`);
+  try { await stat(file); throw Error('该版本 Manifest 已存在，拒绝覆盖'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   await save(file, m);
-  await save(stateFile, { version, manifestSha256: await sha(file) });
+  try { await saveState({ version, manifestSha256: await sha(file) }); }
+  catch (error) { await rm(file, { force: true }); throw error; }
   console.log(`已确认部署版本：${version}`);
 } else throw Error('用法：baseline|status|package|confirm');

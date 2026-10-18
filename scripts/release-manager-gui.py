@@ -1,0 +1,465 @@
+"""Local Windows UI for the existing full and incremental release scripts."""
+import hashlib
+import json
+import os
+import queue
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import traceback
+import zipfile
+from datetime import datetime
+from pathlib import Path
+import tkinter as tk
+from tkinter import filedialog, messagebox, simpledialog, ttk
+from tkinter.scrolledtext import ScrolledText
+
+
+PROJECT = Path(__file__).resolve().parent.parent
+RELEASE = PROJECT.parent / 'weika-website-release'
+LEGACY = PROJECT.parent / '部署网站release'
+STATE = RELEASE / 'release-state'
+DOC = PROJECT / '增量Release操作说明.md'
+VERSION = re.compile(r'^v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?$', re.I)
+NODE_HOME = PROJECT / 'tools/node22/node-v22.23.2-win-x64/node-v22.23.2-win-x64'
+
+
+def valid_version(value):
+    return bool(VERSION.fullmatch(value)) and len(value) <= 60
+
+
+def deployed():
+    file = STATE / 'deployed.json'
+    if not file.exists():
+        return None
+    data = json.loads(file.read_text(encoding='utf-8'))
+    version = data['version']
+    if not valid_version(version) or not re.fullmatch(r'[0-9a-f]{64}', data['manifestSha256']):
+        raise ValueError('部署版本记录格式无效')
+    manifest = STATE / f'{version}.json'
+    raw = manifest.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != data['manifestSha256']:
+        raise ValueError('部署基准 Manifest 缺失或校验失败')
+    parsed = json.loads(raw)
+    if parsed.get('version') != version or parsed.get('format') != 1:
+        raise ValueError('部署基准 Manifest 内容不匹配')
+    return data
+
+
+def suggested(version):
+    if not version:
+        return '—'
+    match = re.match(r'^(.*?)(\d+)$', version)
+    return f'{match[1]}{int(match[2]) + 1}' if match else '—'
+
+
+def node_env():
+    env = os.environ.copy()
+    if (NODE_HOME / 'node.exe').is_file():
+        env['PATH'] = str(NODE_HOME) + os.pathsep + env.get('PATH', '')
+    node = shutil.which('node', path=env['PATH'])
+    npm = shutil.which('npm.cmd' if os.name == 'nt' else 'npm', path=env['PATH'])
+    if not node or not npm:
+        raise RuntimeError('未找到 Node.js/npm。请检查项目自带运行环境或安装 Node.js 22。')
+    return node, npm, env
+
+
+def version_conflict(version):
+    return any(p.exists() for p in (
+        RELEASE / version, RELEASE / f'{version}-update', RELEASE / f'{version}-update.staging',
+        LEGACY / version, LEGACY / f'incremental-{version}', STATE / f'{version}.json',
+    ))
+
+
+def size_text(size):
+    return f'{size / 1048576:.2f} MiB'
+
+
+def operations():
+    file = STATE / 'gui-history.jsonl'
+    if not file.is_file():
+        return []
+    return [json.loads(line) for line in file.read_text(encoding='utf-8').splitlines() if line.strip()]
+
+
+def record_operation(version, kind, status, size=None, source=None):
+    STATE.mkdir(parents=True, exist_ok=True)
+    entry = {'version': version, 'kind': kind, 'status': status, 'time': datetime.now().isoformat(timespec='minutes'), 'size': size, 'from': source}
+    with (STATE / 'gui-history.jsonl').open('a', encoding='utf-8') as file:
+        file.write(json.dumps(entry, ensure_ascii=False) + '\n')
+
+
+class Manager:
+    def __init__(self, root):
+        self.root = root
+        self.root.title('唯卡官网发布管理器')
+        self.root.geometry('1000x720')
+        self.root.minsize(760, 540)
+        self.root.option_add('*Font', ('Microsoft YaHei UI', 10))
+        self.events = queue.Queue()
+        self.process = None
+        self.busy = False
+        self.rows = {}
+        self.last_output = None
+        self.active_operation = None
+        self.status = tk.StringVar(value='当前状态：就绪')
+        self.summary = tk.StringVar()
+        self._layout()
+        self.refresh()
+        self.root.after(100, self._poll)
+        self.root.protocol('WM_DELETE_WINDOW', self.close)
+
+    def _layout(self):
+        outer = ttk.Frame(self.root, padding=14)
+        outer.pack(fill='both', expand=True)
+        ttk.Label(outer, text='唯卡官网发布管理器', font=('Microsoft YaHei UI', 17, 'bold')).pack(anchor='w')
+        ttk.Label(outer, textvariable=self.summary, justify='left').pack(anchor='w', pady=(8, 12))
+        actions = ttk.LabelFrame(outer, text='发布操作', padding=10)
+        actions.pack(fill='x')
+        self.full_button = ttk.Button(actions, text='生成完整部署包', command=self.full)
+        self.delta_button = ttk.Button(actions, text='生成增量更新包', command=self.incremental)
+        self.full_button.grid(row=0, column=0, padx=4, pady=4, sticky='ew')
+        self.delta_button.grid(row=0, column=1, padx=4, pady=4, sticky='ew')
+        ttk.Button(actions, text='打开 Release 目录', command=lambda: self.open_path(RELEASE)).grid(row=0, column=2, padx=4, sticky='ew')
+        ttk.Button(actions, text='查看宝塔部署说明', command=lambda: self.open_path(DOC)).grid(row=0, column=3, padx=4, sticky='ew')
+        self.init_button = ttk.Button(actions, text='初始化部署基准', command=self.baseline)
+        self.confirm_button = ttk.Button(actions, text='确认已部署版本', command=self.confirm)
+        self.init_button.grid(row=1, column=0, padx=4, pady=4, sticky='ew')
+        self.confirm_button.grid(row=1, column=1, padx=4, pady=4, sticky='ew')
+        ttk.Button(actions, text='打开选中版本', command=self.open_selected).grid(row=1, column=2, padx=4, sticky='ew')
+        ttk.Button(actions, text='查看版本详情', command=self.details).grid(row=1, column=3, padx=4, sticky='ew')
+        for col in range(4):
+            actions.columnconfigure(col, weight=1)
+        history = ttk.LabelFrame(outer, text='历史 Release', padding=8)
+        history.pack(fill='both', expand=True, pady=(12, 8))
+        columns = ('version', 'kind', 'from', 'time', 'size', 'status')
+        self.table = ttk.Treeview(history, columns=columns, show='headings', height=9)
+        for key, title, width in zip(columns, ('版本号', '类型', '来源版本', '生成时间', '包大小', '当前状态'), (150, 90, 120, 155, 100, 190)):
+            self.table.heading(key, text=title)
+            self.table.column(key, width=width, minwidth=75, stretch=True)
+        scroll = ttk.Scrollbar(history, orient='vertical', command=self.table.yview)
+        self.table.configure(yscrollcommand=scroll.set)
+        self.table.pack(side='left', fill='both', expand=True)
+        scroll.pack(side='right', fill='y')
+        ttk.Label(outer, textvariable=self.status).pack(anchor='w', pady=(4, 3))
+        self.log = ScrolledText(outer, height=11, wrap='word', font=('Consolas', 9))
+        self.log.pack(fill='both', expand=True)
+        self.log.insert('end', '可复制此处日志。普通解压 ZIP 无法处理删除、基准校验和失败回滚。\n')
+
+    def _log(self, line):
+        self.log.insert('end', line.rstrip() + '\n')
+        self.log.see('end')
+
+    def refresh(self):
+        try:
+            state = deployed()
+            version = state['version'] if state else None
+            info = f'当前已确认部署版本：{version or "未初始化"}    当前基准状态：{"已确认" if version else "未初始化"}\n下一建议版本：{suggested(version)}    Release 输出目录：{RELEASE}'
+            self.summary.set(info)
+            self.delta_button.configure(state='normal' if version and not self.busy else 'disabled')
+            self.init_button.configure(state='disabled' if version or self.busy else 'normal')
+        except Exception as error:
+            version = None
+            self.summary.set(f'当前部署版本：基准损坏或不一致（{error}）\n增量更新：暂不可用。请检查 release-state，勿直接重建或覆盖。')
+            self.delta_button.configure(state='disabled')
+            self.init_button.configure(state='disabled')
+        self.confirm_button.configure(state='disabled' if self.busy else 'normal')
+        self.full_button.configure(state='disabled' if self.busy else 'normal')
+        for item in self.table.get_children():
+            self.table.delete(item)
+        self.rows.clear()
+        try:
+            journal = operations()
+        except Exception as error:
+            journal = []
+            self._log(f'发布记录读取失败：{error}')
+        recent = {entry['version']: entry for entry in journal if entry.get('status') == '已生成'}
+        folders = []
+        for parent in (RELEASE, LEGACY):
+            if parent.is_dir():
+                folders.extend(p for p in parent.iterdir() if p.is_dir() and p.name != 'release-state' and not p.name.endswith('.staging'))
+        for p in sorted(folders, key=lambda x: x.stat().st_mtime, reverse=True):
+            update_file = p / 'update.json'
+            delta = p.name.endswith('-update') and update_file.is_file()
+            try:
+                metadata = json.loads(update_file.read_text(encoding='utf-8')) if delta else {}
+            except Exception:
+                metadata = {}
+            ver = metadata.get('to', p.name[:-7] if delta else p.name)
+            if not valid_version(ver):
+                continue
+            zip_file = p / f'{ver}-update.zip'
+            report = p / 'release-report.txt'
+            kind = '增量' if delta else '完整'
+            row_status = '已确认部署' if ver == version else '历史版本' if (STATE / f'{ver}.json').is_file() else '已生成，未部署确认' if (delta and zip_file.is_file()) or ver in recent else '状态未知'
+            if delta and not zip_file.is_file():
+                row_status = '生成失败'
+            size = size_text(zip_file.stat().st_size) if zip_file.is_file() else size_text(recent[ver]['size']) if ver in recent and recent[ver].get('size') is not None else '—'
+            date = datetime.fromtimestamp(p.stat().st_mtime).strftime('%Y-%m-%d %H:%M')
+            item = self.table.insert('', 'end', values=(ver, kind, metadata.get('from', '—'), date, size, row_status))
+            self.rows[item] = (p, metadata)
+        present = {self.table.set(item, 'version') for item in self.table.get_children()}
+        for entry in reversed(journal):
+            if entry.get('status') == '生成失败' and entry.get('version') not in present:
+                item = self.table.insert('', 'end', values=(entry['version'], entry['kind'], entry.get('from') or '—', entry['time'].replace('T', ' '), '—', '生成失败'))
+                self.rows[item] = (RELEASE / entry['version'], {})
+                present.add(entry['version'])
+
+    def _require_version(self, title, initial=''):
+        value = simpledialog.askstring(title, '请输入版本号（例如 v1.21）：', initialvalue=initial, parent=self.root)
+        if value is None:
+            return None
+        value = value.strip()
+        if not valid_version(value):
+            messagebox.showerror('版本号无效', '只允许 v1.21 等数字点分版本，可带简短后缀。现有 Release 未受影响。', parent=self.root)
+            return None
+        if version_conflict(value):
+            messagebox.showerror('版本已存在', f'{value} 已有输出或版本记录，已拒绝覆盖。请选择新版本。', parent=self.root)
+            return None
+        return value
+
+    def _run_command(self, args, env):
+        self.events.put(('log', '执行：' + ' '.join(map(str, args))))
+        flags = (subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW) if os.name == 'nt' else 0
+        self.process = subprocess.Popen(args, cwd=PROJECT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', bufsize=1, creationflags=flags)
+        for line in self.process.stdout:
+            self.events.put(('log', line))
+        code = self.process.wait()
+        self.process = None
+        if code:
+            raise RuntimeError(f'命令退出码 {code}。请查看上方日志并核对 release-state 中的版本记录。')
+
+    def _remember(self, *args, **kwargs):
+        try:
+            record_operation(*args, **kwargs)
+        except Exception as error:
+            self.events.put(('log', f'操作已完成，但历史日志写入失败：{error}'))
+
+    def _run_job(self, label, job, operation=None):
+        if self.busy:
+            return
+        self.busy = True
+        self.active_operation = operation
+        self.full_button.configure(state='disabled')
+        self.delta_button.configure(state='disabled')
+        self.init_button.configure(state='disabled')
+        self.confirm_button.configure(state='disabled')
+        self.status.set('当前状态：' + label)
+        def worker():
+            try:
+                result = job()
+                self.events.put(('done', result))
+            except Exception as error:
+                self.events.put(('error', str(error)))
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _build(self, version, incremental):
+        node, npm, env = node_env()
+        target = RELEASE / (f'{version}-update' if incremental else version)
+        if version_conflict(version):
+            raise FileExistsError(f'版本 {version} 已存在，拒绝覆盖。')
+        RELEASE.mkdir(parents=True, exist_ok=True)
+        self.events.put(('log', '正在生成生产构建...'))
+        self._run_command([npm, 'run', 'build'], env)
+        if not incremental:
+            self.events.put(('log', '正在生成完整部署包...'))
+            self._run_command([node, 'scripts/package-deployment-release.mjs', str(target)], env)
+            size = sum(f.stat().st_size for f in target.rglob('*') if f.is_file())
+            self._remember(version, '完整', '已生成', size)
+            return f'完整部署包已生成：{target}\n文件总量：{size_text(size)}', target
+        temp = LEGACY / f'incremental-{version}'
+        if temp.exists():
+            raise FileExistsError(f'临时构建目录已存在：{temp}')
+        self.events.put(('log', '正在打包最终静态产物...'))
+        self._run_command([node, 'scripts/package-deployment-release.mjs', str(temp)], env)
+        self.events.put(('log', '正在计算 SHA-256 差异...'))
+        self._run_command([node, 'scripts/incremental-release.mjs', 'package', version, str(temp)], env)
+        stage = Path(str(target) + '.staging')
+        zip_path = target / f'{version}-update.zip'
+        self.events.put(('log', '正在压缩更新文件...'))
+        with zipfile.ZipFile(zip_path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
+            archive.write(stage / 'update.json', 'update.json')
+            for file in (stage / 'payload').rglob('*'):
+                if file.is_file():
+                    archive.write(file, file.relative_to(stage).as_posix())
+        with zipfile.ZipFile(zip_path) as archive:
+            if archive.testzip():
+                raise RuntimeError('ZIP 完整性校验失败，版本未确认部署。')
+        shutil.rmtree(stage)
+        shutil.rmtree(temp)
+        metadata = json.loads((target / 'update.json').read_text(encoding='utf-8'))
+        counts = f"新增 {len(metadata['added'])}，修改 {len(metadata['changed'])}，删除 {len(metadata['deleted'])}"
+        self._remember(version, '增量', '已生成', zip_path.stat().st_size, metadata['from'])
+        return f'增量更新包已生成：{zip_path}\n{counts}；ZIP 大小：{size_text(zip_path.stat().st_size)}\n当前部署基准保持不变。', target
+
+    def full(self):
+        version = self._require_version('生成完整部署包')
+        if version:
+            self._run_job('正在生成完整部署包', lambda: self._build(version, False), (version, '完整'))
+
+    def incremental(self):
+        try:
+            state = deployed()
+            if not state:
+                raise ValueError('尚未初始化可信部署基准。')
+        except Exception as error:
+            messagebox.showerror('无法生成增量包', f'{error}\n现有 Release 未受影响。请先检查或初始化基准。', parent=self.root)
+            return
+        version = self._require_version(f"从 {state['version']} 生成增量包", suggested(state['version']))
+        if version:
+            self._run_job('正在生成增量更新包', lambda: self._build(version, True), (version, '增量'))
+
+    def baseline(self):
+        if STATE.joinpath('deployed.json').exists():
+            messagebox.showerror('已有部署基准', '不能覆盖已确认的部署版本。', parent=self.root)
+            return
+        folder = filedialog.askdirectory(title='选择与服务器当前内容完全一致的完整部署 Release 目录', initialdir=LEGACY if LEGACY.exists() else PROJECT.parent, parent=self.root)
+        if not folder:
+            return
+        source = Path(folder)
+        version = source.name
+        if not valid_version(version) or not (source / 'index.html').is_file():
+            messagebox.showerror('目录无效', '目录名须为版本号，且根目录须包含 index.html。未建立基准。', parent=self.root)
+            return
+        count = sum(1 for f in source.rglob('*') if f.is_file())
+        size = sum(f.stat().st_size for f in source.rglob('*') if f.is_file())
+        prompt = f'识别版本：{version}\n文件：{count} 个，约 {size_text(size)}\n目录：{source}\n\n请先核实服务器内容完全一致。线上有额外修改时此基准不可信。'
+        if not messagebox.askyesno('初始化部署基准', prompt, parent=self.root):
+            return
+        phrase = f'服务器确实运行{version}'
+        answer = simpledialog.askstring('明确确认', f'确认后请输入：{phrase}', parent=self.root)
+        if answer != phrase:
+            messagebox.showinfo('已取消', '确认语不匹配，未建立基准。', parent=self.root)
+            return
+        def job():
+            node, _, env = node_env()
+            self._run_command([node, 'scripts/incremental-release.mjs', 'baseline', version, phrase, str(source)], env)
+            self._remember(version, '基准', '已确认部署', size)
+            return f'本地基准已建立：{version}。请按操作说明将 release-state 中对应文件上传至服务器站点外。', STATE
+        self._run_job('正在计算基准 Manifest', job)
+
+    def confirm(self):
+        try:
+            state = deployed()
+            if not state:
+                raise ValueError('尚未建立基准')
+            candidates = []
+            for folder in RELEASE.glob('*-update'):
+                file = folder / 'update.json'
+                if file.is_file() and (folder / (folder.name + '.zip')).is_file():
+                    data = json.loads(file.read_text(encoding='utf-8'))
+                    if data.get('from') == state['version'] and data.get('to') == folder.name[:-7]:
+                        candidates.append(data['to'])
+            if not candidates:
+                raise ValueError('没有与当前基准匹配的待确认增量包')
+        except Exception as error:
+            messagebox.showerror('无法确认部署', f'{error}。请先检查版本记录和更新包。', parent=self.root)
+            return
+        version = simpledialog.askstring('确认已部署版本', f"当前服务器基准：{state['version']}\n可确认目标：{', '.join(candidates)}\n请输入已在宝塔部署并验证的目标版本：", parent=self.root)
+        if version not in candidates:
+            return
+        phrase = f'服务器已验证{version}'
+        if not messagebox.askyesno('确认线上更新', f'请确认宝塔安全部署已成功、浏览器页面已检查正常。\n从 {state["version"]} 更新到 {version}。\n本软件无法自动验证线上状态。', parent=self.root):
+            return
+        answer = simpledialog.askstring('明确确认', f'请输入：{phrase}', parent=self.root)
+        if answer != phrase:
+            return
+        def job():
+            node, _, env = node_env()
+            self._run_command([node, 'scripts/incremental-release.mjs', 'confirm', version, phrase], env)
+            self._remember(version, '增量', '已确认部署', source=state['version'])
+            return f'已确认部署版本：{version}。后续增量将以该版本完整 Manifest 为基准。', RELEASE / f'{version}-update'
+        self._run_job('正在确认部署版本', job)
+
+    def _selected(self):
+        selected = self.table.selection()
+        if not selected:
+            messagebox.showinfo('请选择版本', '请先在历史列表中选中一行。', parent=self.root)
+            return None
+        return self.rows[selected[0]]
+
+    def open_selected(self):
+        row = self._selected()
+        if row:
+            self.open_path(row[0])
+
+    def details(self):
+        row = self._selected()
+        if not row:
+            return
+        folder, data = row
+        text = f'目录：{folder}\n'
+        if data:
+            text += f"来源：{data.get('from')}\n目标：{data.get('to')}\n新增：{len(data.get('added', []))}\n修改：{len(data.get('changed', []))}\n删除：{len(data.get('deleted', []))}\n目标完整 Manifest 文件数：{len(data.get('targetManifest', {}).get('files', {}))}"
+        else:
+            text += '历史完整包；部署状态仅以 release-state 为准。'
+        messagebox.showinfo('版本详情', text, parent=self.root)
+
+    def open_path(self, path):
+        try:
+            if not path.exists():
+                raise FileNotFoundError(path)
+            os.startfile(path)
+        except Exception as error:
+            messagebox.showerror('无法打开', str(error), parent=self.root)
+
+    def _poll(self):
+        try:
+            while True:
+                kind, value = self.events.get_nowait()
+                if kind == 'log':
+                    self._log(value)
+                elif kind == 'done':
+                    self.busy = False
+                    self.active_operation = None
+                    message, self.last_output = value
+                    self._log(message)
+                    self.status.set('当前状态：完成')
+                    self.refresh()
+                    messagebox.showinfo('操作完成', message, parent=self.root)
+                elif kind == 'error':
+                    self.busy = False
+                    if self.active_operation:
+                        try:
+                            record_operation(*self.active_operation, '生成失败')
+                        except Exception as log_error:
+                            self._log(f'失败记录写入失败：{log_error}')
+                        self.active_operation = None
+                    self._log('错误：' + value)
+                    self.status.set('当前状态：失败')
+                    self.refresh()
+                    messagebox.showerror('操作失败', f'{value}\n请检查日志、输出目录和部署版本记录后处理。', parent=self.root)
+        except queue.Empty:
+            pass
+        self.root.after(100, self._poll)
+
+    def close(self):
+        if self.busy and not messagebox.askyesno('构建仍在运行', '关闭将终止正在运行的构建。已生成的临时文件可能需要人工检查。确定关闭？', parent=self.root):
+            return
+        process = self.process
+        if process and process.poll() is None:
+            if os.name == 'nt':
+                subprocess.run(['taskkill', '/PID', str(process.pid), '/T', '/F'], capture_output=True)
+            else:
+                process.terminate()
+            try:
+                process.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                process.kill()
+        self.root.destroy()
+
+
+def main():
+    try:
+        root = tk.Tk()
+        Manager(root)
+        root.mainloop()
+    except Exception:
+        (PROJECT / 'release-manager-error.log').write_text(traceback.format_exc(), encoding='utf-8')
+        raise
+
+
+if __name__ == '__main__':
+    main()

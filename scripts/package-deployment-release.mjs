@@ -5,12 +5,16 @@ import { optimizeReleaseImages } from './optimize-release-images.mjs';
 
 const project = path.resolve(import.meta.dirname, '..');
 const releaseRoot = path.resolve(project, '..', '部署网站release');
+const managerRoot = path.resolve(project, '..', 'weika-website-release');
 const release = process.argv[2] ? path.resolve(process.argv[2]) : '';
 const staging = path.join(project, 'dist', 'deployment-release-staging');
 const source = path.join(project, 'dist', 'client');
 
-if (!release || path.relative(releaseRoot, release).startsWith('..') || path.relative(releaseRoot, release) === '') {
-  throw new Error('部署 Release 输出路径必须是部署网站release下的新版本文件夹。');
+if (!release || ![releaseRoot, managerRoot].some((root) => {
+  const relative = path.relative(root, release);
+  return relative && !relative.startsWith('..') && !path.isAbsolute(relative);
+})) {
+  throw new Error('部署 Release 输出路径必须位于部署网站release或weika-website-release下的新版本文件夹。');
 }
 try { await readdir(release); throw new Error(`版本已存在，已取消以保护历史部署版本：${release}`); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 
