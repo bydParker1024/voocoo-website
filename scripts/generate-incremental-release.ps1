@@ -1,0 +1,61 @@
+$ErrorActionPreference = 'Stop'
+$project = Split-Path -Parent $PSScriptRoot
+$root = Join-Path (Split-Path -Parent $project) 'weika-website-release'
+$bundled = Join-Path $project 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
+if (Test-Path (Join-Path $bundled 'node.exe')) { $env:PATH = "$bundled;$env:PATH" }
+if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) { throw '未找到 Node.js/npm，请检查项目自带运行环境。' }
+Push-Location $project
+try {
+  Write-Host '唯卡官网｜增量 Release'
+  Write-Host '1. 生成更新包  2. 确认已部署版本'
+  $mode = (Read-Host '请选择 1 或 2').Trim()
+  if ($mode -eq '2') {
+    $deployed = (Read-Host '输入已经在服务器部署并验证的新版本号').Trim()
+    if ($deployed -notmatch '^v?[0-9]+(\.[0-9]+)*(-[a-z0-9]+)?$') { throw '版本号格式无效。' }
+    $proof = Read-Host "确认服务器已部署并验证后输入：服务器已验证$deployed"
+    & node scripts/incremental-release.mjs confirm $deployed $proof
+    if ($LASTEXITCODE -ne 0) { throw '确认部署版本失败。' }
+    Write-Host "已确认部署版本：$deployed" -ForegroundColor Green
+    exit 0
+  }
+  if ($mode -ne '1') { throw '请选择 1 或 2。' }
+  $state = Join-Path $root 'release-state\deployed.json'
+  if (-not (Test-Path $state)) {
+    Write-Host '尚无已确认部署基准。请先选择与服务器完全一致的历史完整 Release。'
+    $base = (Read-Host '输入完整 Release 版本号').Trim()
+    if ($base -notmatch '^v?[0-9]+(\.[0-9]+)*(-[a-z0-9]+)?$') { throw '版本号格式无效。' }
+    $defaultSource = Join-Path (Split-Path -Parent $project) "部署网站release\$base"
+    $source = (Read-Host "输入与服务器一致的完整 Release 目录（直接回车使用 $defaultSource）").Trim()
+    if (-not $source) { $source = $defaultSource }
+    if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "完整 Release 目录不存在：$source" }
+    $answer = Read-Host "请核实线上文件，确认后输入：服务器确实运行$base"
+    & node scripts/incremental-release.mjs baseline $base $answer $source
+    if ($LASTEXITCODE -ne 0) { throw '建立基准失败。' }
+  }
+  & node scripts/incremental-release.mjs status
+  if ($LASTEXITCODE -ne 0) { throw '读取基准失败。' }
+  $version = (Read-Host '输入新版本号（例如 v1.21）').Trim()
+  if ($version -notmatch '^v?[0-9]+(\.[0-9]+)*(-[a-z0-9]+)?$') { throw '版本号格式无效。' }
+  $target = Join-Path $root "$version-update"
+  if (Test-Path $target) { throw "版本已存在：$target" }
+  $build = Join-Path (Split-Path -Parent $project) '部署网站release'
+  $temporary = Join-Path $build "incremental-$version"
+  if (Test-Path $temporary) { throw "临时版本目录已存在，请先人工检查：$temporary" }
+  Write-Host '正在执行正式构建...'
+  & npm.cmd run build
+  if ($LASTEXITCODE -ne 0) { throw '正式构建失败。' }
+  & node scripts/package-deployment-release.mjs $temporary
+  if ($LASTEXITCODE -ne 0) { throw '静态打包失败。' }
+  & node scripts/incremental-release.mjs package $version $temporary
+  if ($LASTEXITCODE -ne 0) { throw '增量比较失败。' }
+  $stage = "$target.staging"
+  $zip = Join-Path $target "$version-update.zip"
+  Compress-Archive -LiteralPath (Join-Path $stage 'payload'), (Join-Path $stage 'update.json') -DestinationPath $zip -CompressionLevel Optimal
+  Remove-Item -LiteralPath $stage -Recurse -Force
+  Remove-Item -LiteralPath $temporary -Recurse -Force
+  Write-Host "生成成功：$zip" -ForegroundColor Green
+  Start-Process -FilePath $target
+} catch {
+  Write-Host "错误：$($_.Exception.Message)" -ForegroundColor Red
+  exit 1
+} finally { Pop-Location }

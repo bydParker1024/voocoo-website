@@ -1,0 +1,54 @@
+import importlib.util
+import io
+import json
+import tempfile
+import zipfile
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location('deploy', Path(__file__).with_name('apply-incremental-release.py'))
+deploy = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(deploy)
+
+
+def record(data):
+    return {'size': len(data), 'sha256': deploy.digest(data)}
+
+
+with tempfile.TemporaryDirectory() as temp:
+    root = Path(temp)
+    site, state = root / 'site', root / 'state'
+    site.mkdir()
+    state.mkdir()
+    (site / 'old.html').write_bytes(b'old')
+    (site / 'keep.jpg').write_bytes(b'large unchanged image')
+    old = {'format': 1, 'version': 'v1.0', 'files': {'old.html': record(b'old'), 'keep.jpg': record(b'large unchanged image')}}
+    old_bytes = (json.dumps(old, indent=2) + '\n').encode()
+    (state / 'v1.0.json').write_bytes(old_bytes)
+    (state / 'deployed.json').write_text(json.dumps({'version': 'v1.0', 'manifestSha256': deploy.digest(old_bytes)}))
+    new = {'format': 1, 'version': 'v1.1', 'files': {'new.html': record(b'new'), 'keep.jpg': old['files']['keep.jpg']}}
+    update = {'format': 1, 'from': 'v1.0', 'to': 'v1.1', 'baseManifestSha256': deploy.digest(old_bytes), 'added': ['new.html'], 'changed': [], 'deleted': ['old.html'], 'files': {'new.html': new['files']['new.html']}, 'targetManifest': new}
+    archive = root / 'update.zip'
+    with zipfile.ZipFile(archive, 'w') as z:
+        z.writestr('update.json', json.dumps(update))
+        z.writestr('payload/new.html', b'new')
+    bad = root / 'bad.zip'
+    with zipfile.ZipFile(bad, 'w') as z:
+        z.writestr('update.json', json.dumps(update))
+        z.writestr('payload/new.html', b'tampered')
+    try:
+        deploy.main(site, bad, state)
+        raise AssertionError('bad payload accepted')
+    except ValueError as error:
+        assert 'checksum' in str(error)
+    assert (site / 'old.html').read_bytes() == b'old'
+    deploy.main(site, archive, state)
+    assert not (site / 'old.html').exists()
+    assert (site / 'new.html').read_bytes() == b'new'
+    assert (site / 'keep.jpg').read_bytes() == b'large unchanged image'
+    assert json.loads((state / 'deployed.json').read_text())['version'] == 'v1.1'
+    try:
+        deploy.main(site, archive, state)
+        raise AssertionError('version mismatch accepted')
+    except ValueError as error:
+        assert 'version' in str(error).lower()
+print('PASS: add/delete, unchanged image, server version mismatch')
