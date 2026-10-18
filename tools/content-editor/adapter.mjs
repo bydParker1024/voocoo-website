@@ -223,7 +223,10 @@ export async function validate(data, original) {
       if (remoteCaseImage) {
         const url = new URL(value);
         if (!url.hostname || url.username || url.password || /[\s<>"'\\]/.test(value)) throw Error(`${at}: 非法案例图片 URL`);
-      } else await assetFile(value);
+      } else {
+        try { await assetFile(value); }
+        catch (error) { throw Error(`${at}: 图片不存在或无法读取（${value}）`, { cause: error }); }
+      }
     }
     if (
       (key.endsWith('Link') || ['href', 'canonical', 'src'].includes(key)) &&
@@ -297,6 +300,7 @@ export async function validate(data, original) {
       throw Error('参数应为名称、值');
   }
   for (const c of data.cases) {
+    if (c.visible && !c.title.trim()) throw Error(`cases.${data.cases.indexOf(c)}.title: 显示中的案例必须填写名称`);
     if (!['productId', 'brandId', 'model'].every((key) => typeof c[key] === 'string')) throw Error('案例筛选字段类型错误');
     if (c.productId && !data.products.some((product) => product.id === c.productId)) throw Error('案例关联产品不存在');
     if (c.brandId && !data.carBrands.some((brand) => brand.id === c.brandId)) throw Error('案例关联品牌不存在');

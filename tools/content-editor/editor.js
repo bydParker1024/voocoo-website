@@ -306,11 +306,11 @@ async function api(route, body) {
           },
           body: JSON.stringify(body),
         },
-  ).catch(() => { connected = false; updateConnection(); throw Error('本地编辑服务连接失败，请确认「启动唯卡内容编辑器.bat」仍在运行。'); });
+  ).catch((cause) => { connected = false; updateConnection(); throw Object.assign(Error('无法连接到本地编辑器服务', { cause }), { saveError: { code: 'SERVICE_UNAVAILABLE', message: '无法连接到本地编辑器服务', solution: '请确认「启动唯卡内容编辑器.bat」仍在运行，不要关闭启动窗口，然后重新打开编辑器。' } }); });
   if (route === 'upload-video' && r.status === 413) throw Error('视频文件超过服务器允许的上传大小（50 MB）。请压缩视频后重新上传。');
   const result = await r.json().catch(error => { throw route === 'upload-video' ? Error('视频文件保存失败，请重试。服务器未返回有效响应。') : error; });
   if (route === 'upload-video' && !r.ok) throw Error('视频文件保存失败，请重试。原因：' + (result.error || '服务端拒绝文件'));
-  if (!r.ok) throw Error(result.error || '本地编辑服务操作失败');
+  if (!r.ok) throw Object.assign(Error(typeof result.error === 'string' ? result.error : result.error?.message || '本地编辑服务操作失败'), { saveError: typeof result.error === 'object' ? result.error : undefined });
   return result;
 }
 function updateConnection() { $('connection').textContent = serviceOutdated ? '编辑器服务 · 版本过旧，请重新开启编辑器' : `编辑器服务 · ${connected ? '● 已连接' : '● 连接失败'}`; $('connection').className = connected && !serviceOutdated ? 'connected' : 'disconnected'; state(); }
@@ -1350,8 +1350,10 @@ $('save').onclick = async () => {
           : ''),
     );
   } catch (e) {
-    message('保存失败：' + e.message + (data.home.video.src !== baseline.home.video.src ? '。新上传的视频仍保留在“管理上传资源”，可在确认后重试保存或手动回收。' : ''));
-    saveStatus = '● 保存失败，请重试';
+    console.error('[editor-save]', e);
+    const failure = e.saveError || { code: 'SAVE_UNKNOWN', message: '发生未识别的保存错误', solution: '请查看编辑器启动窗口中的错误信息，或重新启动编辑器后再试。' };
+    message(`${failure.code === 'SERVICE_UNAVAILABLE' ? '无法连接到本地编辑器服务' : '保存失败'}\n原因：${failure.message}\n解决方法：${failure.solution}\n错误编号：${failure.code}${data.home.video.src !== baseline.home.video.src ? '\n新上传的视频仍保留在“管理上传资源”，可在确认后重试保存或手动回收。' : ''}`);
+    saveStatus = `● ${failure.code === 'SERVICE_UNAVAILABLE' ? '服务连接失败' : failure.message}`;
   } finally {
     busy = false;
     $('content').inert = false;

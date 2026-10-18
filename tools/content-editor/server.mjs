@@ -35,6 +35,17 @@ const mime = {
   '.webm': 'video/webm',
 };
 const editorVersion = '20260917-2';
+function saveFailure(error) {
+  const reason = String(error.message || '');
+  const field = reason.match(/^(?:content\.)?cases\.(\d+)\.([\w]+):/);
+  if (field && field[2] === 'title') return { code: 'CASE_NAME_REQUIRED', message: `第 ${Number(field[1]) + 1} 个案例的名称不能为空`, solution: '请填写案例名称后重新保存。', field: `cases.${field[1]}.title` };
+  if (/文件已被其他窗口修改|保存期间源文件发生变化/.test(reason)) return { code: 'CONTENT_CONFLICT', message: '内容已被其他窗口或程序修改', solution: '请先复制当前未保存的文字，刷新编辑器读取最新内容，再重新填写并保存。' };
+  if (/ID 必须唯一/.test(reason)) return { code: 'DUPLICATE_ID', message: `${reason.split(':')[0]} 中存在重复或非法 ID`, solution: '请检查重复的案例或内容编号，改为唯一的小写英文、数字或连字符。' };
+  if (/图片不存在或无法读取/.test(reason)) return { code: 'IMAGE_MISSING', message: reason, solution: '请重新上传或更换对应图片，然后重新保存。', ...(field ? { field: `cases.${field[1]}.${field[2]}` } : {}) };
+  if (['EACCES', 'EPERM', 'EBUSY', 'ENOENT'].includes(error.code)) return { code: `FILE_${error.code}`, message: error.code === 'ENOENT' ? '保存路径不存在' : error.code === 'EBUSY' ? '内容文件被其他程序占用' : '无法写入内容文件', solution: error.code === 'ENOENT' ? '请确认项目目录完整，再重新启动编辑器。' : '请关闭占用内容文件的程序，并确认项目目录可写后重试。' };
+  if (/字段结构不匹配|类型错误|内容类型校验失败|语法错误|非法|应为|不存在|必须|不合法|格式/.test(reason)) return { code: 'DATA_INVALID', message: reason, solution: '请检查提示的内容项与字段，修正后重新保存。', ...(field ? { field: `cases.${field[1]}.${field[2]}` } : {}) };
+  return { code: 'SAVE_UNKNOWN', message: '发生未识别的保存错误', solution: '请查看编辑器启动窗口中的错误信息，或重新启动编辑器后再试。' };
+}
 export async function startEditor(port = 4310) {
   if (process.env.NODE_ENV === 'production') throw Error('内容编辑器仅限本地开发环境');
   const token = randomBytes(24).toString('hex');
@@ -268,8 +279,11 @@ export async function startEditor(port = 4310) {
       }
       json({ error: 'Not found' }, 404);
     } catch (error) {
-      console.error(`[editor-api] ${req.method} ${req.url}: ${error.message}`);
-      if (!res.headersSent) json({ error: error.message || '本地编辑服务操作失败' }, 400);
+      console.error(`[editor-api] ${req.method} ${req.url}:`, error);
+      if (!res.headersSent) {
+        const failure = req.url === '/api/save' ? saveFailure(error) : null;
+        json({ error: failure || error.message || '本地编辑服务操作失败' }, failure ? failure.code === 'CONTENT_CONFLICT' ? 409 : failure.code === 'SAVE_UNKNOWN' || failure.code.startsWith('FILE_') ? 500 : 400 : 400);
+      }
       else res.end();
     } finally {
       if (ownsMutation) mutationBusy = false;
