@@ -452,12 +452,18 @@ class Manager:
 
 
 def main():
+    startup = Path(sys.argv[1]) if len(sys.argv) > 1 else None
     try:
         root = tk.Tk()
         Manager(root)
+        root.update()
+        if startup:
+            startup.write_text(json.dumps({'status': 'ready'}), encoding='utf-8')
         root.mainloop()
-    except Exception:
+    except Exception as error:
         (PROJECT / 'release-manager-error.log').write_text(traceback.format_exc(), encoding='utf-8')
+        if startup:
+            startup.write_text(json.dumps({'status': 'error', 'message': str(error)}, ensure_ascii=False), encoding='utf-8')
         raise
 
 
