@@ -81,16 +81,16 @@ if (command === 'baseline') {
   const added = [], changed = [], deleted = [];
   for (const [p, v] of Object.entries(next.files)) (old.files[p] ? (old.files[p].sha256 !== v.sha256 ? changed : null) : added)?.push(p);
   for (const p of Object.keys(old.files)) if (!next.files[p]) deleted.push(p);
-  const update = { format: 1, from: state.version, to: version, baseManifestSha256: state.manifestSha256, added, changed, deleted, files: Object.fromEntries([...added, ...changed].map(p => [p, next.files[p]])), targetManifest: next };
+  const update = { format: 2, from: state.version, to: version, baseManifestSha256: state.manifestSha256, added, changed, deleted, files: Object.fromEntries([...added, ...changed].map(p => [p, next.files[p]])), targetManifest: next };
   const stage = `${target}.staging`;
-  await mkdir(path.join(stage, 'payload'), { recursive: true });
+  await mkdir(stage, { recursive: true });
   try {
-    for (const p of [...added, ...changed]) { const dest = path.join(stage, 'payload', ...p.split('/')); await mkdir(path.dirname(dest), { recursive: true }); await cp(path.join(source, ...p.split('/')), dest); }
-    await save(path.join(stage, 'update.json'), update);
+    for (const p of [...added, ...changed]) { const dest = path.join(stage, ...p.split('/')); await mkdir(path.dirname(dest), { recursive: true }); await cp(path.join(source, ...p.split('/')), dest); }
     await save(path.join(target, 'update.json'), update);
     await save(path.join(target, 'manifest.json'), next);
+    await writeFile(path.join(target, 'server-delete-list.txt'), deleted.length ? deleted.join('\n') + '\n' : '');
     const bytes = [...added, ...changed].reduce((n, p) => n + next.files[p].size, 0);
-    const report = `从 ${state.version} 更新到 ${version}\n新增 ${added.length}，修改 ${changed.length}，删除 ${deleted.length}\n上传数据约 ${(bytes / 1048576).toFixed(2)} MiB\nZIP 内含 payload 和 update.json，不能直接解压到网站根目录；必须使用 apply-incremental-release.py 应用，并核对服务器当前版本。\n`;
+    const report = `从 ${state.version} 更新到 ${version}\n新增 ${added.length}，修改 ${changed.length}，待删除 ${deleted.length}\n上传数据约 ${(bytes / 1048576).toFixed(2)} MiB\nZIP 可直接在宝塔网站根目录解压覆盖。${deleted.length ? '此次更新涉及删除文件。直接解压只能更新网页，无法删除服务器上的旧文件，请根据清单手动清理。未清理前不算完整同步。' : '本地验证通过后可完整同步。'}\n`;
     await writeFile(path.join(target, 'release-report.txt'), report);
     console.log(report);
   } catch (e) { throw e; }
@@ -100,8 +100,9 @@ if (command === 'baseline') {
   if (!state) throw Error('尚未建立部署基准');
   const outputRoot = process.argv[5] ? path.resolve(process.argv[5]) : root;
   const update = await read(path.join(outputRoot, `${version}-update`, 'update.json'));
-  if (update.to !== version || state.version !== update.from || await sha(path.join(stateDir, `${state.version}.json`)) !== state.manifestSha256 || update.baseManifestSha256 !== state.manifestSha256) throw Error('本地已部署基准或更新包来源不一致');
+  if (update.format !== 2 || update.to !== version || state.version !== update.from || await sha(path.join(stateDir, `${state.version}.json`)) !== state.manifestSha256 || update.baseManifestSha256 !== state.manifestSha256) throw Error('仅能确认与当前基准匹配的新格式更新包');
   await stat(path.join(outputRoot, `${version}-update`, `${version}-update.zip`));
+  if (update.deleted.length && process.argv[6] !== `已清理${version}待删除文件`) throw Error(`有待删除文件，须先按清单清理，再提供确认：已清理${version}待删除文件`);
   const answer = process.argv[4];
   if (answer !== `服务器已验证${version}`) throw Error(`需明确确认：服务器已验证${version}`);
   const m = update.targetManifest; check(m);

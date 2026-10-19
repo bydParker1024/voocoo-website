@@ -194,18 +194,19 @@ class Manager:
         actions = ttk.LabelFrame(outer, text='发布操作', padding=10)
         actions.pack(fill='x')
         self.full_button = ttk.Button(actions, text='生成完整部署包', command=self.full)
-        self.delta_button = ttk.Button(actions, text='生成增量更新包', command=self.incremental)
+        self.delta_button = ttk.Button(actions, text='生成覆盖式增量更新包', command=self.incremental)
         self.full_button.grid(row=0, column=0, padx=4, pady=4, sticky='ew')
         self.delta_button.grid(row=0, column=1, padx=4, pady=4, sticky='ew')
         ttk.Button(actions, text='打开增量包目录', command=lambda: self.open_path(Path(self.settings['delta']))).grid(row=0, column=2, padx=4, sticky='ew')
         ttk.Button(actions, text='查看宝塔部署说明', command=lambda: self.open_path(DOC)).grid(row=0, column=3, padx=4, sticky='ew')
         self.init_button = ttk.Button(actions, text='设置/重置部署基准', command=self.baseline)
-        self.confirm_button = ttk.Button(actions, text='确认已部署版本', command=self.confirm)
+        self.confirm_button = ttk.Button(actions, text='确认版本已部署', command=self.confirm)
         self.init_button.grid(row=1, column=0, padx=4, pady=4, sticky='ew')
         self.confirm_button.grid(row=1, column=1, padx=4, pady=4, sticky='ew')
         ttk.Button(actions, text='打开选中版本', command=self.open_selected).grid(row=1, column=2, padx=4, sticky='ew')
         ttk.Button(actions, text='路径设置', command=self.path_settings).grid(row=1, column=3, padx=4, sticky='ew')
         ttk.Button(actions, text='查看版本详情', command=self.details).grid(row=2, column=3, padx=4, sticky='ew')
+        ttk.Button(actions, text='查看待删除文件', command=self.show_deletions).grid(row=2, column=2, padx=4, sticky='ew')
         for col in range(4):
             actions.columnconfigure(col, weight=1)
         local = ttk.LabelFrame(outer, text='本地开发与测试', padding=8)
@@ -234,7 +235,7 @@ class Manager:
         ttk.Label(outer, textvariable=self.status).pack(anchor='w', pady=(4, 3))
         self.log = ScrolledText(outer, height=11, wrap='word', font=('Consolas', 9))
         self.log.pack(fill='both', expand=True)
-        self.log.insert('end', '可复制此处日志。普通解压 ZIP 无法处理删除、基准校验和失败回滚。\n')
+        self.log.insert('end', '可复制此处日志。覆盖式 ZIP 可在宝塔网站根目录解压；待删除文件须手动清理。\n')
 
     def _log(self, line):
         self.log.insert('end', line.rstrip() + '\n')
@@ -248,7 +249,22 @@ class Manager:
         try:
             state = deployed()
             version = state['version'] if state else None
-            info = f'当前已确认部署版本：{version or "未初始化"}    当前基准状态：{"已确认" if version else "未初始化"}\n下一建议版本：{suggested(version)}\n完整包目录：{self.settings["full"]}\n增量包目录：{self.settings["delta"]}'
+            info = f'当前已部署版本：{version or "未初始化"}    待发布版本：见历史列表\n下一建议版本：{suggested(version)}\n完整包目录：{self.settings["full"]}\n增量包目录：{self.settings["delta"]}'
+            pending = []
+            for root in self.roots():
+                if root.is_dir():
+                    for folder in root.glob('*-update'):
+                        metadata_file = folder / 'update.json'
+                        if metadata_file.is_file():
+                            try:
+                                data = json.loads(metadata_file.read_text(encoding='utf-8'))
+                                if data.get('format') == 2 and data.get('from') == version and data.get('baseManifestSha256') == state['manifestSha256'] and (folder / (folder.name + '.zip')).is_file():
+                                    pending.append((folder.stat().st_mtime, folder, data))
+                            except (OSError, ValueError):
+                                continue
+            if pending:
+                _, folder, data = max(pending)
+                info += f'\n待发布版本：{data["to"]}    新增：{len(data["added"])}    修改：{len(data["changed"])}    待删除：{len(data["deleted"])}    更新包：{size_text((folder / (folder.name + ".zip")).stat().st_size)}\n本地模拟验证：覆盖通过；' + ('待手动删除，尚未完整同步' if data['deleted'] else '完整一致')
             self.summary.set(info)
             self.delta_button.configure(state='normal' if version and not self.busy else 'disabled')
             self.init_button.configure(state='disabled' if self.busy else 'normal')
@@ -291,7 +307,7 @@ class Manager:
             report = p / 'release-report.txt'
             kind = '增量' if delta else '完整'
             incompatible = delta and version and (metadata.get('from') != version or metadata.get('baseManifestSha256') != state['manifestSha256']) and not (STATE / f'{ver}.json').is_file()
-            row_status = '已确认部署' if ver == version else '基准不匹配，禁止确认' if incompatible else '历史版本' if (STATE / f'{ver}.json').is_file() else '已生成，未部署确认' if (delta and zip_file.is_file()) or ver in recent else '状态未知'
+            row_status = '已确认部署' if ver == version else '旧格式，禁止确认' if delta and metadata.get('format') != 2 else '基准不匹配，禁止确认' if incompatible else '历史版本' if (STATE / f'{ver}.json').is_file() else '已生成，未部署确认' if (delta and zip_file.is_file()) or ver in recent else '状态未知'
             if delta and not zip_file.is_file():
                 row_status = '生成失败'
             size = size_text(zip_file.stat().st_size) if zip_file.is_file() else size_text(recent[ver]['size']) if ver in recent and recent[ver].get('size') is not None else '—'
@@ -381,23 +397,23 @@ class Manager:
         zip_path = target / f'{version}-update.zip'
         self.events.put(('log', '正在压缩更新文件...'))
         with zipfile.ZipFile(zip_path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
-            archive.write(stage / 'update.json', 'update.json')
-            for file in (stage / 'payload').rglob('*'):
+            for file in stage.rglob('*'):
                 if file.is_file():
                     archive.write(file, file.relative_to(stage).as_posix())
         with zipfile.ZipFile(zip_path) as archive:
             if archive.testzip():
                 raise RuntimeError('ZIP 完整性校验失败，版本未确认部署。')
-        self.events.put(('log', '正在用历史完整版本模拟应用更新包并核对目标 Manifest...'))
+        self.events.put(('log', '正在用历史完整版本模拟宝塔根目录解压覆盖...'))
         verify_env = {**env, 'PYTHONIOENCODING': 'utf-8'}
-        self._run_command([sys.executable, 'scripts/verify-incremental-release.py', str(zip_path), str(STATE),
+        self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(zip_path), str(STATE),
                            *(str(root) for root in self.roots()), '--source', str(temp)], verify_env)
         shutil.rmtree(stage)
         shutil.rmtree(temp)
         metadata = json.loads((target / 'update.json').read_text(encoding='utf-8'))
         counts = f"新增 {len(metadata['added'])}，修改 {len(metadata['changed'])}，删除 {len(metadata['deleted'])}"
         self._remember(version, '增量', '已生成', zip_path.stat().st_size, metadata['from'], target)
-        return f'增量更新包已验证：{zip_path}\n{counts}；ZIP 大小：{size_text(zip_path.stat().st_size)}\n须在宝塔终端用 apply-incremental-release.py 应用，不能直接解压到网站根目录。\n当前部署基准保持不变。', target
+        warning = '\n此次更新涉及删除文件。直接解压只能更新网页，无法删除服务器上的旧文件，请根据清单手动清理。未清理前不算完整同步。' if metadata['deleted'] else '\n本地模拟验证：与最新构建完整一致。'
+        return f'覆盖式更新包已验证：{zip_path}\n{counts}；ZIP 大小：{size_text(zip_path.stat().st_size)}\n可在宝塔网站根目录直接解压覆盖。{warning}\n当前部署基准保持不变。', target
 
     def full(self):
         version = self._require_version('生成完整部署包')
@@ -537,7 +553,7 @@ class Manager:
                     file = folder / 'update.json'
                     if file.is_file() and (folder / (folder.name + '.zip')).is_file():
                         data = json.loads(file.read_text(encoding='utf-8'))
-                        if data.get('from') == state['version'] and data.get('baseManifestSha256') == state['manifestSha256'] and data.get('to') == folder.name[:-7]:
+                        if data.get('format') == 2 and data.get('from') == state['version'] and data.get('baseManifestSha256') == state['manifestSha256'] and data.get('to') == folder.name[:-7]:
                             candidates[data['to']] = folder
             if not candidates:
                 raise ValueError('没有与当前基准匹配的待确认增量包')
@@ -548,14 +564,22 @@ class Manager:
         if version not in candidates:
             return
         phrase = f'服务器已验证{version}'
-        if not messagebox.askyesno('确认线上更新', f'请确认宝塔安全部署已成功、浏览器页面已检查正常。\n从 {state["version"]} 更新到 {version}。\n本软件无法自动验证线上状态。', parent=self.root):
+        deleted = candidates[version] / 'server-delete-list.txt'
+        pending = deleted.read_text(encoding='utf-8').splitlines()
+        if not messagebox.askyesno('确认线上更新', f'只有线上已完成更新且验证正常后才能确认。\n从 {state["version"]} 更新到 {version}。\n待删除文件：{len(pending)}。' + ('请先按清单手动清理；未清理不能标记完全同步。' if pending else ''), parent=self.root):
             return
+        deletion_proof = None
+        if pending:
+            deletion_proof = f'已清理{version}待删除文件'
+            if simpledialog.askstring('确认已清理待删除文件', f'请核实线上旧文件已按清单清理，再输入：{deletion_proof}', parent=self.root) != deletion_proof:
+                return
         answer = simpledialog.askstring('明确确认', f'请输入：{phrase}', parent=self.root)
         if answer != phrase:
             return
         def job():
             node, _, env = node_env()
-            self._run_command([node, 'scripts/incremental-release.mjs', 'confirm', version, phrase, str(candidates[version].parent)], env)
+            self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(candidates[version] / f'{version}-update.zip'), str(STATE), *(str(root) for root in self.roots())], env)
+            self._run_command([node, 'scripts/incremental-release.mjs', 'confirm', version, phrase, str(candidates[version].parent), *([deletion_proof] if deletion_proof else [])], env)
             self._remember(version, '增量', '已确认部署', source=state['version'])
             return f'已确认部署版本：{version}。后续增量将以该版本完整 Manifest 为基准。', candidates[version]
         self._run_job('正在确认部署版本', job)
@@ -583,6 +607,15 @@ class Manager:
         else:
             text += '历史完整包；部署状态仅以 release-state 为准。'
         messagebox.showinfo('版本详情', text, parent=self.root)
+
+    def show_deletions(self):
+        row = self._selected()
+        if row:
+            file = row[0] / 'server-delete-list.txt'
+            if file.is_file():
+                self.open_path(file)
+            else:
+                messagebox.showinfo('待删除文件', '选中版本没有新格式删除清单。', parent=self.root)
 
     def open_path(self, path):
         try:

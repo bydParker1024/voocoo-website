@@ -14,7 +14,16 @@ try {
     $deployed = (Read-Host '输入已经在服务器部署并验证的新版本号').Trim()
     if ($deployed -notmatch '^v?[0-9]+(\.[0-9]+)*(-[a-z0-9]+)?$') { throw '版本号格式无效。' }
     $proof = Read-Host "确认服务器已部署并验证后输入：服务器已验证$deployed"
-    & node scripts/incremental-release.mjs confirm $deployed $proof
+    $folder = Join-Path $root "$deployed-update"
+    & python.exe scripts/verify-overlay-release.py (Join-Path $folder "$deployed-update.zip") (Join-Path $root 'release-state') (Join-Path (Split-Path -Parent $project) '部署网站release') $root
+    if ($LASTEXITCODE -ne 0) { throw '更新包或部署基准验证失败，不能确认。' }
+    $deleted = Join-Path $folder 'server-delete-list.txt'
+    $extra = @()
+    if ((Test-Path $deleted) -and ((Get-Content $deleted).Count -gt 0)) {
+      $cleanup = Read-Host "请先按待删除清单清理服务器，再输入：已清理$deployed待删除文件"
+      $extra = @($cleanup)
+    }
+    & node scripts/incremental-release.mjs confirm $deployed $proof $root @extra
     if ($LASTEXITCODE -ne 0) { throw '确认部署版本失败。' }
     Write-Host "已确认部署版本：$deployed" -ForegroundColor Green
     exit 0
@@ -51,13 +60,13 @@ try {
   if ($LASTEXITCODE -ne 0) { throw '增量比较失败。' }
   $stage = "$target.staging"
   $zip = Join-Path $target "$version-update.zip"
-  Compress-Archive -LiteralPath (Join-Path $stage 'payload'), (Join-Path $stage 'update.json') -DestinationPath $zip -CompressionLevel Optimal
-  & python.exe scripts/verify-incremental-release.py $zip (Join-Path $root 'release-state') $build $root --source $temporary
+  Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
+  & python.exe scripts/verify-overlay-release.py $zip (Join-Path $root 'release-state') $build $root --source $temporary
   if ($LASTEXITCODE -ne 0) { throw '更新包模拟应用或 Manifest 校验失败，未报告生成成功。' }
   Remove-Item -LiteralPath $stage -Recurse -Force
   Remove-Item -LiteralPath $temporary -Recurse -Force
   Write-Host "生成并验证成功：$zip" -ForegroundColor Green
-  Write-Host '注意：ZIP 不能直接在网站根目录解压。请在宝塔终端使用 apply-incremental-release.py 应用。' -ForegroundColor Yellow
+  Write-Host 'ZIP 可直接在宝塔网站根目录解压覆盖。若有待删除文件，须按单独清单手动清理。' -ForegroundColor Yellow
   Start-Process -FilePath $target
 } catch {
   Write-Host "错误：$($_.Exception.Message)" -ForegroundColor Red
