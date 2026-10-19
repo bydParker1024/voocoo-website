@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -12,6 +13,18 @@ from pathlib import Path
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
+
+
+def file_record(file):
+    checksum = hashlib.sha256()
+    with file.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            checksum.update(chunk)
+    return {'size': file.stat().st_size, 'sha256': checksum.hexdigest()}
+
+
+def valid_version(version):
+    return isinstance(version, str) and re.fullmatch(r'v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?', version, re.I) is not None and len(version) <= 60
 
 
 def valid(path):
@@ -36,10 +49,14 @@ def main(site, archive, state):
         raise ValueError('SITE and STATE_DIR must be separate directories')
     current_file = state / 'deployed.json'
     current = json.loads(current_file.read_text('utf-8'))
+    if not valid_version(current.get('version')) or not isinstance(current.get('manifestSha256'), str) or not re.fullmatch(r'[a-f0-9]{64}', current['manifestSha256']):
+        raise ValueError('Invalid current deployment state')
     old_data = (state / (current['version'] + '.json')).read_bytes()
     if digest(old_data) != current['manifestSha256']:
         raise ValueError('Current manifest checksum mismatch')
     old = json.loads(old_data)
+    if old.get('format') != 1 or old.get('version') != current['version']:
+        raise ValueError('Current manifest version mismatch')
     with zipfile.ZipFile(archive) as z:
         names = z.namelist()
         if len(names) != len(set(names)) or 'update.json' not in names:
@@ -47,7 +64,7 @@ def main(site, archive, state):
         update = json.loads(z.read('update.json'))
         if update['format'] != 1 or update['from'] != current['version'] or update['baseManifestSha256'] != current['manifestSha256']:
             raise ValueError('Server version does not match update source')
-        if not isinstance(update['to'], str) or not update['to'].replace('.', '').replace('-', '').isalnum():
+        if not valid_version(update.get('to')):
             raise ValueError('Invalid target version')
         new = update['targetManifest']
         if new['format'] != 1 or new['version'] != update['to']:
@@ -61,7 +78,7 @@ def main(site, archive, state):
         for collection in (old['files'], new['files'], update['files']):
             for rel, record in collection.items():
                 target(site, rel)
-                if not isinstance(record['size'], int) or record['size'] < 0 or len(record['sha256']) != 64:
+                if not isinstance(record['size'], int) or record['size'] < 0 or not isinstance(record['sha256'], str) or not re.fullmatch(r'[a-f0-9]{64}', record['sha256']):
                     raise ValueError('Invalid manifest record')
         if set(added) != set(new['files']) - set(old['files']) or set(deleted) != set(old['files']) - set(new['files']) or set(changed) != {p for p in old['files'].keys() & new['files'].keys() if old['files'][p]['sha256'] != new['files'][p]['sha256']}:
             raise ValueError('Update lists do not match manifests')
@@ -77,17 +94,22 @@ def main(site, archive, state):
             if len(data) != record['size'] or digest(data) != record['sha256']:
                 raise ValueError('Payload checksum mismatch: ' + rel)
             payload[rel] = data
-    for rel in changed + deleted:
+    for rel in old['files']:
         file = target(site, rel)
         record = old['files'][rel]
-        if not file.is_file() or file.stat().st_size != record['size'] or digest(file.read_bytes()) != record['sha256']:
+        if not file.is_file() or file_record(file) != record:
             raise ValueError('Server file differs from baseline: ' + rel)
     for rel in added:
         if target(site, rel).exists():
             raise ValueError('New path already exists: ' + rel)
+    manifest_file = state / (update['to'] + '.json')
+    temporary_state = state / 'deployed.json.tmp'
+    if manifest_file.exists() or temporary_state.exists():
+        raise ValueError('Target manifest or temporary state already exists; inspect it before retrying')
     state.mkdir(parents=True, exist_ok=True)
     backup = Path(tempfile.mkdtemp(prefix='backup-' + update['to'] + '-', dir=state))
     changed_paths = []
+    manifest_created = False
     try:
         for rel in changed + deleted:
             src = target(site, rel)
@@ -100,11 +122,11 @@ def main(site, archive, state):
             temp = dest.with_name(dest.name + '.update-tmp')
             if temp.exists():
                 raise ValueError('Temporary path already exists: ' + rel)
+            changed_paths.append(rel)
             with open(temp, 'wb') as f:
                 f.write(payload[rel])
                 f.flush()
                 os.fsync(f.fileno())
-            changed_paths.append(rel)
             os.replace(temp, dest)
         for rel in deleted:
             changed_paths.append(rel)
@@ -113,18 +135,16 @@ def main(site, archive, state):
             if digest(target(site, rel).read_bytes()) != new['files'][rel]['sha256']:
                 raise ValueError('Post-write verification failed: ' + rel)
         new_bytes = (json.dumps(new, ensure_ascii=False, indent=2) + '\n').encode()
-        manifest_file = state / (update['to'] + '.json')
-        if manifest_file.exists():
-            raise ValueError('Target manifest already exists')
-        manifest_file.write_bytes(new_bytes)
+        with manifest_file.open('xb') as file:
+            manifest_created = True
+            file.write(new_bytes)
         next_state = {'version': update['to'], 'manifestSha256': digest(new_bytes)}
-        temporary_state = state / 'deployed.json.tmp'
         temporary_state.write_text(json.dumps(next_state, indent=2) + '\n', encoding='utf-8')
         os.replace(temporary_state, current_file)
-        print('Deployment successful:', update['to'], '| backup:', backup)
     except Exception:
-        (state / (update['to'] + '.json')).unlink(missing_ok=True)
-        (state / 'deployed.json.tmp').unlink(missing_ok=True)
+        if manifest_created:
+            manifest_file.unlink(missing_ok=True)
+        temporary_state.unlink(missing_ok=True)
         for rel in changed_paths:
             dest = target(site, rel)
             dest.with_name(dest.name + '.update-tmp').unlink(missing_ok=True)
@@ -135,6 +155,7 @@ def main(site, archive, state):
             else:
                 dest.unlink(missing_ok=True)
         raise
+    print('Deployment successful:', update['to'], '| backup:', backup)
 
 
 if __name__ == '__main__':

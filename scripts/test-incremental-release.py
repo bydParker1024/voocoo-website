@@ -12,6 +12,9 @@ spec.loader.exec_module(deploy)
 verify_spec = importlib.util.spec_from_file_location('verify', Path(__file__).with_name('verify-incremental-release.py'))
 verifier = importlib.util.module_from_spec(verify_spec)
 verify_spec.loader.exec_module(verifier)
+prepare_spec = importlib.util.spec_from_file_location('prepare', Path(__file__).with_name('prepare-incremental-release.py'))
+prepare = importlib.util.module_from_spec(prepare_spec)
+prepare_spec.loader.exec_module(prepare)
 
 
 def record(data):
@@ -53,6 +56,36 @@ with tempfile.TemporaryDirectory() as temp:
     except ValueError as error:
         assert 'checksum' in str(error)
     assert (site / 'old.html').read_bytes() == b'old'
+    (site / 'keep.jpg').write_bytes(b'manually changed')
+    try:
+        deploy.main(site, archive, state)
+        raise AssertionError('unmodified baseline file drift accepted')
+    except ValueError as error:
+        assert 'baseline' in str(error)
+    (site / 'keep.jpg').write_bytes(b'large unchanged image')
+    (site / 'payload').mkdir()
+    (site / 'payload/new.html').write_bytes(b'tampered')
+    (site / 'update.json').write_text(json.dumps(update))
+    try:
+        prepare.quarantine(site, archive, root / 'quarantined')
+        raise AssertionError('tampered extracted payload moved')
+    except ValueError:
+        pass
+    (site / 'payload/new.html').write_bytes(b'new')
+    prepare.quarantine(site, archive, root / 'quarantined')
+    assert not (site / 'payload').exists() and not (site / 'update.json').exists()
+    prepare.audit(site, state / 'v1.0.json')
+    prepare.initialize(site, state / 'v1.0.json', root / 'server-state')
+    assert json.loads((root / 'server-state/deployed.json').read_text())['version'] == 'v1.0'
+    prepare.initialize(site, state / 'v1.0.json', root / 'server-state')
+    (state / 'v1.1.json').write_bytes(b'existing record')
+    try:
+        deploy.main(site, archive, state)
+        raise AssertionError('existing target manifest overwritten')
+    except ValueError as error:
+        assert 'already exists' in str(error)
+    assert (state / 'v1.1.json').read_bytes() == b'existing record'
+    (state / 'v1.1.json').unlink()
     deploy.main(site, archive, state)
     assert not (site / 'old.html').exists()
     assert (site / 'new.html').read_bytes() == b'new'
