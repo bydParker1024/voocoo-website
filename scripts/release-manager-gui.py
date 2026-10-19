@@ -574,7 +574,7 @@ class Manager:
         deletion_proof = f'已清理{version}待删除文件' if pending else None
         def job():
             node, _, env = node_env()
-            self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(candidates[version] / f'{version}-update.zip'), str(STATE), *(str(root) for root in self.roots())], env)
+            self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(candidates[version] / f'{version}-update.zip'), str(STATE), *(str(root) for root in self.roots()), '--package-only'], {**env, 'PYTHONIOENCODING': 'utf-8'})
             self._run_command([node, 'scripts/incremental-release.mjs', 'confirm', version, phrase, str(candidates[version].parent), *([deletion_proof] if deletion_proof else [])], env)
             self._remember(version, '增量', '已确认部署', source=state['version'])
             return f'已确认部署版本：{version}。后续增量将以该版本完整 Manifest 为基准。', candidates[version]

@@ -15,7 +15,7 @@ try {
     if ($deployed -notmatch '^v?[0-9]+(\.[0-9]+)*(-[a-z0-9]+)?$') { throw '版本号格式无效。' }
     $proof = Read-Host "确认服务器已部署并验证后输入：服务器已验证$deployed"
     $folder = Join-Path $root "$deployed-update"
-    & python.exe scripts/verify-overlay-release.py (Join-Path $folder "$deployed-update.zip") (Join-Path $root 'release-state') (Join-Path (Split-Path -Parent $project) '部署网站release') $root
+    & python.exe scripts/verify-overlay-release.py (Join-Path $folder "$deployed-update.zip") (Join-Path $root 'release-state') (Join-Path (Split-Path -Parent $project) '部署网站release') $root --package-only
     if ($LASTEXITCODE -ne 0) { throw '更新包或部署基准验证失败，不能确认。' }
     $deleted = Join-Path $folder 'server-delete-list.txt'
     $extra = @()

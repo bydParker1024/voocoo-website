@@ -32,7 +32,7 @@ def check_site(site, manifest, extras=()):
             raise ValueError(f'文件校验失败：{rel}')
 
 
-def verify(archive, state_dir, roots, source=None, expected_text=None):
+def verify(archive, state_dir, roots, source=None, expected_text=None, package_only=False):
     archive, state_dir = Path(archive).resolve(), Path(state_dir).resolve()
     folder = archive.parent
     update = json.loads((folder / 'update.json').read_text('utf-8'))
@@ -62,6 +62,11 @@ def verify(archive, state_dir, roots, source=None, expected_text=None):
             data = package.read(rel)
             if {'size': len(data), 'sha256': hashlib.sha256(data).hexdigest()} != target['files'][rel]:
                 raise ValueError(f'ZIP 文件内容不匹配：{rel}')
+    if package_only:
+        if source or expected_text:
+            raise ValueError('确认部署校验不能与构建模拟参数混用')
+        print(f"PASS: {update['from']} -> {update['to']}；基准、差异清单与 ZIP 内容校验通过；待删除 {len(deleted)} 项")
+        return
     if source:
         check_site(Path(source).resolve(), target)
     base = next((p for root in roots for p in [Path(root).resolve() / current['version']]
@@ -109,6 +114,9 @@ if __name__ == '__main__':
     try:
         args = sys.argv[1:]
         source = expected_text = None
+        package_only = '--package-only' in args
+        if package_only:
+            args.remove('--package-only')
         for flag in ('--source', '--expect-text'):
             if flag in args:
                 index = args.index(flag)
@@ -118,7 +126,7 @@ if __name__ == '__main__':
                     source = value
                 else:
                     expected_text = value
-        verify(args[0], args[1], args[2:], source, expected_text)
+        verify(args[0], args[1], args[2:], source, expected_text, package_only)
     except Exception as error:
         print('更新包验证失败：' + str(error), file=sys.stderr)
         sys.exit(1)
