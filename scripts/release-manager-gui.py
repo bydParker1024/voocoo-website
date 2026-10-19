@@ -249,7 +249,7 @@ class Manager:
         try:
             state = deployed()
             version = state['version'] if state else None
-            info = f'当前已部署版本：{version or "未初始化"}    待发布版本：见历史列表\n下一建议版本：{suggested(version)}\n完整包目录：{self.settings["full"]}\n增量包目录：{self.settings["delta"]}'
+            info = f'当前已部署版本：{version or "未初始化"}    待发布版本：见历史列表\n完整包目录：{self.settings["full"]}\n增量包目录：{self.settings["delta"]}'
             pending = []
             for root in self.roots():
                 if root.is_dir():
@@ -560,22 +560,18 @@ class Manager:
         except Exception as error:
             messagebox.showerror('无法确认部署', f'{error}。请先检查版本记录和更新包。', parent=self.root)
             return
-        version = simpledialog.askstring('确认已部署版本', f"当前服务器基准：{state['version']}\n可确认目标：{', '.join(candidates)}\n请输入已在宝塔部署并验证的目标版本：", parent=self.root)
-        if version not in candidates:
-            return
+        selected = self.table.selection()
+        selected_folder = self.rows[selected[0]][0] if selected else None
+        version = next((name for name, folder in candidates.items() if folder == selected_folder), None)
+        if version is None:
+            version = max(candidates, key=lambda name: (candidates[name].stat().st_mtime, name))
         phrase = f'服务器已验证{version}'
         deleted = candidates[version] / 'server-delete-list.txt'
         pending = deleted.read_text(encoding='utf-8').splitlines()
-        if not messagebox.askyesno('确认线上更新', f'只有线上已完成更新且验证正常后才能确认。\n从 {state["version"]} 更新到 {version}。\n待删除文件：{len(pending)}。' + ('请先按清单手动清理；未清理不能标记完全同步。' if pending else ''), parent=self.root):
+        prompt = f'待确认版本：{version}\n待删除文件：{len(pending)}\n请确认线上网站正常、删除清单已经处理。\n只有线上更新完成且验证正常后才能确认。\n\n请输入：服务器已验证'
+        if simpledialog.askstring('确认版本已部署', prompt, parent=self.root) != '服务器已验证':
             return
-        deletion_proof = None
-        if pending:
-            deletion_proof = f'已清理{version}待删除文件'
-            if simpledialog.askstring('确认已清理待删除文件', f'请核实线上旧文件已按清单清理，再输入：{deletion_proof}', parent=self.root) != deletion_proof:
-                return
-        answer = simpledialog.askstring('明确确认', f'请输入：{phrase}', parent=self.root)
-        if answer != phrase:
-            return
+        deletion_proof = f'已清理{version}待删除文件' if pending else None
         def job():
             node, _, env = node_env()
             self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(candidates[version] / f'{version}-update.zip'), str(STATE), *(str(root) for root in self.roots())], env)
