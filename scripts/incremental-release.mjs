@@ -90,7 +90,7 @@ if (command === 'baseline') {
     await save(path.join(target, 'update.json'), update);
     await save(path.join(target, 'manifest.json'), next);
     const bytes = [...added, ...changed].reduce((n, p) => n + next.files[p].size, 0);
-    const report = `从 ${state.version} 更新到 ${version}\n新增 ${added.length}，修改 ${changed.length}，删除 ${deleted.length}\n上传数据约 ${(bytes / 1048576).toFixed(2)} MiB\nZIP 内含 payload 和 update.json。部署前请核对服务器当前版本。\n`;
+    const report = `从 ${state.version} 更新到 ${version}\n新增 ${added.length}，修改 ${changed.length}，删除 ${deleted.length}\n上传数据约 ${(bytes / 1048576).toFixed(2)} MiB\nZIP 内含 payload 和 update.json，不能直接解压到网站根目录；必须使用 apply-incremental-release.py 应用，并核对服务器当前版本。\n`;
     await writeFile(path.join(target, 'release-report.txt'), report);
     console.log(report);
   } catch (e) { throw e; }

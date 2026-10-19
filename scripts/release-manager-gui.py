@@ -322,12 +322,15 @@ class Manager:
         self.events.put(('log', '执行：' + ' '.join(map(str, args))))
         flags = (subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW) if os.name == 'nt' else 0
         self.process = subprocess.Popen(args, cwd=PROJECT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', bufsize=1, creationflags=flags)
+        last_line = ''
         for line in self.process.stdout:
             self.events.put(('log', line))
+            if line.strip():
+                last_line = line.strip()
         code = self.process.wait()
         self.process = None
         if code:
-            raise RuntimeError(f'命令退出码 {code}。请查看上方日志并核对 release-state 中的版本记录。')
+            raise RuntimeError(f'命令退出码 {code}：{last_line or "请查看上方日志"}')
 
     def _remember(self, *args, **kwargs):
         try:
@@ -385,12 +388,16 @@ class Manager:
         with zipfile.ZipFile(zip_path) as archive:
             if archive.testzip():
                 raise RuntimeError('ZIP 完整性校验失败，版本未确认部署。')
+        self.events.put(('log', '正在用历史完整版本模拟应用更新包并核对目标 Manifest...'))
+        verify_env = {**env, 'PYTHONIOENCODING': 'utf-8'}
+        self._run_command([sys.executable, 'scripts/verify-incremental-release.py', str(zip_path), str(STATE),
+                           *(str(root) for root in self.roots()), '--source', str(temp)], verify_env)
         shutil.rmtree(stage)
         shutil.rmtree(temp)
         metadata = json.loads((target / 'update.json').read_text(encoding='utf-8'))
         counts = f"新增 {len(metadata['added'])}，修改 {len(metadata['changed'])}，删除 {len(metadata['deleted'])}"
         self._remember(version, '增量', '已生成', zip_path.stat().st_size, metadata['from'], target)
-        return f'增量更新包已生成：{zip_path}\n{counts}；ZIP 大小：{size_text(zip_path.stat().st_size)}\n当前部署基准保持不变。', target
+        return f'增量更新包已验证：{zip_path}\n{counts}；ZIP 大小：{size_text(zip_path.stat().st_size)}\n须在宝塔终端用 apply-incremental-release.py 应用，不能直接解压到网站根目录。\n当前部署基准保持不变。', target
 
     def full(self):
         version = self._require_version('生成完整部署包')

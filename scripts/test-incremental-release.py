@@ -1,6 +1,7 @@
 import importlib.util
 import io
 import json
+import shutil
 import tempfile
 import zipfile
 from pathlib import Path
@@ -8,6 +9,9 @@ from pathlib import Path
 spec = importlib.util.spec_from_file_location('deploy', Path(__file__).with_name('apply-incremental-release.py'))
 deploy = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(deploy)
+verify_spec = importlib.util.spec_from_file_location('verify', Path(__file__).with_name('verify-incremental-release.py'))
+verifier = importlib.util.module_from_spec(verify_spec)
+verify_spec.loader.exec_module(verifier)
 
 
 def record(data):
@@ -35,6 +39,14 @@ with tempfile.TemporaryDirectory() as temp:
     with zipfile.ZipFile(bad, 'w') as z:
         z.writestr('update.json', json.dumps(update))
         z.writestr('payload/new.html', b'tampered')
+    release_root = root / 'releases'
+    shutil.copytree(site, release_root / 'v1.0')
+    verifier.verify(archive, state, [release_root])
+    try:
+        verifier.verify(bad, state, [release_root])
+        raise AssertionError('invalid ZIP passed simulated deployment')
+    except ValueError as error:
+        assert 'checksum' in str(error)
     try:
         deploy.main(site, bad, state)
         raise AssertionError('bad payload accepted')

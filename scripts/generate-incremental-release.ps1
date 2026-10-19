@@ -4,6 +4,7 @@ $root = Join-Path (Split-Path -Parent $project) 'weika-website-release'
 $bundled = Join-Path $project 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
 if (Test-Path (Join-Path $bundled 'node.exe')) { $env:PATH = "$bundled;$env:PATH" }
 if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) { throw '未找到 Node.js/npm，请检查项目自带运行环境。' }
+if (-not (Get-Command python.exe -ErrorAction SilentlyContinue)) { throw '未找到 Python，无法执行更新包模拟应用验证。' }
 Push-Location $project
 try {
   Write-Host '唯卡官网｜增量 Release'
@@ -51,9 +52,12 @@ try {
   $stage = "$target.staging"
   $zip = Join-Path $target "$version-update.zip"
   Compress-Archive -LiteralPath (Join-Path $stage 'payload'), (Join-Path $stage 'update.json') -DestinationPath $zip -CompressionLevel Optimal
+  & python.exe scripts/verify-incremental-release.py $zip (Join-Path $root 'release-state') $build $root --source $temporary
+  if ($LASTEXITCODE -ne 0) { throw '更新包模拟应用或 Manifest 校验失败，未报告生成成功。' }
   Remove-Item -LiteralPath $stage -Recurse -Force
   Remove-Item -LiteralPath $temporary -Recurse -Force
-  Write-Host "生成成功：$zip" -ForegroundColor Green
+  Write-Host "生成并验证成功：$zip" -ForegroundColor Green
+  Write-Host '注意：ZIP 不能直接在网站根目录解压。请在宝塔终端使用 apply-incremental-release.py 应用。' -ForegroundColor Yellow
   Start-Process -FilePath $target
 } catch {
   Write-Host "错误：$($_.Exception.Message)" -ForegroundColor Red

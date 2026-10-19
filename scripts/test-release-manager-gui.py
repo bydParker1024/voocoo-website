@@ -119,6 +119,7 @@ with tempfile.TemporaryDirectory() as temp:
         archive.writestr('payload/index.html', payload)
     assert gui.verify_update_manifest(update_path)['to'] == 'v1.11'
     assert any(any(str(arg).endswith('incremental-release.mjs') for arg in args) for args in calls)
+    assert any(any(str(arg).endswith('verify-incremental-release.py') for arg in args) and '--source' in args for args in calls)
     assert state_file.read_bytes() == initial_state, 'Generating an update advanced deployment state'
     manager.refresh()
     assert {'v1.20', 'v1.11'} <= {manager.table.set(item, 'version') for item in manager.table.get_children()}
