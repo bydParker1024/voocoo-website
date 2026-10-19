@@ -177,9 +177,13 @@ class Manager:
         self.settings = load_settings()
         self.status = tk.StringVar(value='当前状态：就绪')
         self.summary = tk.StringVar()
+        self.local_busy = set()
+        self.local_checking = False
+        self.local_status = {key: tk.StringVar(value='未启动') for key in ('editor', 'web')}
         self._layout()
         self.refresh()
         self.root.after(100, self._poll)
+        self.root.after(200, self._refresh_local)
         self.root.protocol('WM_DELETE_WINDOW', self.close)
 
     def _layout(self):
@@ -204,6 +208,18 @@ class Manager:
         ttk.Button(actions, text='查看版本详情', command=self.details).grid(row=2, column=3, padx=4, sticky='ew')
         for col in range(4):
             actions.columnconfigure(col, weight=1)
+        local = ttk.LabelFrame(outer, text='本地开发与测试', padding=8)
+        local.pack(fill='x', pady=(10, 0))
+        self.editor_button = ttk.Button(local, text='启动内容编辑器', command=lambda: self._local_action('editor'))
+        self.web_button = ttk.Button(local, text='启动唯卡网页', command=lambda: self._local_action('web'))
+        self.stop_web_button = ttk.Button(local, text='停止唯卡网页', command=lambda: self._local_action('stop_web'))
+        for column, button in enumerate((self.editor_button, self.web_button, self.stop_web_button)):
+            button.grid(row=0, column=column, padx=4, pady=3, sticky='ew')
+            local.columnconfigure(column, weight=1)
+        ttk.Label(local, text='内容编辑器：').grid(row=1, column=0, sticky='e')
+        ttk.Label(local, textvariable=self.local_status['editor']).grid(row=1, column=1, sticky='w')
+        ttk.Label(local, text='唯卡网页：').grid(row=2, column=0, sticky='e')
+        ttk.Label(local, textvariable=self.local_status['web']).grid(row=2, column=1, sticky='w')
         history = ttk.LabelFrame(outer, text='历史 Release', padding=8)
         history.pack(fill='both', expand=True, pady=(12, 8))
         columns = ('version', 'kind', 'from', 'time', 'size', 'status')
@@ -569,6 +585,51 @@ class Manager:
         except Exception as error:
             messagebox.showerror('无法打开', str(error), parent=self.root)
 
+    def _local_script(self, name):
+        scripts = {'editor': 'start-editor.ps1', 'web': 'start-dev.ps1', 'stop_web': 'stop-dev.ps1'}
+        return PROJECT / 'scripts' / scripts[name]
+
+    def _powershell(self, script):
+        if not script.is_file():
+            raise FileNotFoundError(f'启动脚本不存在：{script}')
+        flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
+        result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script)],
+                                cwd=PROJECT, capture_output=True, text=True, encoding='oem' if os.name == 'nt' else 'utf-8',
+                                errors='replace', creationflags=flags, timeout=90)
+        output = (result.stdout + '\n' + result.stderr).strip()
+        if result.returncode:
+            raise RuntimeError(f'{output or "脚本启动失败"}（退出码 {result.returncode}）')
+        return output
+
+    def _refresh_local(self, schedule=True):
+        if not self.local_checking:
+            self.local_checking = True
+            def check():
+                try:
+                    raw = self._powershell(PROJECT / 'scripts' / 'local-dev-status.ps1')
+                    self.events.put(('local_status', json.loads(raw)))
+                except Exception as error:
+                    self.events.put(('local_check_error', str(error)))
+            threading.Thread(target=check, daemon=True).start()
+        if schedule:
+            self.root.after(5000, self._refresh_local)
+
+    def _local_action(self, name):
+        key = 'web' if name == 'stop_web' else name
+        if key in self.local_busy:
+            return
+        self.local_busy.add(key)
+        self.local_status[key].set('启动中' if name != 'stop_web' else '停止中')
+        buttons = {'editor': self.editor_button, 'web': self.web_button, 'stop_web': self.stop_web_button}
+        buttons[name].configure(state='disabled')
+        def run():
+            try:
+                output = self._powershell(self._local_script(name))
+                self.events.put(('local_done', (name, output)))
+            except Exception as error:
+                self.events.put(('local_error', (name, str(error))))
+        threading.Thread(target=run, daemon=True).start()
+
     def _poll(self):
         try:
             while True:
@@ -595,6 +656,26 @@ class Manager:
                     self.status.set('当前状态：失败')
                     self.refresh()
                     messagebox.showerror('操作失败', f'{value}\n请检查日志、输出目录和部署版本记录后处理。', parent=self.root)
+                elif kind == 'local_status':
+                    self.local_checking = False
+                    labels = {'stopped': '未启动', 'starting': '启动中', 'running': '运行中', 'occupied': '启动失败（端口被其他程序占用）'}
+                    for key in ('editor', 'web'):
+                        if key not in self.local_busy:
+                            self.local_status[key].set(labels.get(value.get(key), '启动失败（状态未知）'))
+                elif kind == 'local_check_error':
+                    self.local_checking = False
+                    self._log('服务状态检查失败：' + value)
+                elif kind in ('local_done', 'local_error'):
+                    name, detail = value
+                    key = 'web' if name == 'stop_web' else name
+                    self.local_busy.discard(key)
+                    button = {'editor': self.editor_button, 'web': self.web_button, 'stop_web': self.stop_web_button}[name]
+                    button.configure(state='normal')
+                    self.local_status[key].set('启动失败' if kind == 'local_error' else '未启动' if name == 'stop_web' else '运行中')
+                    self._log(('错误：' if kind == 'local_error' else '') + detail)
+                    if kind == 'local_error':
+                        messagebox.showerror('本地服务操作失败', detail, parent=self.root)
+                    self._refresh_local(False)
         except queue.Empty:
             pass
         self.root.after(100, self._poll)

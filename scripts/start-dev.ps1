@@ -27,16 +27,22 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
   exit 1
 }
 
-$listener = Get-NetTCPConnection -State Listen -LocalPort $port -ErrorAction SilentlyContinue
-if ($listener) {
-  Write-Host "ERROR: Port $port is already in use. Close that program and retry." -ForegroundColor Red
+$status = & (Join-Path $PSScriptRoot 'local-dev-status.ps1') | ConvertFrom-Json
+if ($status.web -eq 'occupied') {
+  Write-Host "ERROR: Port $port is used by another program. Nothing was stopped." -ForegroundColor Red
   exit 2
 }
 
 $command = 'cd /d "' + $projectDir + '" && npm run dev -- --host 0.0.0.0 --port ' + $port
 # Keep the dev-server console visible so a real crash is diagnosable instead of
 # looking like an unexplained localhost outage in the browser.
-Start-Process -FilePath $env:ComSpec -ArgumentList '/k', $command | Out-Null
+if ($status.web -eq 'stopped') {
+  if (-not (Test-Path -LiteralPath (Join-Path $projectDir 'node_modules\vinext'))) {
+    Write-Host '错误：网页开发依赖缺失，请在项目目录安装 npm 依赖。' -ForegroundColor Red
+    exit 1
+  }
+  Start-Process -FilePath $env:ComSpec -ArgumentList '/k', $command | Out-Null
+}
 
 $ready = $false
 for ($i = 0; $i -lt 30; $i++) {
