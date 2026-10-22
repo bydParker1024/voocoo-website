@@ -1217,20 +1217,20 @@ export const brand: SiteContent["brand"] = {
 
 export const seo: SiteContent["seo"] = {
   "home": {
-    "title": "VooCoo 唯卡｜汽车漆面保护膜",
-    "description": "杭州唯卡科技有限公司主营汽车隔热膜、隐形车衣、改色膜、居家隔热膜、防护防爆膜、定制改色膜等业务。公司配备专业团队和先进设备，在汽车贴膜、改装升级领域具有国内领先的技术实力。",
+    "title": "唯卡车衣官网 - VooCoo唯卡隐形车衣｜汽车漆面保护膜",
+    "description": "VooCoo唯卡车衣官网，介绍唯卡隐形车衣、汽车漆面保护膜及汽车窗膜等现有产品，并展示车型案例、门店与品牌信息。",
     "canonical": "/",
     "ogImage": ""
   },
   "products": {
-    "title": "产品介绍｜VooCoo 唯卡",
-    "description": "了解 VooCoo 唯卡汽车漆面保护产品的开发阶段产品信息。",
+    "title": "唯卡车衣产品介绍｜VooCoo唯卡",
+    "description": "浏览 VooCoo唯卡隐形车衣、漆面保护膜与汽车窗膜产品，查看页面展示的系列、型号和产品信息。",
     "canonical": "/products/",
     "ogImage": ""
   },
   "cases": {
-    "title": "案例分享｜VooCoo 唯卡",
-    "description": "查看 VooCoo 唯卡汽车漆面保护膜应用案例页面。当前案例内容为开发阶段示例。",
+    "title": "唯卡车衣案例｜VooCoo唯卡",
+    "description": "查看 VooCoo唯卡车衣案例页面展示的车型、产品和图片；具体施工资料以各案例页面为准。",
     "canonical": "/cases/",
     "ogImage": ""
   },
@@ -1241,8 +1241,8 @@ export const seo: SiteContent["seo"] = {
     "ogImage": ""
   },
   "brand": {
-    "title": "品牌介绍｜VooCoo 唯卡",
-    "description": "杭州唯卡科技有限公司主营汽车隔热膜、隐形车衣、改色膜、居家隔热膜、防护防爆膜、定制改色膜等业务。公司配备专业团队和先进设备，在汽车贴膜、改装升级领域具有国内领先的技术实力。",
+    "title": "VooCoo唯卡品牌介绍｜唯卡车衣",
+    "description": "了解 VooCoo唯卡品牌、杭州唯卡科技有限公司及网站展示的汽车膜产品与服务信息。",
     "canonical": "/brand/",
     "ogImage": ""
   },

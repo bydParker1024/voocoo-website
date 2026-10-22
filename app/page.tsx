@@ -147,6 +147,7 @@ export default function Home() {
                 <div className="hero-copy">
                   <p className="hero-eyebrow" style={textStyle(`home.heroSlides.${sourceIndex}.eyebrow`, 11)}>{item.eyebrow}</p>
                   <Heading>
+                    {index === 0 && !item.title && !item.highlight && <span className="sr-only">唯卡车衣 VooCoo唯卡隐形车衣</span>}
                     <span style={heroTextStyle(`home.heroSlides.${sourceIndex}.title`, 72)}>{item.title}</span>
                     <strong style={heroTextStyle(`home.heroSlides.${sourceIndex}.highlight`, 72)}>{item.highlight}</strong>
                   </Heading>
