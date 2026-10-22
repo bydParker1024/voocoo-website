@@ -64,7 +64,13 @@ export async function validateRelease(root) {
   const robots = files.has('robots.txt') ? await readFile(path.join(root, 'robots.txt'), 'utf8') : '';
   if (/Disallow:\s*\/\s*(?:$|\r?\n)/i.test(robots)) errors.push('robots.txt blocks the site');
   const sitemap = files.has('sitemap.xml') ? await readFile(path.join(root, 'sitemap.xml'), 'utf8') : '';
-  if (!/<urlset\b[^>]*xmlns=["']http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9["']/i.test(sitemap) || !/<loc>\/[^<]*<\/loc>/i.test(sitemap)) errors.push('sitemap.xml is not a valid site-relative sitemap');
+  const locations = [...sitemap.matchAll(/<loc>([^<]*)<\/loc>/gi)].map(([, url]) => url);
+  if (!/<urlset\b[^>]*xmlns=["']http:\/\/www\.sitemaps\.org\/schemas\/sitemap\/0\.9["']/i.test(sitemap) || !locations.length || locations.some((url) => !url.startsWith('https://www.wkcheyi.com/'))) errors.push('sitemap.xml must contain absolute HTTPS URLs on www.wkcheyi.com');
+  for (const url of locations) {
+    if (!url.startsWith('https://www.wkcheyi.com/')) continue;
+    const route = url.slice('https://www.wkcheyi.com/'.length).replace(/\/$/, '');
+    if (!files.has(route ? `${route}/index.html` : 'index.html')) errors.push(`sitemap.xml lists a missing page: ${url}`);
+  }
   if (errors.length) throw new Error('Release validation failed:\n' + [...new Set(errors)].join('\n'));
   const bytes = (await Promise.all([...files].map(f => stat(path.join(root, f))))).reduce((n, s) => n + s.size, 0);
   console.log(`PASS: ${files.size} files, ${references} resource references, ${(bytes / 1048576).toFixed(2)} MiB; HTML/SEO/private-file checks passed.`);

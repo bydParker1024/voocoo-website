@@ -1,9 +1,16 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>/</loc></url>
-  <url><loc>/products/</loc></url>
-  <url><loc>/cases/</loc></url>
-  <url><loc>/stores/</loc></url>
-  <url><loc>/brand/</loc></url>
-  <url><loc>/contact/</loc></url>
+  <url><loc>https://www.wkcheyi.com/</loc></url>
+  <url><loc>https://www.wkcheyi.com/products/</loc></url>
+  <url><loc>https://www.wkcheyi.com/cases/</loc></url>
+  <url><loc>https://www.wkcheyi.com/cases/daily/</loc></url>
+  <url><loc>https://www.wkcheyi.com/cases/performance/</loc></url>
+  <url><loc>https://www.wkcheyi.com/cases/suv/</loc></url>
+  <url><loc>https://www.wkcheyi.com/cases/cases-1/</loc></url>
+  <url><loc>https://www.wkcheyi.com/cases/cases-2/</loc></url>
+  <url><loc>https://www.wkcheyi.com/cases/cases-3/</loc></url>
+  <url><loc>https://www.wkcheyi.com/cases/cases-4/</loc></url>
+  <url><loc>https://www.wkcheyi.com/stores/</loc></url>
+  <url><loc>https://www.wkcheyi.com/brand/</loc></url>
+  <url><loc>https://www.wkcheyi.com/contact/</loc></url>
 </urlset>
