@@ -10,6 +10,7 @@ import {
 } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
+import sharp from 'sharp';
 import { pathToFileURL } from 'node:url';
 import {
   project,
@@ -231,6 +232,10 @@ export async function startEditor(port = 4310) {
           const name = `${body.name}${i === 1 ? '' : `-${i}`}.${ext}`;
           try {
             await writeFile(path.join(dir, name), bytes, { flag: 'wx' });
+            if (['png', 'jpg', 'jpeg', 'webp', 'avif'].includes(ext)) {
+              const previewName = name.replace(/\.(?:png|jpe?g|webp|avif)$/i, '.preview.webp');
+              await sharp(bytes).rotate().resize({ width: 720, height: 720, fit: 'inside', withoutEnlargement: true }).webp({ quality: 78, effort: 4 }).toFile(path.join(dir, previewName));
+            }
             return json({
               path: `/assets/content/${name}`,
               size: bytes.length,
