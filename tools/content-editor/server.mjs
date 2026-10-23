@@ -276,10 +276,13 @@ export async function startEditor(port = 4310) {
         const target = await assetFile(body.path);
         const trash = path.join(backups, 'assets');
         await mkdir(trash, { recursive: true });
-        await rename(
-          target,
-          path.join(trash, `${Date.now()}-${path.basename(target)}`),
-        );
+        const removedAt = Date.now();
+        await rename(target, path.join(trash, `${removedAt}-${path.basename(target)}`));
+        if (body.path.startsWith('/assets/content/') && /\.(?:png|jpe?g|webp|avif)$/i.test(target)) {
+          const preview = target.replace(/\.(?:png|jpe?g|webp|avif)$/i, '.preview.webp');
+          if (preview !== target && await stat(preview).catch(() => null))
+            await rename(preview, path.join(trash, `${removedAt}-${path.basename(preview)}`));
+        }
         return json({ ok: true });
       }
       json({ error: 'Not found' }, 404);
