@@ -59,13 +59,18 @@ export default defineConfig(async () => {
     plugins: [
       {
         name: 'customer-content', enforce: 'pre',
-        resolveId(id, importer) {
+        async load(id) {
+          const normalized = id.split('?')[0].replaceAll('\\', '/');
           const names = ['site-data', 'case-summaries', 'home-case-summaries', 'case-image-metadata'];
-          const name = id.replace(/\.ts$/, '').split('/').pop();
-          if (names.includes(name || '') && (id.startsWith('@/content/') || id.startsWith('.') && importer?.replaceAll('\\', '/').includes('/content/'))) return path.join(dataRoot, 'content', name + '.ts');
+          for (const name of names) {
+            if (normalized === path.join(process.cwd(), 'content', name + '.ts').replaceAll('\\', '/')) {
+              const file = path.join(dataRoot, 'content', name + '.ts');
+              this.addWatchFile(file);
+              return await (await import('node:fs/promises')).readFile(file, 'utf8');
+            }
+          }
         },
-      },
-      vinext(),
+      },      vinext(),
       {
         name: 'production-browser-origin',
         apply: 'build',
