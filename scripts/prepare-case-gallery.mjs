@@ -1,8 +1,9 @@
+import { dataRoot } from './data-paths.mjs';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const project = path.resolve(import.meta.dirname, '..');
+const project = dataRoot;
 const source = await readFile(path.join(project, 'content/site-data.ts'), 'utf8');
 const cases = source.slice(source.indexOf('export const cases:'));
 const urls = [...new Set(cases.match(/\/assets\/[\w./-]+\.(?:jpe?g|png|webp|avif)/gi) || [])];

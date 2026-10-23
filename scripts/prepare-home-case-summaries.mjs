@@ -1,7 +1,8 @@
+import { dataRoot } from './data-paths.mjs';
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
-const root = path.resolve(import.meta.dirname, '..');
+const root = dataRoot;
 const source = await readFile(path.join(root, 'content/case-summaries.ts'), 'utf8');
 const declaration = 'export const caseSummaries: CaseSummary[] = ';
 const start = source.indexOf(declaration);

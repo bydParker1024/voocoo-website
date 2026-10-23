@@ -10,9 +10,10 @@ import {
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 
-const defaultProject = path.resolve(import.meta.dirname, '../..');
+import { dataRoot, programRoot } from '../../scripts/data-paths.mjs';
+const defaultProject = dataRoot;
 export const project = path.resolve(
-  process.env.CONTENT_EDITOR_PROJECT || defaultProject,
+  defaultProject,
 );
 export const source = path.join(project, 'content/site-data.ts');
 const summariesSource = path.join(project, 'content/case-summaries.ts');
@@ -96,11 +97,16 @@ export function serialize(data, declarations) {
 function serializeCaseSummaries(cases) {
   const summaries = cases.map(({ id, title, vehicle, productId, brandId, model, date, constructionDate, images, previewImages, visible, featured }) => ({
     id, title, vehicle, productId, brandId, model, date, constructionDate,
-    coverImage: previewImages[0] || images[0] || '',
-    previewImages: (previewImages.length ? previewImages : images).slice(0, 3),
+    coverImage: previewImages[0] || previewPath(images[0]) || '',
+    previewImages: (previewImages.length ? previewImages : images).slice(0, 3).map(previewPath),
     photoCount: images.length, visible, featured: Boolean(featured),
   }));
   return `export type CaseSummary = {\n  id: string; title: string; vehicle: string; productId: string; brandId: string;\n  model: string; date: string; constructionDate: string; coverImage: string;\n  previewImages: string[]; photoCount: number; visible: boolean; featured: boolean;\n};\n\n// Generated from content/site-data.ts by the local content editor. Keep only\n// fields needed by client-rendered case cards and the homepage.\nexport const caseSummaries: CaseSummary[] = ${JSON.stringify(summaries, null, 2)};\n`;
+}
+function previewPath(url = '') {
+  return url.startsWith('/assets/content/') && !/^https?:\/\//.test(url)
+    ? url.replace(/\.(?:jpe?g|png|webp|avif)$/i, '.preview.webp')
+    : url;
 }
 export async function read() {
   const text = await readFile(source, 'utf8');
@@ -337,8 +343,10 @@ export async function save(data, expected, { beforeRename } = {}) {
     };
     const host = ts.createCompilerHost(options);
     const originalRead = host.readFile.bind(host);
+    const originalExists = host.fileExists.bind(host);
+    host.fileExists = filename => path.resolve(filename) === path.join(project, 'content/types.ts') || originalExists(filename);
     host.readFile = (filename) =>
-      path.resolve(filename) === source ? text : originalRead(filename);
+      path.resolve(filename) === source ? text : path.resolve(filename) === path.join(project, 'content/types.ts') ? originalRead(path.join(programRoot, 'content/types.ts')) : originalRead(filename);
     const diagnostics = ts.getPreEmitDiagnostics(
       ts.createProgram([source], options, host),
     );

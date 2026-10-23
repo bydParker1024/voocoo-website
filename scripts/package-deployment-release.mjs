@@ -1,3 +1,4 @@
+import { publicRoot } from './data-paths.mjs';
 import { cp, mkdir, readdir, rm, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { validateRelease } from './validate-release.mjs';
@@ -42,7 +43,7 @@ try {
       await cp(file, path.join(route, 'index.html'));
     }
   }
-  await cp(path.join(project, 'public', '404.html'), path.join(staging, '404.html'));
+  await cp(path.join(publicRoot, '404.html'), path.join(staging, '404.html'));
   await optimizeReleaseImages(staging);
   await validateRelease(staging);
   await mkdir(releaseRoot, { recursive: true });

@@ -1,8 +1,9 @@
+import { publicRoot } from './data-paths.mjs';
 import { mkdir, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
 
-const assets = path.resolve(import.meta.dirname, '../public/assets/content');
+const assets = path.join(publicRoot, 'assets/content');
 const files = (await readdir(assets)).filter((name) => /^home-hero-slides-\d+-(?:desktop|mobile)-image\.jpg$/.test(name));
 const widths = [480, 768, 1280, 1920];
 

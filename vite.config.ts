@@ -1,3 +1,5 @@
+import { dataRoot, publicRoot } from './scripts/data-paths.mjs';
+import path from 'node:path';
 import { sites } from '@openai/sites-vite-plugin';
 import tailwindcss from '@tailwindcss/postcss';
 import vinext from 'vinext';
@@ -45,14 +47,24 @@ export default defineConfig(async () => {
   const { cloudflare } = await import('@cloudflare/vite-plugin');
 
   return {
+    publicDir: publicRoot,
     css: { postcss: { plugins: [tailwindcss()] } },
     server: {
+      fs: { allow: [process.cwd(), dataRoot] },
       host: '0.0.0.0',
       port: 3000,
       strictPort: true,
       ...(isCodexSeatbeltSandbox ? { watch: { useFsEvents: false, usePolling: true } } : {}),
     },
     plugins: [
+      {
+        name: 'customer-content', enforce: 'pre',
+        resolveId(id, importer) {
+          const names = ['site-data', 'case-summaries', 'home-case-summaries', 'case-image-metadata'];
+          const name = id.replace(/\.ts$/, '').split('/').pop();
+          if (names.includes(name || '') && (id.startsWith('@/content/') || id.startsWith('.') && importer?.replaceAll('\\', '/').includes('/content/'))) return path.join(dataRoot, 'content', name + '.ts');
+        },
+      },
       vinext(),
       {
         name: 'production-browser-origin',
