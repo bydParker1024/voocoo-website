@@ -123,9 +123,9 @@ export const home: SiteContent["home"] = {
     {
       "id": "ocean",
       "eyebrow": "",
-      "title": "",
+      "title": "唯卡车衣",
       "highlight": "",
-      "description": "\n",
+      "description": "VooCoo 唯卡｜隐形车衣、汽车漆面保护膜与汽车窗膜",
       "desktopImage": "/assets/content/home-hero-slides-0-desktop-image.jpg",
       "mobileImage": "/assets/content/home-hero-slides-0-mobile-image.jpg",
       "ctaPrimary": "探索产品",
@@ -1020,7 +1020,7 @@ export const cases: SiteContent["cases"] = [
     "model": "Z7",
     "date": "",
     "constructionDate": "2026.08",
-    "description": "当前为开发阶段内容占位，正式车辆、施工信息与图片由客户后续提供。",
+    "description": "尚界 Z7 · V200",
     "images": [
       "/assets/content/case-3-1.jpg",
       "/assets/content/case-3-3.jpg",

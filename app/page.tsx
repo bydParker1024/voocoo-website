@@ -146,15 +146,17 @@ export default function Home() {
                 <div className="hero-shade" />
                 <div className="hero-copy">
                   <p className="hero-eyebrow" style={textStyle(`home.heroSlides.${sourceIndex}.eyebrow`, 11)}>{item.eyebrow}</p>
-                  <Heading>
-                    {index === 0 && !item.title && !item.highlight && <span className="sr-only">唯卡车衣 VooCoo唯卡隐形车衣</span>}
-                    <span style={heroTextStyle(`home.heroSlides.${sourceIndex}.title`, 72)}>{item.title}</span>
-                    <strong style={heroTextStyle(`home.heroSlides.${sourceIndex}.highlight`, 72)}>{item.highlight}</strong>
-                  </Heading>
+                  {(index === 0 || item.title?.trim() || item.highlight?.trim()) && (
+                    <Heading>
+                      {index === 0 && !item.title?.trim() && !item.highlight?.trim() && <span className="sr-only">唯卡车衣 VooCoo唯卡隐形车衣</span>}
+                      {item.title?.trim() && <span style={heroTextStyle(`home.heroSlides.${sourceIndex}.title`, 72)}>{item.title}</span>}
+                      {item.highlight?.trim() && <strong style={heroTextStyle(`home.heroSlides.${sourceIndex}.highlight`, 72)}>{item.highlight}</strong>}
+                    </Heading>
+                  )}
                   {item.subtitle && (
                     <p className="hero-subtitle" style={textStyle(`home.heroSlides.${sourceIndex}.subtitle`, 18)}>{item.subtitle}</p>
                   )}
-                  <p className="hero-subtitle" style={textStyle(`home.heroSlides.${sourceIndex}.description`, 18)}>{item.description}</p>
+                  {item.description?.trim() && <p className="hero-subtitle" style={textStyle(`home.heroSlides.${sourceIndex}.description`, 18)}>{item.description}</p>}
                 </div>
               </a>
             );
