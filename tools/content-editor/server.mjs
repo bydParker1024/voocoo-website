@@ -83,7 +83,7 @@ export async function startEditor(port = 4310) {
       );
       const url = new URL(req.url, `http://${host}`);
       if (req.method === 'GET') {
-        if (url.pathname === '/api/health') return json({ ok: true, version: editorVersion });
+        if (url.pathname === '/api/health') return json({ ok: true, version: editorVersion, dataRoot: project });
         if (url.pathname === '/api/content') {
           const current = await read();
           return json({

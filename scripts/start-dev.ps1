@@ -1,20 +1,26 @@
 ﻿$ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'local-web-service.ps1')
+$nodeHome = Join-Path $projectDir 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
+if (Test-Path -LiteralPath (Join-Path $nodeHome 'node.exe')) { $env:PATH = "$nodeHome;$env:PATH" }
+$node = (Get-Command node.exe -ErrorAction Stop).Source
 $existing = Get-PhaseWebState
 if ($existing.web -eq 'invalid') { throw '网页进程记录无效，请检查 scripts/.local-web-state.json；未停止任何进程。' }
 if ($existing.web -eq 'running') {
+  $selectedRoot = (& $node --input-type=module -e "import { dataRoot } from './scripts/data-paths.mjs'; process.stdout.write(dataRoot)" 2>&1 | Out-String).Trim()
+  if ($LASTEXITCODE -ne 0) { throw "客户数据目录无效：$selectedRoot" }
+  $runningRoot = (Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json).dataRoot
+  if ($runningRoot -ne $selectedRoot) { throw "网页正在使用其他或未知数据目录：$runningRoot。请先停止网页。" }
   $url = "http://127.0.0.1:$($existing.port)/"
   if (-not $env:WEIKA_NO_OPEN) { Start-Process $url | Out-Null }
   Write-Host "当前项目网页已运行：$url"
   exit 0
 }
 if ($existing.web -eq 'starting') { throw "当前项目网页仍在启动：端口 $($existing.port)，请稍后重试。" }
-$nodeHome = Join-Path $projectDir 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
-if (Test-Path -LiteralPath (Join-Path $nodeHome 'node.exe')) { $env:PATH = "$nodeHome;$env:PATH" }
-$node = (Get-Command node.exe -ErrorAction Stop).Source
 $npm = (Get-Command npm.cmd -ErrorAction Stop).Source
 $cli = Join-Path $projectDir 'node_modules\vinext\dist\cli.js'
 if (-not (Test-Path -LiteralPath $cli)) { throw "网页依赖缺失：$cli" }
+$dataRoot = (& $node --input-type=module -e "import { dataRoot } from './scripts/data-paths.mjs'; process.stdout.write(dataRoot)" 2>&1 | Out-String).Trim()
+if ($LASTEXITCODE -ne 0) { throw "客户数据目录无效：$dataRoot" }
 $port = $null
 for ($candidate=3100; $candidate -le 3199; $candidate++) {
   $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback,$candidate)
@@ -28,7 +34,7 @@ $logOut = Join-Path $PSScriptRoot '.local-web-stdout.log'
 $logErr = Join-Path $PSScriptRoot '.local-web-stderr.log'
 $process = Start-Process -FilePath $node -ArgumentList @('"'+$cli+'"','dev','--host','127.0.0.1','--port',[string]$port) -WorkingDirectory $projectDir -WindowStyle Hidden -RedirectStandardOutput $logOut -RedirectStandardError $logErr -PassThru
 try {
-  $stateJson = @{project=$projectDir;port=$port;pid=$process.Id;started=$process.StartTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')} | ConvertTo-Json -Compress
+  $stateJson = @{project=$projectDir;port=$port;pid=$process.Id;started=$process.StartTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ');dataRoot=$dataRoot} | ConvertTo-Json -Compress
   [System.IO.File]::WriteAllText($stateFile, $stateJson, [System.Text.UTF8Encoding]::new($false))
   $url = "http://127.0.0.1:$port/"
   for ($i=0; $i -lt 30; $i++) {

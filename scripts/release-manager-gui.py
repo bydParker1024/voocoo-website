@@ -26,6 +26,58 @@ SETTINGS = STATE / 'gui-settings.json'
 DOC = PROJECT / '增量Release操作说明.md'
 VERSION = re.compile(r'^v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?$', re.I)
 NODE_HOME = PROJECT / 'tools/node22/node-v22.23.2-win-x64/node-v22.23.2-win-x64'
+DATA_SETTINGS = Path(os.environ.get('APPDATA', str(Path.home() / 'AppData/Roaming'))) / 'VooCoo' / 'Weika' / 'customer-data.json'
+
+
+def validate_customer_root(text, write_check=False):
+    value = Path(text.strip()).expanduser()
+    if not value.is_absolute():
+        raise ValueError(f'客户数据目录必须是绝对路径：{text}')
+    root = value
+    try:
+        root = value.resolve(strict=True)
+        if root == PROJECT.resolve() or PROJECT.resolve() in root.parents:
+            raise ValueError('客户数据目录不能位于程序目录中')
+        required = ('content/site-data.ts', 'content/case-summaries.ts', 'content/home-case-summaries.ts', 'content/case-image-metadata.ts', 'public/robots.txt', 'public/sitemap.xml')
+        for name in required:
+            with (root / name).open('rb') as source:
+                source.read(1)
+        for name in ('public/assets/content', 'public/assets/products', 'public/assets/videos'):
+            if not (root / name).is_dir():
+                raise ValueError(f'缺少 {name} 目录')
+        if write_check:
+            with tempfile.NamedTemporaryFile(prefix='.weika-data-check-', dir=root, delete=True):
+                pass
+    except (OSError, ValueError) as error:
+        raise ValueError(f'客户数据目录无效或不可访问：{root}（{error}）') from error
+    return root
+
+
+def current_customer_root():
+    override = os.environ.get('WEIKA_DATA_ROOT', '').strip()
+    if override:
+        return validate_customer_root(override), '环境变量 WEIKA_DATA_ROOT'
+    if not DATA_SETTINGS.is_file():
+        return None, '尚未配置'
+    try:
+        saved = json.loads(DATA_SETTINGS.read_text(encoding='utf-8'))
+        if not isinstance(saved, dict) or saved.get('version') != 1 or not isinstance(saved.get('dataRoot'), str):
+            raise ValueError('配置格式无效')
+        return validate_customer_root(saved['dataRoot']), '已保存配置'
+    except (OSError, ValueError) as error:
+        raise ValueError(f'客户数据目录配置无效：{DATA_SETTINGS}（{error}）；不会回退到程序目录') from error
+
+
+def save_customer_root(root):
+    selected = validate_customer_root(str(root), write_check=True)
+    DATA_SETTINGS.parent.mkdir(parents=True, exist_ok=True)
+    temporary = DATA_SETTINGS.with_suffix('.json.tmp')
+    try:
+        temporary.write_text(json.dumps({'version': 1, 'dataRoot': str(selected)}, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        temporary.replace(DATA_SETTINGS)
+    finally:
+        temporary.unlink(missing_ok=True)
+    return selected
 
 
 def valid_version(value):
@@ -180,7 +232,9 @@ class Manager:
         self.local_busy = set()
         self.local_checking = False
         self.local_status = {key: tk.StringVar(value='未启动') for key in ('editor', 'web')}
+        self.customer_root_text = tk.StringVar()
         self._layout()
+        self.refresh_customer_root()
         self.refresh()
         self.root.after(100, self._poll)
         self.root.after(200, self._refresh_local)
@@ -212,15 +266,20 @@ class Manager:
         local = ttk.LabelFrame(outer, text='本地开发与测试', padding=8)
         local.pack(fill='x', pady=(10, 0))
         self.editor_button = ttk.Button(local, text='启动内容编辑器', command=lambda: self._local_action('editor'))
+        self.stop_editor_button = ttk.Button(local, text='停止内容编辑器', command=lambda: self._local_action('stop_editor'))
         self.web_button = ttk.Button(local, text='启动唯卡网页', command=lambda: self._local_action('web'))
         self.stop_web_button = ttk.Button(local, text='停止唯卡网页', command=lambda: self._local_action('stop_web'))
-        for column, button in enumerate((self.editor_button, self.web_button, self.stop_web_button)):
+        for column, button in enumerate((self.editor_button, self.stop_editor_button, self.web_button, self.stop_web_button)):
             button.grid(row=0, column=column, padx=4, pady=3, sticky='ew')
             local.columnconfigure(column, weight=1)
         ttk.Label(local, text='内容编辑器：').grid(row=1, column=0, sticky='e')
         ttk.Label(local, textvariable=self.local_status['editor']).grid(row=1, column=1, sticky='w')
         ttk.Label(local, text='唯卡网页：').grid(row=2, column=0, sticky='e')
         ttk.Label(local, textvariable=self.local_status['web']).grid(row=2, column=1, sticky='w')
+        ttk.Label(local, text='客户数据目录：').grid(row=3, column=0, sticky='e')
+        ttk.Label(local, textvariable=self.customer_root_text, wraplength=640).grid(row=3, column=1, columnspan=2, sticky='w')
+        ttk.Button(local, text='选择数据目录', command=self.select_customer_root).grid(row=4, column=0, padx=4, pady=3, sticky='ew')
+        ttk.Button(local, text='打开数据目录', command=self.open_customer_root).grid(row=4, column=1, padx=4, pady=3, sticky='ew')
         history = ttk.LabelFrame(outer, text='历史 Release', padding=8)
         history.pack(fill='both', expand=True, pady=(12, 8))
         columns = ('version', 'kind', 'from', 'time', 'size', 'status')
@@ -621,8 +680,59 @@ class Manager:
         except Exception as error:
             messagebox.showerror('无法打开', str(error), parent=self.root)
 
+    def refresh_customer_root(self, status=None):
+        try:
+            folder, source = current_customer_root()
+            label = f'{folder}（{source}）' if folder else f'尚未选择；配置将保存到 {DATA_SETTINGS}'
+        except ValueError as error:
+            label = str(error)
+        if status:
+            for key, name in (('editor', '编辑器'), ('web', '网页')):
+                if status.get(key) == 'running':
+                    label += f"；{name}正在使用：{status.get(key + 'DataRoot') or '旧版进程无法确认，请重启'}"
+        self.customer_root_text.set(label)
+
+    def open_customer_root(self):
+        try:
+            folder, _ = current_customer_root()
+            if not folder:
+                raise ValueError('尚未选择客户数据目录')
+            self.open_path(folder)
+        except ValueError as error:
+            messagebox.showerror('无法打开数据目录', str(error), parent=self.root)
+
+    def select_customer_root(self):
+        if self.busy or self.local_busy:
+            messagebox.showerror('暂不能切换', '请等待当前操作结束。', parent=self.root)
+            return
+        if os.environ.get('WEIKA_DATA_ROOT', '').strip():
+            messagebox.showerror('环境变量优先', '当前管理器设置了 WEIKA_DATA_ROOT。请先移除该环境变量并重新打开管理器，再选择持久数据目录。', parent=self.root)
+            return
+        try:
+            status = json.loads(self._powershell(PROJECT / 'scripts' / 'local-dev-status.ps1'))
+            if status.get('editor') != 'stopped' or status.get('web') != 'stopped':
+                raise ValueError('请先关闭内容编辑器并在管理器中停止网页，再切换数据目录。正在运行的服务不会自动改用新目录。')
+            try:
+                current, _ = current_customer_root()
+            except ValueError:
+                current = None
+            selected = filedialog.askdirectory(parent=self.root, initialdir=str(current or PROJECT.parent), title='选择已有客户数据目录')
+            if not selected:
+                return
+            folder = validate_customer_root(selected, write_check=True)
+            if not messagebox.askyesno('切换客户数据目录', f'将读取已有目录：\n{folder}\n\n不会复制、清空或覆盖目录中的客户数据。确认保存此选择？', parent=self.root):
+                return
+            status = json.loads(self._powershell(PROJECT / 'scripts' / 'local-dev-status.ps1'))
+            if status.get('editor') != 'stopped' or status.get('web') != 'stopped':
+                raise ValueError('选择期间本地服务已启动。请先停止编辑器和网页，再重新选择。')
+            save_customer_root(folder)
+            self.refresh_customer_root()
+            self._log(f'客户数据目录已选择：{folder}。请启动编辑器和网页。')
+        except Exception as error:
+            messagebox.showerror('选择数据目录失败', str(error), parent=self.root)
+
     def _local_script(self, name):
-        scripts = {'editor': 'start-editor.ps1', 'web': 'start-dev.ps1', 'stop_web': 'stop-dev.ps1'}
+        scripts = {'editor': 'start-editor.ps1', 'stop_editor': 'stop-editor.ps1', 'web': 'start-dev.ps1', 'stop_web': 'stop-dev.ps1'}
         return PROJECT / 'scripts' / scripts[name]
 
     def _powershell(self, script):
@@ -651,12 +761,12 @@ class Manager:
             self.root.after(5000, self._refresh_local)
 
     def _local_action(self, name):
-        key = 'web' if name == 'stop_web' else name
+        key = name.removeprefix('stop_')
         if key in self.local_busy:
             return
         self.local_busy.add(key)
-        self.local_status[key].set('启动中' if name != 'stop_web' else '停止中')
-        buttons = {'editor': self.editor_button, 'web': self.web_button, 'stop_web': self.stop_web_button}
+        self.local_status[key].set('停止中' if name.startswith('stop_') else '启动中')
+        buttons = {'editor': self.editor_button, 'stop_editor': self.stop_editor_button, 'web': self.web_button, 'stop_web': self.stop_web_button}
         buttons[name].configure(state='disabled')
         def run():
             try:
@@ -694,6 +804,7 @@ class Manager:
                     messagebox.showerror('操作失败', f'{value}\n请检查日志、输出目录和部署版本记录后处理。', parent=self.root)
                 elif kind == 'local_status':
                     self.local_checking = False
+                    self.refresh_customer_root(value)
                     labels = {'stopped': '未启动', 'starting': '启动中', 'running': '运行中', 'occupied': '启动失败（端口被其他程序占用）'}
                     for key in ('editor', 'web'):
                         if key not in self.local_busy:
@@ -706,11 +817,11 @@ class Manager:
                     self._log('服务状态检查失败：' + value)
                 elif kind in ('local_done', 'local_error'):
                     name, detail = value
-                    key = 'web' if name == 'stop_web' else name
+                    key = name.removeprefix('stop_')
                     self.local_busy.discard(key)
-                    button = {'editor': self.editor_button, 'web': self.web_button, 'stop_web': self.stop_web_button}[name]
+                    button = {'editor': self.editor_button, 'stop_editor': self.stop_editor_button, 'web': self.web_button, 'stop_web': self.stop_web_button}[name]
                     button.configure(state='normal')
-                    self.local_status[key].set('启动失败' if kind == 'local_error' else '未启动' if name == 'stop_web' else '运行中')
+                    self.local_status[key].set('启动失败' if kind == 'local_error' else '未启动' if name.startswith('stop_') else '运行中')
                     self._log(('错误：' if kind == 'local_error' else '') + detail)
                     if kind == 'local_error':
                         messagebox.showerror('本地服务操作失败', detail, parent=self.root)

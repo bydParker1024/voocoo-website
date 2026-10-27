@@ -18,4 +18,13 @@ function Get-EditorState {
   return 'starting'
 }
 $web = Get-PhaseWebState
-[pscustomobject]@{ editor=Get-EditorState; web=$web.web; webPort=$web.port; webUrl=if($web.port){"http://127.0.0.1:$($web.port)/"}else{$null} } | ConvertTo-Json -Compress
+$editor = Get-EditorState
+$editorRoot = $null
+if ($editor -eq 'running') {
+  try { $editorRoot = (Invoke-RestMethod -Uri 'http://127.0.0.1:4310/api/health' -TimeoutSec 2).dataRoot } catch { }
+}
+$webRoot = $null
+if ($web.web -eq 'running' -and (Test-Path -LiteralPath $stateFile)) {
+  try { $webRoot = (Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json).dataRoot } catch { }
+}
+[pscustomobject]@{ editor=$editor; editorDataRoot=$editorRoot; web=$web.web; webDataRoot=$webRoot; webPort=$web.port; webUrl=if($web.port){"http://127.0.0.1:$($web.port)/"}else{$null} } | ConvertTo-Json -Compress
