@@ -10,6 +10,7 @@ import {
 } from 'node:fs/promises';
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
+import { programRoot } from '../../scripts/data-paths.mjs';
 import sharp from 'sharp';
 import { pathToFileURL } from 'node:url';
 import {
@@ -93,10 +94,13 @@ export async function startEditor(port = 4310) {
         }
         if (url.pathname === '/api/preview') {
           try {
-            const r = await fetch('http://127.0.0.1:3000/', {
+            const state = JSON.parse((await readFile(path.join(programRoot, 'scripts/.local-web-state.json'), 'utf8')).replace(/^\uFEFF/, ''));
+            if (state.project !== programRoot || !Number.isInteger(state.port) || state.port < 3100 || state.port > 3199) throw Error('网页状态无效');
+            const previewUrl = `http://127.0.0.1:${state.port}/`;
+            const r = await fetch(previewUrl, {
               signal: AbortSignal.timeout(4000),
             });
-            return json({ available: r.ok, url: 'http://127.0.0.1:3000/' });
+            return json({ available: r.ok, url: previewUrl });
           } catch {
             return json({ available: false });
           }

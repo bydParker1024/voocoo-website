@@ -1,74 +1,51 @@
 ﻿$ErrorActionPreference = 'Stop'
-$projectDir = Split-Path -Parent $PSScriptRoot
-$existingNode = Join-Path $projectDir 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
-if (Test-Path -LiteralPath (Join-Path $existingNode 'node.exe')) { $env:PATH = "$existingNode;$env:PATH" }
-$port = 3000
-$url = "http://localhost:$port/"
-$lanIp = $null
-$networkConfigs = Get-NetIPConfiguration | Where-Object {
-  $_.IPv4Address -and $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up'
-} | Sort-Object @{ Expression = {
-  if ($_.InterfaceAlias -match 'Wi-?Fi|Wireless|WLAN') { 0 }
-  elseif ($_.InterfaceAlias -match 'Ethernet') { 1 }
-  else { 2 }
-} }
-foreach ($config in $networkConfigs) {
-  $candidate = $config.IPv4Address.IPAddress | Where-Object {
-    $_ -match '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[0-1])\.)'
-  } | Select-Object -First 1
-  if ($candidate) {
-    $lanIp = $candidate
-    break
-  }
+. (Join-Path $PSScriptRoot 'local-web-service.ps1')
+$existing = Get-PhaseWebState
+if ($existing.web -eq 'invalid') { throw '网页进程记录无效，请检查 scripts/.local-web-state.json；未停止任何进程。' }
+if ($existing.web -eq 'running') {
+  $url = "http://127.0.0.1:$($existing.port)/"
+  if (-not $env:WEIKA_NO_OPEN) { Start-Process $url | Out-Null }
+  Write-Host "当前项目网页已运行：$url"
+  exit 0
 }
-
-if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-  Write-Host 'ERROR: Node.js 22 or later was not found.' -ForegroundColor Red
-  exit 1
+if ($existing.web -eq 'starting') { throw "当前项目网页仍在启动：端口 $($existing.port)，请稍后重试。" }
+$nodeHome = Join-Path $projectDir 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
+if (Test-Path -LiteralPath (Join-Path $nodeHome 'node.exe')) { $env:PATH = "$nodeHome;$env:PATH" }
+$node = (Get-Command node.exe -ErrorAction Stop).Source
+$npm = (Get-Command npm.cmd -ErrorAction Stop).Source
+$cli = Join-Path $projectDir 'node_modules\vinext\dist\cli.js'
+if (-not (Test-Path -LiteralPath $cli)) { throw "网页依赖缺失：$cli" }
+$port = $null
+for ($candidate=3100; $candidate -le 3199; $candidate++) {
+  $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback,$candidate)
+  try { $probe.Start(); $port=$candidate; break } catch [System.Net.Sockets.SocketException] { } finally { $probe.Stop() }
 }
-
-$status = & (Join-Path $PSScriptRoot 'local-dev-status.ps1') | ConvertFrom-Json
-if ($status.web -eq 'occupied') {
-  Write-Host "ERROR: Port $port is used by another program. Nothing was stopped." -ForegroundColor Red
-  exit 2
-}
-
-$command = 'cd /d "' + $projectDir + '" && npm run dev -- --host 0.0.0.0 --port ' + $port
-# Keep the dev-server console visible so a real crash is diagnosable instead of
-# looking like an unexplained localhost outage in the browser.
-if ($status.web -eq 'stopped') {
-  if (-not (Test-Path -LiteralPath (Join-Path $projectDir 'node_modules\vinext'))) {
-    Write-Host '错误：网页开发依赖缺失，请在项目目录安装 npm 依赖。' -ForegroundColor Red
-    exit 1
-  }
-  Start-Process -FilePath $env:ComSpec -ArgumentList '/k', $command | Out-Null
-}
-
-$ready = $false
-for ($i = 0; $i -lt 30; $i++) {
-  try {
-    $response = Invoke-WebRequest -UseBasicParsing -Uri $url -TimeoutSec 1
-    if ($response.StatusCode -ge 200 -and $response.StatusCode -lt 400) {
-      $ready = $true
-      break
+if (-not $port) { throw '3100–3199 均已占用，请关闭不需要的程序后重试。' }
+Push-Location $projectDir
+try { & $npm run predev; if ($LASTEXITCODE -ne 0) { throw "网页预处理失败（退出码 $LASTEXITCODE）。" } } finally { Pop-Location }
+$env:WEIKA_WEB_PORT = [string]$port
+$logOut = Join-Path $PSScriptRoot '.local-web-stdout.log'
+$logErr = Join-Path $PSScriptRoot '.local-web-stderr.log'
+$process = Start-Process -FilePath $node -ArgumentList @('"'+$cli+'"','dev','--host','127.0.0.1','--port',[string]$port) -WorkingDirectory $projectDir -WindowStyle Hidden -RedirectStandardOutput $logOut -RedirectStandardError $logErr -PassThru
+try {
+  $stateJson = @{project=$projectDir;port=$port;pid=$process.Id;started=$process.StartTime.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')} | ConvertTo-Json -Compress
+  [System.IO.File]::WriteAllText($stateFile, $stateJson, [System.Text.UTF8Encoding]::new($false))
+  $url = "http://127.0.0.1:$port/"
+  for ($i=0; $i -lt 30; $i++) {
+    $process.Refresh()
+    if ($process.HasExited) { throw "网页进程退出（代码 $($process.ExitCode)）：$(Get-Content -LiteralPath $logErr -Tail 8 -ErrorAction SilentlyContinue | Out-String)" }
+    $status=Get-PhaseWebState
+    if ($status.web -eq 'running') {
+      if (-not $env:WEIKA_NO_OPEN) { Start-Process $url | Out-Null }
+      Write-Host "当前项目网页正在运行：$url"
+      exit 0
     }
-  } catch {
     Start-Sleep -Seconds 1
   }
-}
-
-if (-not $ready) {
-  Write-Host 'ERROR: The development server did not become available. Check the service window.' -ForegroundColor Red
-  exit 3
-}
-
-Start-Process $url
-Write-Host ''
-Write-Host '电脑访问：' -ForegroundColor Cyan
-Write-Host $url -ForegroundColor Green
-if ($lanIp) {
-  Write-Host '手机访问：' -ForegroundColor Cyan
-  Write-Host "http://${lanIp}:$port/" -ForegroundColor Green
-} else {
-  Write-Host '手机访问：未自动获取局域网 IPv4，请执行 ipconfig 查看 IPv4 地址。' -ForegroundColor Yellow
+  throw "网页在端口 $port 启动超时；日志：$logErr"
+} catch {
+  $process.Refresh()
+  if (-not $process.HasExited) { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+  if (Test-Path -LiteralPath $stateFile) { Remove-Item -LiteralPath $stateFile -Force }
+  throw
 }

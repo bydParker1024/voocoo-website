@@ -697,7 +697,10 @@ class Manager:
                     labels = {'stopped': '未启动', 'starting': '启动中', 'running': '运行中', 'occupied': '启动失败（端口被其他程序占用）'}
                     for key in ('editor', 'web'):
                         if key not in self.local_busy:
-                            self.local_status[key].set(labels.get(value.get(key), '启动失败（状态未知）'))
+                            label = labels.get(value.get(key), '启动失败（状态未知）')
+                            if key == 'web' and value.get('webPort') and value.get(key) == 'running':
+                                label += f"（http://127.0.0.1:{value['webPort']}/）"
+                            self.local_status[key].set(label)
                 elif kind == 'local_check_error':
                     self.local_checking = False
                     self._log('服务状态检查失败：' + value)

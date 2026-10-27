@@ -1,28 +1,19 @@
 ﻿$ErrorActionPreference = 'Stop'
-$projectDir = Split-Path -Parent $PSScriptRoot
-$projectPattern = [regex]::Escape($projectDir)
-$processes = @{}
-Get-CimInstance Win32_Process | ForEach-Object { $processes[[int]$_.ProcessId] = $_ }
-$devServers = $processes.Values | Where-Object {
-  $_.Name -ieq 'node.exe' -and $_.CommandLine -match "(?i)$projectPattern.*vinext.*\bdev(?:\s|$)"
-}
-if (-not $devServers) {
-  Write-Host '未检测到正在运行的唯卡开发服务器。' -ForegroundColor Yellow
+. (Join-Path $PSScriptRoot 'local-web-service.ps1')
+$state = Get-PhaseWebState
+if ($state.web -eq 'invalid') { throw '网页进程记录无效，未停止任何进程。' }
+if ($state.web -eq 'stopped') {
+  Write-Host '当前管理器没有运行中的网页服务。'
   exit 0
 }
-
-$roots = @(foreach ($server in $devServers) {
-  $root = $server
-  $current = $server
-  while ($processes.ContainsKey([int]$current.ParentProcessId)) {
-    $current = $processes[[int]$current.ParentProcessId]
-    if ($current.Name -ieq 'cmd.exe' -and $current.CommandLine -match '(?i)(?:npm\s+run\s+dev|vinext\s+dev)') { $root = $current }
-  }
-  $root
-}) | Sort-Object ProcessId -Unique
-
-foreach ($root in $roots) {
-  & taskkill.exe /PID $root.ProcessId /T /F | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "无法停止开发服务器进程 $($root.ProcessId)。" }
+# The state check verifies PID, executable, command line and exact project path.
+$process = Get-CimInstance Win32_Process -Filter "ProcessId = $($state.pid)" -ErrorAction SilentlyContinue
+if (-not $process) { throw '网页进程已消失，未停止其他进程。' }
+Stop-Process -Id $state.pid -Force -ErrorAction Stop
+for ($i=0;$i -lt 10;$i++) {
+  if (-not (Get-Process -Id $state.pid -ErrorAction SilentlyContinue)) { break }
+  Start-Sleep -Milliseconds 300
 }
-Write-Host '唯卡开发服务器及其命令窗口已关闭。' -ForegroundColor Green
+if (Get-Process -Id $state.pid -ErrorAction SilentlyContinue) { throw "无法停止当前项目网页进程 $($state.pid)。" }
+Remove-Item -LiteralPath $stateFile -Force
+Write-Host "已停止当前项目网页（端口 $($state.port)，PID $($state.pid)）。"

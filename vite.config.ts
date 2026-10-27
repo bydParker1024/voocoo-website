@@ -52,7 +52,7 @@ export default defineConfig(async () => {
     server: {
       fs: { allow: [process.cwd(), dataRoot] },
       host: '0.0.0.0',
-      port: 3000,
+      port: Number(process.env.WEIKA_WEB_PORT || 3100),
       strictPort: true,
       ...(isCodexSeatbeltSandbox ? { watch: { useFsEvents: false, usePolling: true } } : {}),
     },

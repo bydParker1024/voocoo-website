@@ -49,6 +49,10 @@ next-env.d.ts
 /tools/node22/node-v22.23.2-win-x64/
 /content/backups/
 /content/*.tmp
+/scripts/.local-web-state.json
+/scripts/.local-web-stdout.log
+/scripts/.local-web-stderr.log
+/scripts/__pycache__/
 *.tsbuildinfo
 *.log
 Thumbs.db
