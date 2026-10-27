@@ -9,9 +9,22 @@ if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command 
 }
 $dataRoot = (& node --input-type=module -e "import { dataRoot } from './scripts/data-paths.mjs'; process.stdout.write(dataRoot)" 2>&1 | Out-String).Trim()
 if ($LASTEXITCODE -ne 0) { throw "客户数据目录无效：$dataRoot" }
+function Test-SameDataRoot([string]$runningRoot, [string]$selectedRoot) {
+  if (-not $runningRoot) { return $false }
+  try {
+    $running = [System.IO.Path]::GetFullPath($runningRoot).TrimEnd('\', '/')
+    $selected = [System.IO.Path]::GetFullPath($selectedRoot).TrimEnd('\', '/')
+    return [System.StringComparer]::OrdinalIgnoreCase.Equals($running, $selected)
+  } catch { return $false }
+}
+function Assert-EditorDataRoot([string]$runningRoot) {
+  if (-not (Test-SameDataRoot $runningRoot $dataRoot)) {
+    throw "编辑器正在使用其他或未知数据目录：$runningRoot；当前选定目录：$dataRoot。请在管理器点击'停止内容编辑器'，确认停止后重新启动。"
+  }
+}
 $status = & (Join-Path $PSScriptRoot 'local-dev-status.ps1') | ConvertFrom-Json
 if ($status.editor -eq 'occupied') { Write-Host '错误：4310 端口被其他程序占用，未关闭该程序。' -ForegroundColor Red; exit 2 }
-if ($status.editor -eq 'running' -and $status.editorDataRoot -ne $dataRoot) { throw "编辑器正在使用其他或未知数据目录：$($status.editorDataRoot)。请先停止编辑器。" }
+if ($status.editor -eq 'running') { Assert-EditorDataRoot $status.editorDataRoot }
 if ($status.editor -eq 'stopped') {
   if (-not (Test-Path -LiteralPath (Join-Path $projectDir 'node_modules\typescript'))) {
     Write-Host '错误：内容编辑器依赖缺失，请在项目目录安装 npm 依赖。' -ForegroundColor Red
@@ -23,8 +36,9 @@ if ($status.editor -eq 'stopped') {
 for ($i = 0; $i -lt 25; $i++) {
   $status = & (Join-Path $PSScriptRoot 'local-dev-status.ps1') | ConvertFrom-Json
   if ($status.editor -eq 'running') {
-    if ($status.editorDataRoot -ne $dataRoot) { throw "编辑器正在使用其他数据目录：$($status.editorDataRoot)。请停止编辑器后重试。" }
-    Start-Process $url; Write-Host "内容编辑器正在运行：$url" -ForegroundColor Green; exit 0
+    Assert-EditorDataRoot $status.editorDataRoot
+    if (-not $env:WEIKA_NO_OPEN) { Start-Process $url | Out-Null }
+    Write-Host "内容编辑器正在运行：$url（数据目录：$dataRoot）" -ForegroundColor Green; exit 0
   }
   if ($status.editor -eq 'occupied') { Write-Host '错误：4310 端口被其他程序占用。' -ForegroundColor Red; exit 2 }
   Start-Sleep -Seconds 1
