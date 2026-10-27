@@ -768,8 +768,9 @@ class Manager:
         if not script.is_file():
             raise FileNotFoundError(f'启动脚本不存在：{script}')
         flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
-        result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', str(script)],
-                                cwd=PROJECT, capture_output=True, text=True, encoding='oem' if os.name == 'nt' else 'utf-8',
+        command = "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); & '" + str(script).replace("'", "''") + "'"
+        result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command],
+                                cwd=PROJECT, capture_output=True, text=True, encoding='utf-8',
                                 errors='replace', creationflags=flags, timeout=90)
         output = (result.stdout + '\n' + result.stderr).strip()
         if result.returncode:
@@ -793,12 +794,31 @@ class Manager:
         key = name.removeprefix('stop_')
         if key in self.local_busy:
             return
+        restart_editor = False
+        if name == 'editor':
+            try:
+                status = json.loads(self._powershell(self._local_script('editor').with_name('local-dev-status.ps1')))
+                selected, _ = current_customer_root()
+                running = status.get('editorDataRoot')
+                if status.get('editor') == 'running' and selected and (
+                    not running or os.path.normcase(os.path.normpath(running)) != os.path.normcase(os.path.normpath(str(selected)))
+                ):
+                    if not messagebox.askyesno('编辑器数据目录冲突',
+                        f'正在运行的编辑器使用：{running or "未知目录"}\n当前选定目录：{selected}\n\n'
+                        '请先保存编辑器中尚未提交的修改。确认停止当前项目的编辑器并按选定目录重新启动？', parent=self.root):
+                        return
+                    restart_editor = True
+            except Exception as error:
+                messagebox.showerror('无法检查编辑器状态', str(error), parent=self.root)
+                return
         self.local_busy.add(key)
         self.local_status[key].set('停止中' if name.startswith('stop_') else '启动中')
         buttons = {'editor': self.editor_button, 'stop_editor': self.stop_editor_button, 'web': self.web_button, 'stop_web': self.stop_web_button}
         buttons[name].configure(state='disabled')
         def run():
             try:
+                if restart_editor:
+                    self._powershell(self._local_script('stop_editor'))
                 output = self._powershell(self._local_script(name))
                 self.events.put(('local_done', (name, output)))
             except Exception as error:

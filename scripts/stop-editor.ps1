@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $projectDir = Split-Path -Parent $PSScriptRoot
 $listeners = @(Get-NetTCPConnection -State Listen -LocalPort 4310 -ErrorAction SilentlyContinue)
 if (-not $listeners) { Write-Host '内容编辑器未运行。'; exit 0 }

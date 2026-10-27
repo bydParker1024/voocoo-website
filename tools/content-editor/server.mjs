@@ -302,6 +302,7 @@ export async function startEditor(port = 4310) {
     }
   });
   server.on('clientError', (error, socket) => {
+    if (error.code === 'ECONNRESET') return socket.destroy();
     console.error(`[editor-api] client error: ${error.message}`);
     socket.end('HTTP/1.1 400 Bad Request\r\n\r\n');
   });
