@@ -14,9 +14,10 @@ if (!configured) {
 }
 if (!path.isAbsolute(configured)) throw Error(`客户数据目录必须是绝对路径：${configured}`);
 export const dataRoot = path.resolve(configured);
-for (const relative of ['content/site-data.ts', 'content/case-summaries.ts', 'content/home-case-summaries.ts', 'content/case-image-metadata.ts', 'public/robots.txt', 'public/sitemap.xml', 'public/assets/content', 'public/assets/products', 'public/assets/videos']) {
+if (existsSync(path.join(dataRoot, '.weika-incomplete'))) throw Error(`客户数据目录尚未完成初始化或迁移：${dataRoot}`);
+for (const relative of ['content/site-data.ts', 'public/robots.txt', 'public/sitemap.xml', 'public/assets']) {
   const target = path.join(dataRoot, relative);
-  try { if (relative.startsWith('public/assets/') ? !statSync(target).isDirectory() : !statSync(target).isFile()) throw Error('类型错误'); }
+  try { if (relative === 'public/assets' ? !statSync(target).isDirectory() : !statSync(target).isFile()) throw Error('类型错误'); }
   catch { throw Error(`客户数据目录不完整或不可访问：${target}；不会回退到程序目录`); }
 }
 export const publicRoot = path.join(dataRoot, 'public');

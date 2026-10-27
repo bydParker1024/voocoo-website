@@ -16,6 +16,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
+from customer_data import inspect as inspect_customer_data, empty_target, initialize as initialize_customer_data, migrate as migrate_customer_data
 
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -33,23 +34,10 @@ def validate_customer_root(text, write_check=False):
     value = Path(text.strip()).expanduser()
     if not value.is_absolute():
         raise ValueError(f'客户数据目录必须是绝对路径：{text}')
-    root = value
     try:
-        root = value.resolve(strict=True)
-        if root == PROJECT.resolve() or PROJECT.resolve() in root.parents:
-            raise ValueError('客户数据目录不能位于程序目录中')
-        required = ('content/site-data.ts', 'content/case-summaries.ts', 'content/home-case-summaries.ts', 'content/case-image-metadata.ts', 'public/robots.txt', 'public/sitemap.xml')
-        for name in required:
-            with (root / name).open('rb') as source:
-                source.read(1)
-        for name in ('public/assets/content', 'public/assets/products', 'public/assets/videos'):
-            if not (root / name).is_dir():
-                raise ValueError(f'缺少 {name} 目录')
-        if write_check:
-            with tempfile.NamedTemporaryFile(prefix='.weika-data-check-', dir=root, delete=True):
-                pass
+        root = inspect_customer_data(value, writable=write_check)
     except (OSError, ValueError) as error:
-        raise ValueError(f'客户数据目录无效或不可访问：{root}（{error}）') from error
+        raise ValueError(f'客户数据目录无效或不可访问：{value}（{error}）') from error
     return root
 
 
@@ -280,6 +268,7 @@ class Manager:
         ttk.Label(local, textvariable=self.customer_root_text, wraplength=640).grid(row=3, column=1, columnspan=2, sticky='w')
         ttk.Button(local, text='选择数据目录', command=self.select_customer_root).grid(row=4, column=0, padx=4, pady=3, sticky='ew')
         ttk.Button(local, text='打开数据目录', command=self.open_customer_root).grid(row=4, column=1, padx=4, pady=3, sticky='ew')
+        ttk.Button(local, text='复制当前数据到新目录', command=self.copy_customer_root).grid(row=4, column=2, columnspan=2, padx=4, pady=3, sticky='ew')
         history = ttk.LabelFrame(outer, text='历史 Release', padding=8)
         history.pack(fill='both', expand=True, pady=(12, 8))
         columns = ('version', 'kind', 'from', 'time', 'size', 'status')
@@ -719,17 +708,57 @@ class Manager:
             selected = filedialog.askdirectory(parent=self.root, initialdir=str(current or PROJECT.parent), title='选择已有客户数据目录')
             if not selected:
                 return
-            folder = validate_customer_root(selected, write_check=True)
-            if not messagebox.askyesno('切换客户数据目录', f'将读取已有目录：\n{folder}\n\n不会复制、清空或覆盖目录中的客户数据。确认保存此选择？', parent=self.root):
-                return
+            folder = Path(selected)
+            if not any(folder.iterdir()):
+                empty_target(folder)
+                if not messagebox.askyesno('初始化客户数据目录', f'所选文件夹为空：\n{folder}\n\n将写入经过整理的唯卡初始内容和必要资源，不复制当前客户数据。确认初始化？', parent=self.root):
+                    return
+                operation = 'initialize'
+            else:
+                folder = validate_customer_root(selected, write_check=True)
+                if not messagebox.askyesno('切换客户数据目录', f'将读取已有目录：\n{folder}\n\n不会复制、清空或覆盖目录中的客户数据。确认保存此选择？', parent=self.root):
+                    return
+                operation = 'existing'
             status = json.loads(self._powershell(PROJECT / 'scripts' / 'local-dev-status.ps1'))
             if status.get('editor') != 'stopped' or status.get('web') != 'stopped':
                 raise ValueError('选择期间本地服务已启动。请先停止编辑器和网页，再重新选择。')
+            if operation == 'initialize':
+                folder = initialize_customer_data(folder)
             save_customer_root(folder)
             self.refresh_customer_root()
             self._log(f'客户数据目录已选择：{folder}。请启动编辑器和网页。')
         except Exception as error:
             messagebox.showerror('选择数据目录失败', str(error), parent=self.root)
+
+    def copy_customer_root(self):
+        if self.busy or self.local_busy:
+            messagebox.showerror('暂不能迁移', '请等待当前操作结束。', parent=self.root)
+            return
+        if os.environ.get('WEIKA_DATA_ROOT', '').strip():
+            messagebox.showerror('环境变量优先', '请先移除 WEIKA_DATA_ROOT 并重新打开管理器。', parent=self.root)
+            return
+        try:
+            status = json.loads(self._powershell(PROJECT / 'scripts' / 'local-dev-status.ps1'))
+            if status.get('editor') != 'stopped' or status.get('web') != 'stopped':
+                raise ValueError('请先停止内容编辑器和网页，再复制客户数据。')
+            source, _ = current_customer_root()
+            if source is None:
+                raise ValueError('尚未选择当前客户数据目录')
+            selected = filedialog.askdirectory(parent=self.root, initialdir=str(source.parent), title='选择空的迁移目标目录')
+            if not selected:
+                return
+            target = empty_target(selected)
+            if not messagebox.askyesno('复制客户数据', f'将完整复制当前数据：\n{source}\n\n到空目录：\n{target}\n\n确认复制？原目录不会删除，只有校验成功后才切换。', parent=self.root):
+                return
+            status = json.loads(self._powershell(PROJECT / 'scripts' / 'local-dev-status.ps1'))
+            if status.get('editor') != 'stopped' or status.get('web') != 'stopped':
+                raise ValueError('确认期间服务已启动，请停止后重试。')
+            target = migrate_customer_data(source, target)
+            save_customer_root(target)
+            self.refresh_customer_root()
+            self._log(f'客户数据已完整复制并切换：{target}；原目录保留：{source}')
+        except Exception as error:
+            messagebox.showerror('复制客户数据失败', str(error), parent=self.root)
 
     def _local_script(self, name):
         scripts = {'editor': 'start-editor.ps1', 'stop_editor': 'stop-editor.ps1', 'web': 'start-dev.ps1', 'stop_web': 'stop-dev.ps1'}

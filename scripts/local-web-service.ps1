@@ -5,7 +5,7 @@ function Get-PhaseWebState {
   try { $saved = Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return [pscustomobject]@{ web='invalid'; port=$null; pid=$null } }
   if ($saved.project -ne $projectDir -or $saved.port -lt 3100 -or $saved.port -gt 3199 -or $saved.pid -lt 1) { return [pscustomobject]@{ web='invalid'; port=$null; pid=$null } }
   $process = Get-CimInstance Win32_Process -Filter "ProcessId = $($saved.pid)" -ErrorAction SilentlyContinue
-  if (-not $process -or $process.Name -ine 'node.exe' -or $process.CommandLine -notmatch [regex]::Escape($projectDir) -or $process.CommandLine -notmatch 'vinext.*cli\.js' -or $process.CreationDate.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') -ne $saved.started) { return [pscustomobject]@{ web='stopped'; port=$null; pid=$null } }
+  if (-not $process -or $process.Name -ine 'node.exe' -or $process.CommandLine -notmatch [regex]::Escape($projectDir) -or $process.CommandLine -notmatch 'vinext.*cli\.js' -or $process.CreationDate.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ') -ne ([datetime]$saved.started).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')) { return [pscustomobject]@{ web='stopped'; port=$null; pid=$null } }
   $listener = @(Get-NetTCPConnection -State Listen -LocalPort $saved.port -ErrorAction SilentlyContinue)
   if ($listener | Where-Object { $_.OwningProcess -eq $saved.pid }) {
     try {

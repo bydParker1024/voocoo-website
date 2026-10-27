@@ -3,7 +3,14 @@ import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const root = dataRoot;
-const source = await readFile(path.join(root, 'content/case-summaries.ts'), 'utf8');
+const summariesFile = path.join(root, 'content/case-summaries.ts');
+try { await readFile(summariesFile, 'utf8'); }
+catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+  const { read, serializeCaseSummaries } = await import('../tools/content-editor/adapter.mjs');
+  await writeFile(summariesFile, serializeCaseSummaries((await read()).data.cases));
+}
+const source = await readFile(summariesFile, 'utf8');
 const declaration = 'export const caseSummaries: CaseSummary[] = ';
 const start = source.indexOf(declaration);
 if (start < 0) throw new Error('Cannot find generated case summaries');

@@ -95,7 +95,7 @@ export async function startEditor(port = 4310) {
         if (url.pathname === '/api/preview') {
           try {
             const state = JSON.parse((await readFile(path.join(programRoot, 'scripts/.local-web-state.json'), 'utf8')).replace(/^\uFEFF/, ''));
-            if (state.project !== programRoot || !Number.isInteger(state.port) || state.port < 3100 || state.port > 3199) throw Error('网页状态无效');
+            if (state.project !== programRoot || state.dataRoot !== project || !Number.isInteger(state.port) || state.port < 3100 || state.port > 3199) throw Error('网页状态无效或正在读取另一数据目录');
             const previewUrl = `http://127.0.0.1:${state.port}/`;
             const r = await fetch(previewUrl, {
               signal: AbortSignal.timeout(4000),

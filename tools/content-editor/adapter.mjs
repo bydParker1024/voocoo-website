@@ -94,7 +94,7 @@ export function serialize(data, declarations) {
     '\n'
   );
 }
-function serializeCaseSummaries(cases) {
+export function serializeCaseSummaries(cases) {
   const summaries = cases.map(({ id, title, vehicle, productId, brandId, model, date, constructionDate, images, previewImages, visible, featured }) => ({
     id, title, vehicle, productId, brandId, model, date, constructionDate,
     coverImage: previewImages[0] || previewPath(images[0]) || '',
