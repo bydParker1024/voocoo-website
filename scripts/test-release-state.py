@@ -57,8 +57,12 @@ def run():
         assert command(a, 'baseline', 'v1', '服务器确实运行v1', full).returncode == 0
         state_a = check_state(a)
         assert state_a['version'] == 'v1'
+        assert command(a, 'reset', 'v2', '服务器确实运行v2', 'full', base / 'missing').returncode != 0
+        assert check_state(a) == state_a
         b = base / 'b'
         shutil.copytree(a, b)
+        clone_without_task = base / 'clone-without-task'
+        shutil.copytree(a, clone_without_task)
         assert business_hashes(b) == before and check_state(b) == state_a
         spec = importlib.util.spec_from_file_location('release_manager_gui', PROJECT / 'scripts/release-manager-gui.py')
         gui = importlib.util.module_from_spec(spec)
@@ -90,6 +94,8 @@ def run():
         assert update['from'] == 'v1' and update['baseManifestSha256'] == state_a['manifestSha256']
         assert check_state(a) == state_a and check_state(b) is None
         assert (state_dir(a) / 'pending.json').is_file() and not (state_dir(b) / 'pending.json').exists()
+        assert command(clone_without_task, 'confirm', 'v2', '服务器已验证v2', base / 'out').returncode != 0
+        assert check_state(clone_without_task) == state_a
         old = base / 'old-state'
         shutil.copytree(state_dir(a), old)
         try:
@@ -107,7 +113,7 @@ def run():
         except ValueError:
             pass
         assert business_hashes(damaged) == before
-        print('PASS: legacy backup gate, atomic staging failure, business hashes, copied state, isolated roots, stale proof denial, unbound migration denial, damaged state')
+        print('PASS: legacy backup gate, atomic staging failure, business hashes, copied state, isolated roots, failed reset preservation, stale proof denial, cross-resource confirm denial, unbound migration denial, damaged state')
 
 
 if __name__ == '__main__':
