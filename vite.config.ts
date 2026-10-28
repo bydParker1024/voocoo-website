@@ -1,5 +1,7 @@
 import { dataRoot, publicRoot } from './scripts/data-paths.mjs';
 import path from 'node:path';
+import { readFile } from 'node:fs/promises';
+import { buildRoot } from './scripts/workspace-paths.mjs';
 import { sites } from '@openai/sites-vite-plugin';
 import tailwindcss from '@tailwindcss/postcss';
 import vinext from 'vinext';
@@ -47,7 +49,7 @@ export default defineConfig(async () => {
   const { cloudflare } = await import('@cloudflare/vite-plugin');
 
   return {
-    publicDir: publicRoot,
+    publicDir: process.env.WEIKA_BUILD_MODE === '1' ? false : publicRoot,
     css: { postcss: { plugins: [tailwindcss()] } },
     server: {
       fs: { allow: [process.cwd(), dataRoot] },
@@ -64,11 +66,27 @@ export default defineConfig(async () => {
           const names = ['site-data', 'case-summaries', 'home-case-summaries', 'case-image-metadata'];
           for (const name of names) {
             if (normalized === path.join(process.cwd(), 'content', name + '.ts').replaceAll('\\', '/')) {
-              const file = path.join(dataRoot, 'content', name + '.ts');
+              const file = path.join(name === 'home-case-summaries' || name === 'case-image-metadata' ? process.cwd() : dataRoot, 'content', name + '.ts');
               this.addWatchFile(file);
-              return await (await import('node:fs/promises')).readFile(file, 'utf8');
+              if (name === 'case-summaries') {
+                try { return await readFile(file, 'utf8'); }
+                catch (error) { if (error.code !== 'ENOENT') throw error; return readFile(path.join(process.cwd(), 'content', name + '.ts'), 'utf8'); }
+              }
+              return await readFile(file, 'utf8');
             }
           }
+        },
+        configureServer(server) {
+          server.middlewares.use(async (req, res, next) => {
+            const match = /^\/assets\/content\/([\w./-]+\.(?:gallery|gallery-1280)\.webp)$/.exec((req.url || '').split('?')[0]);
+            if (!match || match[1].split('/').includes('..')) return next();
+            try {
+              const file = path.join(buildRoot, 'generated-assets', match[1]);
+              const bytes = await readFile(file);
+              res.setHeader('Content-Type', 'image/webp');
+              res.end(bytes);
+            } catch { next(); }
+          });
         },
       },      vinext(),
       {

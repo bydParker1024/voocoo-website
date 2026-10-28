@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
+sys.dont_write_bytecode = True
 import tempfile
 import threading
 import traceback
@@ -21,7 +22,8 @@ from release_state import state_dir as resource_state_dir, ensure_state_dir, che
 
 
 PROJECT = Path(__file__).resolve().parent.parent
-RELEASE = PROJECT.parent / 'weika-website-release'
+LOCAL_DATA = Path(os.environ.get('LOCALAPPDATA', str(Path.home() / 'AppData/Local'))) / 'VooCoo' / 'Weika'
+RELEASE = LOCAL_DATA / 'Releases'
 LEGACY = PROJECT.parent / '部署网站release'
 def state_dir():
     root, _ = current_customer_root()
@@ -101,6 +103,7 @@ def suggested(version):
 
 def node_env():
     env = os.environ.copy()
+    env['PYTHONDONTWRITEBYTECODE'] = '1'
     if (NODE_HOME / 'node.exe').is_file():
         env['PATH'] = str(NODE_HOME) + os.pathsep + env.get('PATH', '')
     node = shutil.which('node', path=env['PATH'])
@@ -141,6 +144,7 @@ def record_operation(version, kind, status, size=None, source=None, output=None)
 
 
 def default_settings():
+    RELEASE.mkdir(parents=True, exist_ok=True)
     return {'full': str(RELEASE), 'delta': str(RELEASE), 'import': str(LEGACY), 'knownRoots': [str(RELEASE), str(LEGACY)]}
 
 
@@ -401,14 +405,17 @@ class Manager:
         flags = (subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW) if os.name == 'nt' else 0
         self.process = subprocess.Popen(args, cwd=PROJECT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding='utf-8', errors='replace', bufsize=1, creationflags=flags)
         last_line = ''
+        reason = ''
         for line in self.process.stdout:
             self.events.put(('log', line))
             if line.strip():
                 last_line = line.strip()
+                if line.strip().startswith(('Error:', '错误：')):
+                    reason = line.strip()
         code = self.process.wait()
         self.process = None
         if code:
-            raise RuntimeError(f'命令退出码 {code}：{last_line or "请查看上方日志"}')
+            raise RuntimeError(f'命令退出码 {code}：{reason or last_line or "请查看上方日志"}')
 
     def _remember(self, *args, **kwargs):
         try:
@@ -457,7 +464,9 @@ class Manager:
             size = sum(f.stat().st_size for f in target.rglob('*') if f.is_file())
             self._remember(version, '完整', '已生成', size, output=target)
             return f'完整部署包已生成：{target}\n文件总量：{size_text(size)}', target
-        temp = LEGACY / f'incremental-{version}'
+        identity = str(PROJECT.resolve()) + '\0' + str(selected_root.resolve())
+        key = hashlib.sha256(identity.lower().encode('utf-8')).hexdigest()[:20]
+        temp = LOCAL_DATA / 'build-workspaces' / key / 'temporary-release' / f'incremental-{version}'
         if temp.exists():
             raise FileExistsError(f'临时构建目录已存在：{temp}')
         self.events.put(('log', '正在打包最终静态产物...'))
@@ -949,7 +958,9 @@ def main():
             startup.write_text(json.dumps({'status': 'ready'}), encoding='utf-8')
         root.mainloop()
     except Exception as error:
-        (PROJECT / 'release-manager-error.log').write_text(traceback.format_exc(), encoding='utf-8')
+        error_log = LOCAL_DATA / 'logs' / 'release-manager-error.log'
+        error_log.parent.mkdir(parents=True, exist_ok=True)
+        error_log.write_text(traceback.format_exc(), encoding='utf-8')
         if startup:
             startup.write_text(json.dumps({'status': 'error', 'message': str(error)}, ensure_ascii=False), encoding='utf-8')
         raise

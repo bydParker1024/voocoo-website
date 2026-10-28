@@ -8,10 +8,8 @@
   "scripts": {
     "editor": "node tools/content-editor/server.mjs",
     "prepare:hero-images": "node scripts/generate-hero-variants.mjs",
-    "predev": "node scripts/prepare-case-gallery.mjs && node scripts/prepare-home-case-summaries.mjs",
-    "dev": "vinext dev",
-    "prebuild": "node scripts/prepare-case-gallery.mjs && node scripts/prepare-home-case-summaries.mjs",
-    "build": "vinext build",
+    "dev": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/start-dev.ps1",
+    "build": "node scripts/run-workspace-build.mjs",
     "lint": "oxlint",
     "format": "oxfmt"
   },

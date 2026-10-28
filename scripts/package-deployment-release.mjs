@@ -1,18 +1,22 @@
 import { publicRoot } from './data-paths.mjs';
-import { cp, mkdir, readdir, rm, rename } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rm, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { validateRelease } from './validate-release.mjs';
 import { optimizeReleaseImages } from './optimize-release-images.mjs';
+import { copyCurrentAssets } from './copy-current-assets.mjs';
+import { buildRoot, buildSource, userDataRoot } from './workspace-paths.mjs';
 
 const project = path.resolve(import.meta.dirname, '..');
 const releaseRoot = path.resolve(project, '..', '部署网站release');
 const managerRoot = path.resolve(project, '..', 'weika-website-release');
+const userRoot = path.join(userDataRoot, 'Releases');
+const temporaryRoot = path.join(buildRoot, 'temporary-release');
 const release = process.argv[2] ? path.resolve(process.argv[2]) : '';
 const customRoot = process.argv[3] ? path.resolve(process.argv[3]) : null;
-const staging = path.join(project, 'dist', 'deployment-release-staging');
-const source = path.join(project, 'dist', 'client');
+const staging = path.join(buildRoot, 'deployment-release-staging');
+const source = path.join(buildSource, 'dist', 'client');
 
-if (!release || ![releaseRoot, managerRoot, customRoot].filter(Boolean).some((root) => {
+if (!release || ![releaseRoot, managerRoot, userRoot, temporaryRoot, customRoot].filter(Boolean).some((root) => {
   const relative = path.relative(root, release);
   return relative && !relative.startsWith('..') && !path.isAbsolute(relative) && !relative.includes(path.sep);
 })) {
@@ -27,6 +31,12 @@ try {
     if (!entry.startsWith('.') && !['_headers', 'vinext-client-entry-manifest.json'].includes(entry)) {
       await cp(path.join(source, entry), path.join(staging, entry), { recursive: true });
     }
+  }
+  await copyCurrentAssets(staging);
+  for (const rel of JSON.parse(await readFile(path.join(buildSource, 'gallery-assets.json'), 'utf8'))) {
+    const dest = path.join(staging, 'assets/content', rel);
+    await mkdir(path.dirname(dest), { recursive: true });
+    await cp(path.join(buildRoot, 'generated-assets', rel), dest);
   }
   async function htmlFiles(dir, files = []) {
     for (const entry of await readdir(dir, { withFileTypes: true })) {
@@ -46,7 +56,7 @@ try {
   await cp(path.join(publicRoot, '404.html'), path.join(staging, '404.html'));
   await optimizeReleaseImages(staging);
   await validateRelease(staging);
-  await mkdir(releaseRoot, { recursive: true });
+  await mkdir(path.dirname(release), { recursive: true });
   await rename(staging, release);
   await validateRelease(release);
 } catch (error) {

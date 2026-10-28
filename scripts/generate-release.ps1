@@ -1,6 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 $projectDir = Split-Path -Parent $PSScriptRoot
-$releaseRoot = Join-Path (Split-Path -Parent $projectDir) 'weika-website-release'
+$localBase = if ($env:LOCALAPPDATA) { $env:LOCALAPPDATA } else { Join-Path $env:USERPROFILE 'AppData\Local' }
+$releaseRoot = Join-Path $localBase 'VooCoo\Weika\Releases'
 $ReleaseVersion = Read-Host '请输入本次 Release 版本号（例如 v1.2）'
 $ReleaseVersion = $ReleaseVersion.Trim()
 if (-not $ReleaseVersion -or $ReleaseVersion -in '.', '..' -or $ReleaseVersion -match '[<>:"/\\|?*\x00-\x1F]') {
@@ -28,14 +29,12 @@ if (-not (Get-Command npm -ErrorAction SilentlyContinue)) {
 
 Push-Location $projectDir
 try {
-  $buildDir = [IO.Path]::GetFullPath((Join-Path $projectDir 'dist'))
-  if ($buildDir -ne ([IO.Path]::GetFullPath($projectDir) + '\dist')) { throw 'Unexpected build directory.' }
-  if (Test-Path -LiteralPath $buildDir) { Remove-Item -LiteralPath $buildDir -Recurse -Force }
   Write-Host 'Building the website...'
   & npm.cmd run build
   if ($LASTEXITCODE -ne 0) { throw "Build failed with exit code $LASTEXITCODE." }
 
   Write-Host 'Validating and packaging the static website...'
+  New-Item -ItemType Directory -Path $releaseRoot -Force | Out-Null
   & node scripts/package-release.mjs $releaseDir
   if ($LASTEXITCODE -ne 0) { throw "Release packaging failed with exit code $LASTEXITCODE." }
 

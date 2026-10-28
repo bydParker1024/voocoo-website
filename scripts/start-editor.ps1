@@ -25,8 +25,9 @@ for ($candidate=4310; $candidate -le 4399; $candidate++) {
 }
 if (-not $port) { throw '4310–4399 端口均已占用；未停止其他程序。' }
 $env:WEIKA_EDITOR_PORT = [string]$port
-$logOut = Join-Path $PSScriptRoot '.local-editor-stdout.log'
-$logErr = Join-Path $PSScriptRoot '.local-editor-stderr.log'
+New-Item -ItemType Directory -Path $runtimeRoot,$logRoot -Force | Out-Null
+$logOut = Join-Path $logRoot 'editor-stdout.log'
+$logErr = Join-Path $logRoot 'editor-stderr.log'
 $process = Start-Process -FilePath $node -ArgumentList ('"'+$script+'"') -WorkingDirectory $projectDir -WindowStyle Hidden -RedirectStandardOutput $logOut -RedirectStandardError $logErr -PassThru
 try {
   $target = Get-CimInstance Win32_Process -Filter "ProcessId = $($process.Id)" -ErrorAction Stop

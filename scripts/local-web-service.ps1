@@ -1,5 +1,6 @@
 ﻿$projectDir = Split-Path -Parent $PSScriptRoot
-$stateFile = Join-Path $PSScriptRoot '.local-web-state.json'
+. (Join-Path $PSScriptRoot 'local-service-paths.ps1')
+$stateFile = Join-Path $runtimeRoot 'web-state.json'
 function Get-PhaseWebState {
   if (-not (Test-Path -LiteralPath $stateFile)) { return [pscustomobject]@{ web='stopped'; port=$null; pid=$null } }
   try { $saved = Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return [pscustomobject]@{ web='invalid'; port=$null; pid=$null } }

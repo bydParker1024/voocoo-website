@@ -3,12 +3,14 @@ import path from 'node:path';
 import { validateRelease } from './validate-release.mjs';
 import { optimizeReleaseImages } from './optimize-release-images.mjs';
 import { dataRoot, publicRoot } from './data-paths.mjs';
+import { copyCurrentAssets } from './copy-current-assets.mjs';
+import { buildRoot, buildSource, userDataRoot } from './workspace-paths.mjs';
 
 const project = path.resolve(import.meta.dirname, '..');
-const releaseRoot = path.resolve(project, '..', 'weika-website-release');
+const releaseRoot = path.join(userDataRoot, 'Releases');
 const release = process.argv[2] ? path.resolve(process.argv[2]) : '';
-const staging = path.join(project, 'dist', 'release-staging');
-const source = path.join(project, 'dist', 'client');
+const staging = path.join(buildRoot, 'release-staging');
+const source = path.join(buildSource, 'dist', 'client');
 if (!release || path.relative(releaseRoot, release).startsWith('..') || path.relative(releaseRoot, release) === '') throw new Error('Release 输出路径必须是 Release 根目录下的新版本文件夹。');
 if (await (async () => { try { await readdir(release); return true; } catch { return false; } })()) throw new Error(`Release 版本已存在，已取消以保护历史交付：${release}`);
 // Replace only known build outputs; preserve the last good Release until validation.
@@ -17,6 +19,12 @@ await mkdir(staging, { recursive: true });
 for (const entry of await readdir(source)) {
   if (entry.startsWith('.') || ['_headers', 'vinext-client-entry-manifest.json'].includes(entry)) continue;
   await cp(path.join(source, entry), path.join(staging, entry), { recursive: true });
+}
+await copyCurrentAssets(staging);
+for (const rel of JSON.parse(await readFile(path.join(buildSource, 'gallery-assets.json'), 'utf8'))) {
+  const dest = path.join(staging, 'assets/content', rel);
+  await mkdir(path.dirname(dest), { recursive: true });
+  await cp(path.join(buildRoot, 'generated-assets', rel), dest);
 }
 // Vinext exports routes as `route.html` files. Mirror every route (including
 // nested case pages) as a directory index for standard static-server URLs.
@@ -63,7 +71,7 @@ await cp(path.join(publicRoot, '404.html'), path.join(staging, '404.html'));
 await makeHtmlUrlsRelative(staging);
 await optimizeReleaseImages(staging);
 await validateRelease(staging);
-await rm(release, { recursive: true, force: true });
+await mkdir(releaseRoot, { recursive: true });
 await rename(staging, release);
 await validateRelease(release);
 const content = await readFile(path.join(dataRoot, 'content', 'site-data.ts'), 'utf8');

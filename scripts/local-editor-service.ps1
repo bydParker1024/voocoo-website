@@ -1,5 +1,6 @@
 ﻿$projectDir = Split-Path -Parent $PSScriptRoot
-$editorStateFile = Join-Path $PSScriptRoot '.local-editor-state.json'
+. (Join-Path $PSScriptRoot 'local-service-paths.ps1')
+$editorStateFile = Join-Path $runtimeRoot 'editor-state.json'
 function Get-PhaseEditorState {
   $stopped = [pscustomobject]@{ editor='stopped'; port=$null; pid=$null; dataRoot=$null }
   if (-not (Test-Path -LiteralPath $editorStateFile)) { return $stopped }
