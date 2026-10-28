@@ -324,4 +324,4 @@ export async function startEditor(port = 4310) {
   return server;
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
-  await startEditor();
+  await startEditor(Number(process.env.WEIKA_EDITOR_PORT || 4310));

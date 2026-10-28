@@ -8,7 +8,7 @@ if ($state.web -eq 'stopped') {
 }
 # The state check verifies PID, executable, command line and exact project path.
 $process = Get-CimInstance Win32_Process -Filter "ProcessId = $($state.pid)" -ErrorAction SilentlyContinue
-if (-not $process) { throw '网页进程已消失，未停止其他进程。' }
+if (-not $process -or (Get-PhaseWebState).pid -ne $state.pid) { throw '网页进程身份已变化，未停止其他进程。' }
 Stop-Process -Id $state.pid -Force -ErrorAction Stop
 for ($i=0;$i -lt 10;$i++) {
   if (-not (Get-Process -Id $state.pid -ErrorAction SilentlyContinue)) { break }

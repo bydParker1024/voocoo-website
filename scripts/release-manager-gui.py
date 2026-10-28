@@ -816,7 +816,8 @@ class Manager:
                                 errors='replace', creationflags=flags, timeout=90)
         output = (result.stdout + '\n' + result.stderr).strip()
         if result.returncode:
-            raise RuntimeError(f'{output or "脚本启动失败"}（退出码 {result.returncode}）')
+            reason = (result.stderr.strip() or result.stdout.strip() or '脚本启动失败').splitlines()[0]
+            raise RuntimeError(f'{reason}（退出码 {result.returncode}）')
         return output
 
     def _refresh_local(self, schedule=True):
@@ -900,8 +901,9 @@ class Manager:
                     for key in ('editor', 'web'):
                         if key not in self.local_busy:
                             label = labels.get(value.get(key), '启动失败（状态未知）')
-                            if key == 'web' and value.get('webPort') and value.get(key) == 'running':
-                                label += f"（http://127.0.0.1:{value['webPort']}/）"
+                            port = value.get('editorPort' if key == 'editor' else 'webPort')
+                            if port and value.get(key) == 'running':
+                                label += f"（http://127.0.0.1:{port}/）"
                             self.local_status[key].set(label)
                 elif kind == 'local_check_error':
                     self.local_checking = False

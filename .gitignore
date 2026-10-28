@@ -52,6 +52,9 @@ next-env.d.ts
 /scripts/.local-web-state.json
 /scripts/.local-web-stdout.log
 /scripts/.local-web-stderr.log
+/scripts/.local-editor-state.json
+/scripts/.local-editor-stdout.log
+/scripts/.local-editor-stderr.log
 /scripts/__pycache__/
 *.tsbuildinfo
 *.log

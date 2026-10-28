@@ -1,47 +1,53 @@
 ﻿$ErrorActionPreference = 'Stop'
-$projectDir = Split-Path -Parent $PSScriptRoot
-$existingNode = Join-Path $projectDir 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
-if (Test-Path -LiteralPath (Join-Path $existingNode 'node.exe')) { $env:PATH = "$existingNode;$env:PATH" }
-$url = 'http://127.0.0.1:4310/'
-if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) {
-  Write-Host '错误：未找到 Node.js/npm，请检查项目自带运行环境。' -ForegroundColor Red
-  exit 1
-}
-$dataRoot = (& node --input-type=module -e "import { dataRoot } from './scripts/data-paths.mjs'; process.stdout.write(dataRoot)" 2>&1 | Out-String).Trim()
+. (Join-Path $PSScriptRoot 'local-editor-service.ps1')
+$nodeHome = Join-Path $projectDir 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
+if (Test-Path -LiteralPath (Join-Path $nodeHome 'node.exe')) { $env:PATH = "$nodeHome;$env:PATH" }
+$node = (Get-Command node.exe -ErrorAction Stop).Source
+try { $dataRoot = (& $node --input-type=module -e "import { dataRoot } from './scripts/data-paths.mjs'; process.stdout.write(dataRoot)" 2>&1 | Out-String).Trim() }
+catch { throw '客户数据目录无效或资源格式不兼容，请在管理器检查所选资源目录。' }
 if ($LASTEXITCODE -ne 0) { throw "客户数据目录无效：$dataRoot" }
-function Test-SameDataRoot([string]$runningRoot, [string]$selectedRoot) {
-  if (-not $runningRoot) { return $false }
-  try {
-    $running = [System.IO.Path]::GetFullPath($runningRoot).TrimEnd('\', '/')
-    $selected = [System.IO.Path]::GetFullPath($selectedRoot).TrimEnd('\', '/')
-    return [System.StringComparer]::OrdinalIgnoreCase.Equals($running, $selected)
-  } catch { return $false }
+$existing = Get-PhaseEditorState
+if ($existing.editor -eq 'invalid') { throw '编辑器进程记录无效，无法确认归属；未停止任何进程。' }
+if ($existing.editor -eq 'running') {
+  if ($existing.dataRoot -ne $dataRoot) { throw "编辑器正在使用其他数据目录：$($existing.dataRoot)。请先停止编辑器。" }
+  $url = "http://127.0.0.1:$($existing.port)/"
+  if (-not $env:WEIKA_NO_OPEN) { Start-Process $url | Out-Null }
+  Write-Host "内容编辑器已运行：$url"
+  exit 0
 }
-function Assert-EditorDataRoot([string]$runningRoot) {
-  if (-not (Test-SameDataRoot $runningRoot $dataRoot)) {
-    throw "编辑器正在使用其他或未知数据目录：$runningRoot；当前选定目录：$dataRoot。请在管理器点击'停止内容编辑器'，确认停止后重新启动。"
+if ($existing.editor -eq 'starting') { throw "编辑器仍在启动（端口 $($existing.port)），请稍后重试。" }
+$script = Join-Path $projectDir 'tools\content-editor\server.mjs'
+if (-not (Test-Path -LiteralPath $script) -or -not (Test-Path -LiteralPath (Join-Path $projectDir 'node_modules\typescript'))) { throw '内容编辑器运行文件或依赖缺失。' }
+$port = $null
+for ($candidate=4310; $candidate -le 4399; $candidate++) {
+  $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback,$candidate)
+  try { $probe.Start(); $port=$candidate; break } catch [System.Net.Sockets.SocketException] { } finally { $probe.Stop() }
+}
+if (-not $port) { throw '4310–4399 端口均已占用；未停止其他程序。' }
+$env:WEIKA_EDITOR_PORT = [string]$port
+$logOut = Join-Path $PSScriptRoot '.local-editor-stdout.log'
+$logErr = Join-Path $PSScriptRoot '.local-editor-stderr.log'
+$process = Start-Process -FilePath $node -ArgumentList ('"'+$script+'"') -WorkingDirectory $projectDir -WindowStyle Hidden -RedirectStandardOutput $logOut -RedirectStandardError $logErr -PassThru
+try {
+  $target = Get-CimInstance Win32_Process -Filter "ProcessId = $($process.Id)" -ErrorAction Stop
+  $stateJson = @{project=$projectDir;port=$port;pid=$process.Id;started=$target.CreationDate.ToUniversalTime().ToString('o');dataRoot=$dataRoot} | ConvertTo-Json -Compress
+  [System.IO.File]::WriteAllText($editorStateFile, $stateJson, [System.Text.UTF8Encoding]::new($false))
+  for ($i=0; $i -lt 25; $i++) {
+    $process.Refresh()
+    if ($process.HasExited) { throw "编辑器启动后退出（退出码 $($process.ExitCode)）：$(Get-Content -LiteralPath $logErr -Tail 8 -ErrorAction SilentlyContinue | Out-String)" }
+    $status = Get-PhaseEditorState
+    if ($status.editor -eq 'running') {
+      $url = "http://127.0.0.1:$($status.port)/"
+      if (-not $env:WEIKA_NO_OPEN) { Start-Process $url | Out-Null }
+      Write-Host "内容编辑器正在运行：$url（数据目录：$dataRoot）"
+      exit 0
+    }
+    Start-Sleep -Seconds 1
   }
+  throw "编辑器未能在指定端口 $port 监听；日志：$logErr"
+} catch {
+  $process.Refresh()
+  if (-not $process.HasExited -and (Get-PhaseEditorState).editor -ne 'stopped') { Stop-Process -Id $process.Id -Force -ErrorAction SilentlyContinue }
+  if (Test-Path -LiteralPath $editorStateFile) { Remove-Item -LiteralPath $editorStateFile -Force }
+  throw
 }
-$status = & (Join-Path $PSScriptRoot 'local-dev-status.ps1') | ConvertFrom-Json
-if ($status.editor -eq 'occupied') { Write-Host '错误：4310 端口被其他程序占用，未关闭该程序。' -ForegroundColor Red; exit 2 }
-if ($status.editor -eq 'running') { Assert-EditorDataRoot $status.editorDataRoot }
-if ($status.editor -eq 'stopped') {
-  if (-not (Test-Path -LiteralPath (Join-Path $projectDir 'node_modules\typescript'))) {
-    Write-Host '错误：内容编辑器依赖缺失，请在项目目录安装 npm 依赖。' -ForegroundColor Red
-    exit 1
-  }
-  $command = 'cd /d "' + $projectDir + '" && npm.cmd run editor'
-  Start-Process -FilePath $env:ComSpec -ArgumentList '/c', $command | Out-Null
-}
-for ($i = 0; $i -lt 25; $i++) {
-  $status = & (Join-Path $PSScriptRoot 'local-dev-status.ps1') | ConvertFrom-Json
-  if ($status.editor -eq 'running') {
-    Assert-EditorDataRoot $status.editorDataRoot
-    if (-not $env:WEIKA_NO_OPEN) { Start-Process $url | Out-Null }
-    Write-Host "内容编辑器正在运行：$url（数据目录：$dataRoot）" -ForegroundColor Green; exit 0
-  }
-  if ($status.editor -eq 'occupied') { Write-Host '错误：4310 端口被其他程序占用。' -ForegroundColor Red; exit 2 }
-  Start-Sleep -Seconds 1
-}
-Write-Host '错误：内容编辑器未能启动。请检查启动窗口及 npm 依赖。' -ForegroundColor Red
-exit 3
