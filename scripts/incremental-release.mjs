@@ -1,11 +1,38 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { createReadStream } from 'node:fs';
-import { appendFile, cp, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { appendFile, cp, lstat, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { dataRoot } from './data-paths.mjs';
 
 const root = path.resolve(import.meta.dirname, '..', '..', 'weika-website-release');
-const stateDir = path.join(root, 'release-state');
+const stateDir = path.join(dataRoot, '.weika', 'release-state');
 const stateFile = path.join(stateDir, 'deployed.json');
+const stateFormat = path.join(stateDir, 'state-format.json');
+const pendingFile = path.join(stateDir, 'pending.json');
+async function releaseContext(write = false) {
+  for (const part of [path.join(dataRoot, '.weika'), stateDir]) {
+    const info = await lstat(part).catch(e => e.code === 'ENOENT' ? null : Promise.reject(e));
+    if (info?.isSymbolicLink()) throw Error(`发布状态路径不能是链接：${part}`);
+  }
+  if (write) {
+    const marker = await read(path.join(dataRoot, '.weika', 'resource-format.json')).catch(e => { if (e.code === 'ENOENT') throw Error('旧资源须先完成手动备份确认和安全初始化'); throw e; });
+    if (marker?.kind !== 'weika-customer-resources' || marker.formatVersion !== 1) throw Error('资源格式不兼容');
+  }
+  let format;
+  try { format = await read(stateFormat); } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    const directory = await lstat(stateDir).catch(e => e.code === 'ENOENT' ? null : Promise.reject(e));
+    if (directory) throw Error('发布状态目录缺少结构版本，拒绝使用');
+    if (!write) return null;
+    await save(stateFormat, { kind: 'weika-release-state', formatVersion: 1 });
+    return;
+  }
+  if (format?.kind !== 'weika-release-state' || format.formatVersion !== 1) throw Error('发布状态结构版本不兼容');
+}
+function requireServerProof(state, proof) {
+  if (proof !== `已核对宝塔当前基准${state.version}:${state.manifestSha256}`)
+    throw Error(`请先人工核对宝塔当前版本与文件清单，再输入：已核对宝塔当前基准${state.version}:${state.manifestSha256}`);
+}
 const validVersion = v => /^v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?$/i.test(v) && v.length <= 60;
 const safePath = p => typeof p === 'string' && p.length > 0 && !p.includes('\\') && !p.includes(':') && !p.startsWith('/') && p.split('/').every(s => s && s !== '.' && s !== '..');
 const sha = file => new Promise((resolve, reject) => { const h = createHash('sha256'); createReadStream(file).on('data', b => h.update(b)).on('error', reject).on('end', () => resolve(h.digest('hex'))); });
@@ -34,6 +61,7 @@ function check(m) {
 const read = async p => JSON.parse(await readFile(p, 'utf8'));
 const save = async (p, data) => { await mkdir(path.dirname(p), { recursive: true }); await writeFile(p, JSON.stringify(data, null, 2) + '\n'); };
 async function currentState() {
+  await releaseContext();
   let state;
   try { state = await read(stateFile); } catch (error) { if (error.code === 'ENOENT') return null; throw error; }
   if (!validVersion(state.version) || !/^[a-f0-9]{64}$/.test(state.manifestSha256)) throw Error('现有部署状态格式无效');
@@ -58,6 +86,7 @@ if (command === 'baseline') {
   const answer = process.argv[4];
   if (answer !== `服务器确实运行${version}`) throw Error(`需明确确认：服务器确实运行${version}`);
   const m = await manifest(source, version);
+  await releaseContext(true);
   await save(path.join(stateDir, `${version}.json`), m);
   await saveState({ version, manifestSha256: await sha(path.join(stateDir, `${version}.json`)) });
   console.log(`基准已建立：${version}，${Object.keys(m.files).length} 个文件`);
@@ -70,6 +99,7 @@ if (command === 'baseline') {
   const source = path.resolve(process.argv[4]);
   const state = await currentState();
   if (!state) throw Error('尚未建立部署基准');
+  requireServerProof(state, process.argv[6]);
   if (!validVersion(state.version) || version === state.version) throw Error('版本号或基准无效');
   const baseFile = path.join(stateDir, `${state.version}.json`);
   if (await sha(baseFile) !== state.manifestSha256) throw Error('已部署基准 Manifest 校验失败');
@@ -92,6 +122,9 @@ if (command === 'baseline') {
     const bytes = [...added, ...changed].reduce((n, p) => n + next.files[p].size, 0);
     const report = `从 ${state.version} 更新到 ${version}\n新增 ${added.length}，修改 ${changed.length}，待删除 ${deleted.length}\n上传数据约 ${(bytes / 1048576).toFixed(2)} MiB\nZIP 可直接在宝塔网站根目录解压覆盖。${deleted.length ? '此次更新涉及删除文件。直接解压只能更新网页，无法删除服务器上的旧文件，请根据清单手动清理。未清理前不算完整同步。' : '本地验证通过后可完整同步。'}\n`;
     await writeFile(path.join(target, 'release-report.txt'), report);
+    const temporary = `${pendingFile}.tmp`;
+    await save(temporary, { formatVersion: 1, version, baseManifestSha256: state.manifestSha256, updateSha256: await sha(path.join(target, 'update.json')) });
+    await rename(temporary, pendingFile);
     console.log(report);
   } catch (e) { throw e; }
 } else if (command === 'confirm') {
@@ -100,6 +133,8 @@ if (command === 'baseline') {
   if (!state) throw Error('尚未建立部署基准');
   const outputRoot = process.argv[5] ? path.resolve(process.argv[5]) : root;
   const update = await read(path.join(outputRoot, `${version}-update`, 'update.json'));
+  const pending = await read(pendingFile).catch(e => { if (e.code === 'ENOENT') throw Error('当前资源没有对应的待部署任务，拒绝确认其他资源的更新包'); throw e; });
+  if (pending.formatVersion !== 1 || pending.version !== version || pending.baseManifestSha256 !== state.manifestSha256 || pending.updateSha256 !== await sha(path.join(outputRoot, `${version}-update`, 'update.json'))) throw Error('待部署任务与当前资源或更新包不一致');
   if (update.format !== 2 || update.to !== version || state.version !== update.from || await sha(path.join(stateDir, `${state.version}.json`)) !== state.manifestSha256 || update.baseManifestSha256 !== state.manifestSha256) throw Error('仅能确认与当前基准匹配的新格式更新包');
   await stat(path.join(outputRoot, `${version}-update`, `${version}-update.zip`));
   if (update.deleted.length && process.argv[6] !== `已清理${version}待删除文件`) throw Error(`有待删除文件，须先按清单清理，再提供确认：已清理${version}待删除文件`);
@@ -136,6 +171,7 @@ if (command === 'baseline') {
     }
   } else throw Error('基准来源必须是完整 Release 或已有完整 Manifest');
   check(next);
+  await releaseContext(true);
   const nextFile = path.join(stateDir, `${version}.json`);
   const exists = await stat(nextFile).then(() => true).catch(e => { if (e.code === 'ENOENT') return false; throw e; });
   if (exists && JSON.stringify(await read(nextFile)) !== JSON.stringify(next)) throw Error('同版本历史 Manifest 内容不同，拒绝覆盖');

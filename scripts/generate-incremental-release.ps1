@@ -1,6 +1,9 @@
 $ErrorActionPreference = 'Stop'
 $project = Split-Path -Parent $PSScriptRoot
 $root = Join-Path (Split-Path -Parent $project) 'weika-website-release'
+$config = Join-Path $env:APPDATA 'VooCoo\Weika\customer-data.json'
+$dataRoot = if ($env:WEIKA_DATA_ROOT) { $env:WEIKA_DATA_ROOT } elseif (Test-Path -LiteralPath $config) { (Get-Content -LiteralPath $config -Raw | ConvertFrom-Json).dataRoot } else { throw '尚未选择客户资源目录。' }
+$stateDir = Join-Path $dataRoot '.weika\release-state'
 $bundled = Join-Path $project 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
 if (Test-Path (Join-Path $bundled 'node.exe')) { $env:PATH = "$bundled;$env:PATH" }
 if (-not (Get-Command node -ErrorAction SilentlyContinue) -or -not (Get-Command npm -ErrorAction SilentlyContinue)) { throw '未找到 Node.js/npm，请检查项目自带运行环境。' }
@@ -15,7 +18,7 @@ try {
     if ($deployed -notmatch '^v?[0-9]+(\.[0-9]+)*(-[a-z0-9]+)?$') { throw '版本号格式无效。' }
     $proof = Read-Host "确认服务器已部署并验证后输入：服务器已验证$deployed"
     $folder = Join-Path $root "$deployed-update"
-    & python.exe scripts/verify-overlay-release.py (Join-Path $folder "$deployed-update.zip") (Join-Path $root 'release-state') (Join-Path (Split-Path -Parent $project) '部署网站release') $root --package-only
+    & python.exe scripts/verify-overlay-release.py (Join-Path $folder "$deployed-update.zip") $stateDir (Join-Path (Split-Path -Parent $project) '部署网站release') $root --package-only
     if ($LASTEXITCODE -ne 0) { throw '更新包或部署基准验证失败，不能确认。' }
     $deleted = Join-Path $folder 'server-delete-list.txt'
     $extra = @()
@@ -29,7 +32,7 @@ try {
     exit 0
   }
   if ($mode -ne '1') { throw '请选择 1 或 2。' }
-  $state = Join-Path $root 'release-state\deployed.json'
+  $state = Join-Path $stateDir 'deployed.json'
   if (-not (Test-Path $state)) {
     Write-Host '尚无已确认部署基准。请先选择与服务器完全一致的历史完整 Release。'
     $base = (Read-Host '输入完整 Release 版本号').Trim()
@@ -44,6 +47,10 @@ try {
   }
   & node scripts/incremental-release.mjs status
   if ($LASTEXITCODE -ne 0) { throw '读取基准失败。' }
+  $current = Get-Content -LiteralPath $state -Raw | ConvertFrom-Json
+  $expected = "已核对宝塔当前基准$($current.version):$($current.manifestSha256)"
+  $serverProof = Read-Host "请人工核对宝塔当前版本和发布文件清单，确认后输入：$expected"
+  if ($serverProof -ne $expected) { throw '服务器基准尚未完成核对，不能生成增量包。' }
   $version = (Read-Host '输入新版本号（例如 v1.21）').Trim()
   if ($version -notmatch '^v?[0-9]+(\.[0-9]+)*(-[a-z0-9]+)?$') { throw '版本号格式无效。' }
   $target = Join-Path $root "$version-update"
@@ -56,12 +63,12 @@ try {
   if ($LASTEXITCODE -ne 0) { throw '正式构建失败。' }
   & node scripts/package-deployment-release.mjs $temporary
   if ($LASTEXITCODE -ne 0) { throw '静态打包失败。' }
-  & node scripts/incremental-release.mjs package $version $temporary
+  & node scripts/incremental-release.mjs package $version $temporary $root $serverProof
   if ($LASTEXITCODE -ne 0) { throw '增量比较失败。' }
   $stage = "$target.staging"
   $zip = Join-Path $target "$version-update.zip"
   Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
-  & python.exe scripts/verify-overlay-release.py $zip (Join-Path $root 'release-state') $build $root --source $temporary
+  & python.exe scripts/verify-overlay-release.py $zip $stateDir $build $root --source $temporary
   if ($LASTEXITCODE -ne 0) { throw '更新包模拟应用或 Manifest 校验失败，未报告生成成功。' }
   Remove-Item -LiteralPath $stage -Recurse -Force
   Remove-Item -LiteralPath $temporary -Recurse -Force

@@ -17,13 +17,26 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 from customer_data import inspect as inspect_customer_data, format_status, empty_target, initialize as initialize_customer_data, migrate as migrate_customer_data
+from release_state import state_dir as resource_state_dir, ensure_state_dir, check_state, initialize_legacy, BACKUP_PHRASE
 
 
 PROJECT = Path(__file__).resolve().parent.parent
 RELEASE = PROJECT.parent / 'weika-website-release'
 LEGACY = PROJECT.parent / '部署网站release'
-STATE = RELEASE / 'release-state'
-SETTINGS = STATE / 'gui-settings.json'
+def state_dir():
+    root, _ = current_customer_root()
+    if root is None:
+        raise ValueError('尚未选择客户数据目录')
+    return resource_state_dir(root)
+
+def state_dir_optional():
+    try:
+        return state_dir()
+    except ValueError:
+        return None
+
+def settings_file():
+    return DATA_SETTINGS.with_name('release-gui-settings.json')
 DOC = PROJECT / '增量Release操作说明.md'
 VERSION = re.compile(r'^v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?$', re.I)
 NODE_HOME = PROJECT / 'tools/node22/node-v22.23.2-win-x64/node-v22.23.2-win-x64'
@@ -73,21 +86,10 @@ def valid_version(value):
 
 
 def deployed():
-    file = STATE / 'deployed.json'
-    if not file.exists():
+    root, _ = current_customer_root()
+    if root is None:
         return None
-    data = json.loads(file.read_text(encoding='utf-8'))
-    version = data['version']
-    if not valid_version(version) or not re.fullmatch(r'[0-9a-f]{64}', data['manifestSha256']):
-        raise ValueError('部署版本记录格式无效')
-    manifest = STATE / f'{version}.json'
-    raw = manifest.read_bytes()
-    if hashlib.sha256(raw).hexdigest() != data['manifestSha256']:
-        raise ValueError('部署基准 Manifest 缺失或校验失败')
-    parsed = json.loads(raw)
-    if parsed.get('version') != version or parsed.get('format') != 1:
-        raise ValueError('部署基准 Manifest 内容不匹配')
-    return data
+    return check_state(root)
 
 
 def suggested(version):
@@ -109,9 +111,10 @@ def node_env():
 
 
 def version_conflict(version, roots=()):
+    state = state_dir_optional()
     return any(p.exists() for p in (
         RELEASE / version, RELEASE / f'{version}-update', RELEASE / f'{version}-update.staging',
-        LEGACY / version, LEGACY / f'incremental-{version}', STATE / f'{version}.json',
+        LEGACY / version, LEGACY / f'incremental-{version}', *((state / f'{version}.json',) if state else ()),
     ) + tuple(item for root in roots for item in (root / version, root / f'{version}-update', root / f'{version}-update.staging')))
 
 
@@ -120,16 +123,20 @@ def size_text(size):
 
 
 def operations():
-    file = STATE / 'gui-history.jsonl'
+    state = state_dir_optional()
+    if state is None:
+        return []
+    file = state / 'gui-history.jsonl'
     if not file.is_file():
         return []
     return [json.loads(line) for line in file.read_text(encoding='utf-8').splitlines() if line.strip()]
 
 
 def record_operation(version, kind, status, size=None, source=None, output=None):
-    STATE.mkdir(parents=True, exist_ok=True)
+    root, _ = current_customer_root()
+    ensure_state_dir(root)
     entry = {'version': version, 'kind': kind, 'status': status, 'time': datetime.now().isoformat(timespec='minutes'), 'size': size, 'from': source, 'output': str(output) if output else None}
-    with (STATE / 'gui-history.jsonl').open('a', encoding='utf-8') as file:
+    with (state_dir() / 'gui-history.jsonl').open('a', encoding='utf-8') as file:
         file.write(json.dumps(entry, ensure_ascii=False) + '\n')
 
 
@@ -139,8 +146,12 @@ def default_settings():
 
 def load_settings():
     result = default_settings()
-    if SETTINGS.is_file():
-        saved = json.loads(SETTINGS.read_text(encoding='utf-8'))
+    try:
+        file = settings_file()
+    except ValueError:
+        return result
+    if file.is_file():
+        saved = json.loads(file.read_text(encoding='utf-8'))
         if not isinstance(saved, dict):
             raise ValueError('路径配置文件格式无效')
         result.update(saved)
@@ -155,8 +166,9 @@ def validate_directory(text, output=True):
         raise ValueError(f'目录必须是已存在的绝对路径：{text}')
     resolved = value.resolve()
     project = PROJECT.resolve()
-    state = STATE.resolve()
-    if output and (resolved == project or resolved in project.parents or project in resolved.parents or resolved == state or state in resolved.parents):
+    state = state_dir_optional()
+    state = state.resolve() if state else None
+    if output and (resolved == project or resolved in project.parents or project in resolved.parents or (state and (resolved == state or state in resolved.parents))):
         raise ValueError(f'输出目录不能是网站源码、构建目录或发布状态目录：{resolved}')
     if output:
         try:
@@ -294,6 +306,7 @@ class Manager:
 
     def refresh(self):
         state = None
+        active_state_dir = state_dir_optional()
         try:
             state = deployed()
             version = state['version'] if state else None
@@ -354,8 +367,9 @@ class Manager:
             zip_file = p / f'{ver}-update.zip'
             report = p / 'release-report.txt'
             kind = '增量' if delta else '完整'
-            incompatible = delta and version and (metadata.get('from') != version or metadata.get('baseManifestSha256') != state['manifestSha256']) and not (STATE / f'{ver}.json').is_file()
-            row_status = '已确认部署' if ver == version else '旧格式，禁止确认' if delta and metadata.get('format') != 2 else '基准不匹配，禁止确认' if incompatible else '历史版本' if (STATE / f'{ver}.json').is_file() else '已生成，未部署确认' if (delta and zip_file.is_file()) or ver in recent else '状态未知'
+            historical = bool(active_state_dir and (active_state_dir / f'{ver}.json').is_file())
+            incompatible = delta and version and (metadata.get('from') != version or metadata.get('baseManifestSha256') != state['manifestSha256']) and not historical
+            row_status = '已确认部署' if ver == version else '旧格式，禁止确认' if delta and metadata.get('format') != 2 else '基准不匹配，禁止确认' if incompatible else '历史版本' if historical else '已生成，未部署确认' if (delta and zip_file.is_file()) or ver in recent else '状态未知'
             if delta and not zip_file.is_file():
                 row_status = '生成失败'
             size = size_text(zip_file.stat().st_size) if zip_file.is_file() else size_text(recent[ver]['size']) if ver in recent and recent[ver].get('size') is not None else '—'
@@ -422,6 +436,15 @@ class Manager:
 
     def _build(self, version, incremental):
         node, npm, env = node_env()
+        selected_root, _ = current_customer_root()
+        if selected_root is None:
+            raise ValueError('尚未选择客户数据目录')
+        env['WEIKA_DATA_ROOT'] = str(selected_root)
+        selected_state = resource_state_dir(selected_root)
+        if incremental:
+            baseline = check_state(selected_root)
+            if not baseline or self.server_proof != f"已核对宝塔当前基准{baseline['version']}:{baseline['manifestSha256']}":
+                raise ValueError('当前资源目录的发布基准尚未完成核对')
         output_root = validate_directory(self.settings['delta' if incremental else 'full'])
         target = output_root / (f'{version}-update' if incremental else version)
         if version_conflict(version, self.roots()):
@@ -440,7 +463,7 @@ class Manager:
         self.events.put(('log', '正在打包最终静态产物...'))
         self._run_command([node, 'scripts/package-deployment-release.mjs', str(temp)], env)
         self.events.put(('log', '正在计算 SHA-256 差异...'))
-        self._run_command([node, 'scripts/incremental-release.mjs', 'package', version, str(temp), str(output_root)], env)
+        self._run_command([node, 'scripts/incremental-release.mjs', 'package', version, str(temp), str(output_root), self.server_proof], env)
         stage = Path(str(target) + '.staging')
         zip_path = target / f'{version}-update.zip'
         self.events.put(('log', '正在压缩更新文件...'))
@@ -453,7 +476,7 @@ class Manager:
                 raise RuntimeError('ZIP 完整性校验失败，版本未确认部署。')
         self.events.put(('log', '正在用历史完整版本模拟宝塔根目录解压覆盖...'))
         verify_env = {**env, 'PYTHONIOENCODING': 'utf-8'}
-        self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(zip_path), str(STATE),
+        self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(zip_path), str(selected_state),
                            *(str(root) for root in self.roots()), '--source', str(temp)], verify_env)
         shutil.rmtree(stage)
         shutil.rmtree(temp)
@@ -476,6 +499,10 @@ class Manager:
         except Exception as error:
             messagebox.showerror('无法生成增量包', f'{error}\n现有 Release 未受影响。请先检查或初始化基准。', parent=self.root)
             return
+        proof = f"已核对宝塔当前基准{state['version']}:{state['manifestSha256']}"
+        self.server_proof = simpledialog.askstring('人工核对服务器基准', f"请在宝塔核对当前服务器版本为 {state['version']}，并核对其发布文件清单与当前资源记录一致。软件不会连接服务器，人工核对不能证明线上文件完整。\n\n确认后请输入：{proof}", parent=self.root)
+        if self.server_proof != proof:
+            return
         version = self._require_version(f"从 {state['version']} 生成增量包", suggested(state['version']))
         if version:
             self._run_job('正在生成增量更新包', lambda: self._build(version, True), (version, '增量'))
@@ -497,7 +524,7 @@ class Manager:
             ttk.Entry(frame, textvariable=values[key]).grid(row=row, column=1, sticky='ew', padx=8)
             ttk.Button(frame, text='浏览', command=lambda k=key: values[k].set(filedialog.askdirectory(parent=window, initialdir=values[k].get()) or values[k].get())).grid(row=row, column=2)
         frame.columnconfigure(1, weight=1)
-        ttk.Label(frame, text=f'部署状态固定保存在：{STATE}；改路径不会移动旧文件。', wraplength=700).grid(row=3, column=0, columnspan=3, sticky='w', pady=8)
+        ttk.Label(frame, text=f'部署状态保存在当前资源目录：{state_dir_optional() or "尚未选择"}；改输出路径不会移动发布状态。', wraplength=700).grid(row=3, column=0, columnspan=3, sticky='w', pady=8)
         def save():
             try:
                 selected = {key: str(validate_directory(values[key].get(), output=key != 'import')) for key in labels}
@@ -506,10 +533,10 @@ class Manager:
                 if missing and messagebox.askyesno('历史目录重关联', '以下历史目录已无法访问：\n' + '\n'.join(missing[:4]) + '\n\n已选择新目录后，是否移除这些失效的路径索引？不会删除任何文件。', parent=window):
                     known = [p for p in known if p not in missing]
                 updated = {**selected, 'knownRoots': known}
-                STATE.mkdir(parents=True, exist_ok=True)
-                temporary = SETTINGS.with_suffix('.json.tmp')
+                settings_file().parent.mkdir(parents=True, exist_ok=True)
+                temporary = settings_file().with_suffix('.json.tmp')
                 temporary.write_text(json.dumps(updated, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
-                temporary.replace(SETTINGS)
+                temporary.replace(settings_file())
                 self.settings = updated
                 self.refresh()
                 window.destroy()
@@ -565,12 +592,14 @@ class Manager:
             window.destroy()
             def job():
                 node, _, env = node_env()
+                selected_root, _ = current_customer_root()
+                env['WEIKA_DATA_ROOT'] = str(selected_root)
                 if mode.get() == 'manifest':
                     self.events.put(('log', '正在校验历史更新包 ZIP 与完整 Manifest...'))
                     verify_update_manifest(source)
                 self._run_command([node, 'scripts/incremental-release.mjs', 'reset', version, phrase, mode.get(), str(source)], env)
                 self._remember(version, '基准', '已确认部署', source=old)
-                new_state = deployed()
+                new_state = check_state(selected_root)
                 incompatible = 0
                 for root in self.roots():
                     if root.is_dir():
@@ -584,7 +613,7 @@ class Manager:
                                 if data.get('from') != version or data.get('baseManifestSha256') != new_state['manifestSha256']:
                                     incompatible += 1
                 warning = f'\n警告：{incompatible} 个已有更新包与新基准不兼容，界面将禁止确认。' if incompatible else ''
-                return f'本地部署基准已切换：{old} → {version}。旧状态已备份。请核对服务器状态文件。{warning}', STATE
+                return f'本地部署基准已切换：{old} → {version}。旧状态已备份。请核对服务器状态文件。{warning}', resource_state_dir(selected_root)
             self._run_job('正在设置部署基准', job)
         ttk.Button(frame, text='检查并设置基准', command=apply).pack(anchor='e')
 
@@ -593,6 +622,8 @@ class Manager:
             state = deployed()
             if not state:
                 raise ValueError('尚未建立基准')
+            pending_file = state_dir() / 'pending.json'
+            pending_record = json.loads(pending_file.read_text(encoding='utf-8')) if pending_file.is_file() else None
             candidates = {}
             for root in self.roots():
                 if not root.is_dir():
@@ -601,7 +632,7 @@ class Manager:
                     file = folder / 'update.json'
                     if file.is_file() and (folder / (folder.name + '.zip')).is_file():
                         data = json.loads(file.read_text(encoding='utf-8'))
-                        if data.get('format') == 2 and data.get('from') == state['version'] and data.get('baseManifestSha256') == state['manifestSha256'] and data.get('to') == folder.name[:-7]:
+                        if data.get('format') == 2 and data.get('from') == state['version'] and data.get('baseManifestSha256') == state['manifestSha256'] and data.get('to') == folder.name[:-7] and pending_record and pending_record.get('version') == data['to'] and pending_record.get('baseManifestSha256') == state['manifestSha256'] and pending_record.get('updateSha256') == hashlib.sha256(file.read_bytes()).hexdigest():
                             candidates[data['to']] = folder
             if not candidates:
                 raise ValueError('没有与当前基准匹配的待确认增量包')
@@ -622,7 +653,11 @@ class Manager:
         deletion_proof = f'已清理{version}待删除文件' if pending else None
         def job():
             node, _, env = node_env()
-            self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(candidates[version] / f'{version}-update.zip'), str(STATE), *(str(root) for root in self.roots()), '--package-only'], {**env, 'PYTHONIOENCODING': 'utf-8'})
+            selected_root, _ = current_customer_root()
+            env['WEIKA_DATA_ROOT'] = str(selected_root)
+            if check_state(selected_root) != state:
+                raise ValueError('发布基准已变化，拒绝确认')
+            self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(candidates[version] / f'{version}-update.zip'), str(resource_state_dir(selected_root)), *(str(root) for root in self.roots()), '--package-only'], {**env, 'PYTHONIOENCODING': 'utf-8'})
             self._run_command([node, 'scripts/incremental-release.mjs', 'confirm', version, phrase, str(candidates[version].parent), *([deletion_proof] if deletion_proof else [])], env)
             self._remember(version, '增量', '已确认部署', source=state['version'])
             return f'已确认部署版本：{version}。后续增量将以该版本完整 Manifest 为基准。', candidates[version]
@@ -729,8 +764,14 @@ class Manager:
                 raise ValueError('选择期间本地服务已启动。请先停止编辑器和网页，再重新选择。')
             if operation == 'initialize':
                 folder = initialize_customer_data(folder)
+            if operation == 'existing' and format_status(folder)['state'] == 'legacy':
+                answer = simpledialog.askstring('手动备份确认', f'旧资源需要写入 .weika 资源格式和发布状态结构文件。请先关闭编辑器，并手动完整复制资源目录到安全位置。软件不能验证备份是否完成。\n\n完成后请输入：{BACKUP_PHRASE}', parent=self.root)
+                initialize_legacy(folder, answer)
+            check_state(folder)
             save_customer_root(folder)
+            self.settings = load_settings()
             self.refresh_customer_root()
+            self.refresh()
             self._log(f'客户数据目录已选择：{folder}。请启动编辑器和网页。')
         except Exception as error:
             messagebox.showerror('选择数据目录失败', str(error), parent=self.root)
@@ -760,7 +801,9 @@ class Manager:
                 raise ValueError('确认期间服务已启动，请停止后重试。')
             target = migrate_customer_data(source, target)
             save_customer_root(target)
+            self.settings = load_settings()
             self.refresh_customer_root()
+            self.refresh()
             self._log(f'客户数据已完整复制并切换：{target}；原目录保留：{source}')
         except Exception as error:
             messagebox.showerror('复制客户数据失败', str(error), parent=self.root)
