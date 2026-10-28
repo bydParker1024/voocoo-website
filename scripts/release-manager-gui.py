@@ -16,7 +16,7 @@ from pathlib import Path
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
-from customer_data import inspect as inspect_customer_data, empty_target, initialize as initialize_customer_data, migrate as migrate_customer_data
+from customer_data import inspect as inspect_customer_data, format_status, empty_target, initialize as initialize_customer_data, migrate as migrate_customer_data
 
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -673,6 +673,11 @@ class Manager:
         try:
             folder, source = current_customer_root()
             label = f'{folder}（{source}）' if folder else f'尚未选择；配置将保存到 {DATA_SETTINGS}'
+            if folder:
+                compatibility = format_status(folder)
+                label += f"；资源格式：{compatibility['state']}"
+                if not compatibility['writable']:
+                    label += f"；已禁止修改：{compatibility['reason']}"
         except ValueError as error:
             label = str(error)
         if status:

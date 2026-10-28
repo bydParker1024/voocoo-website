@@ -11,6 +11,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 
 import { dataRoot, programRoot } from '../../scripts/data-paths.mjs';
+import { assertResourceWritable } from '../../scripts/resource-format.mjs';
 const defaultProject = dataRoot;
 export const project = path.resolve(
   defaultProject,
@@ -320,6 +321,7 @@ export async function validate(data, original) {
 }
 let saving = false;
 export async function save(data, expected, { beforeRename } = {}) {
+  assertResourceWritable(project);
   if (saving) throw Error('正在保存，请稍后');
   saving = true;
   const temp = source + '.tmp';
@@ -355,20 +357,20 @@ export async function save(data, expected, { beforeRename } = {}) {
         '内容类型校验失败：' +
           ts.flattenDiagnosticMessageText(diagnostics[0].messageText, ' '),
       );
-    await mkdir(backups, { recursive: true });
-    await writeFile(
-      path.join(
-        backups,
-        `site-data.${new Date().toISOString().replace(/[:.]/g, '-')}.bak`,
-      ),
-      current.text,
-      { flag: 'wx' },
-    );
+    assertResourceWritable(project);
     await writeFile(temp, text, { flag: 'wx' });
     await writeFile(summariesTemp, summariesText, { flag: 'wx' });
     if (beforeRename) await beforeRename();
     if (revision(await readFile(source, 'utf8')) !== current.revision)
       throw Error('保存期间源文件发生变化');
+    assertResourceWritable(project);
+    await mkdir(backups, { recursive: true });
+    await writeFile(
+      path.join(backups, `site-data.${new Date().toISOString().replace(/[:.]/g, '-')}.bak`),
+      current.text,
+      { flag: 'wx' },
+    );
+    assertResourceWritable(project);
     await rename(temp, source);
     await rename(summariesTemp, summariesSource);
     // The editor must only report success after the actual content source can

@@ -12,6 +12,35 @@ PROJECT = Path(__file__).resolve().parent.parent
 TEMPLATE = PROJECT / 'data-template' / 'site-data.ts'
 MARKER = '.weika-incomplete'
 CORE = ('content/site-data.ts', 'public/robots.txt', 'public/sitemap.xml')
+FORMAT_FILE = Path('.weika/resource-format.json')
+FORMAT_KIND = 'weika-customer-resources'
+FORMAT_VERSION = 1
+
+
+def _format_status(root):
+    file = root / FORMAT_FILE
+    if (root / '.weika').is_symlink() or file.is_symlink():
+        return {'state': 'invalid', 'writable': False, 'reason': '资源系统目录或版本描述文件不能是链接'}
+    if not file.exists():
+        return {'state': 'legacy', 'version': 1, 'writable': True}
+    try:
+        value = json.loads(file.read_text(encoding='utf-8'))
+    except (OSError, UnicodeError, ValueError) as error:
+        return {'state': 'invalid', 'writable': False, 'reason': f'版本描述文件无法读取：{error}'}
+    if (not isinstance(value, dict) or set(value) != {'kind', 'formatVersion'}
+            or value.get('kind') != FORMAT_KIND or type(value.get('formatVersion')) is not int
+            or value['formatVersion'] < 1):
+        return {'state': 'invalid', 'writable': False, 'reason': '版本描述文件字段无效'}
+    version = value['formatVersion']
+    if version != FORMAT_VERSION:
+        return {'state': 'future' if version > FORMAT_VERSION else 'migration-required', 'version': version,
+                'writable': False, 'reason': f'资源格式版本 {version} 与本软件支持的版本 {FORMAT_VERSION} 不兼容'}
+    return {'state': 'supported', 'version': version, 'writable': True}
+
+
+def format_status(root):
+    root = inspect(root)
+    return _format_status(root)
 
 
 def inspect(root, writable=False, allow_incomplete=False):
@@ -40,6 +69,10 @@ def inspect(root, writable=False, allow_incomplete=False):
             raise ValueError(f'内容格式无效：{name}（{error}）') from error
         if not isinstance(value, list if name in ('products', 'cases', 'stores') else dict):
             raise ValueError(f'内容类型错误：{name}')
+    if writable:
+        status = _format_status(root)
+        if not status['writable']:
+            raise ValueError(f"{status['reason']}。为保护数据，已禁止修改；请使用兼容的软件版本或检查资源目录")
     if writable:
         with tempfile.NamedTemporaryFile(prefix='.weika-write-check-', dir=root):
             pass
@@ -117,6 +150,8 @@ def initialize(root):
     (stage / 'content/case-summaries.ts').write_text('export type CaseSummary = { id: string; title: string; vehicle: string; productId: string; brandId: string; model: string; date: string; constructionDate: string; coverImage: string; previewImages: string[]; photoCount: number; visible: boolean; featured: boolean };\nexport const caseSummaries: CaseSummary[] = [];\n', encoding='utf-8')
     (stage / 'content/home-case-summaries.ts').write_text('export const homeCaseSummaries: { id: string; title: string; vehicle: string; coverImage: string }[] = [];\n', encoding='utf-8')
     (stage / 'content/case-image-metadata.ts').write_text('export const caseImageMetadata: Record<string, { width: number; height: number; fullWidth: number; gallery?: string; galleryWidth?: number; galleryWide?: string; preview?: string }> = {};\n', encoding='utf-8')
+    (stage / '.weika').mkdir()
+    (stage / FORMAT_FILE).write_text(json.dumps({'kind': FORMAT_KIND, 'formatVersion': FORMAT_VERSION}) + '\n', encoding='utf-8')
     for folder in ('public/assets/content', 'public/assets/products', 'public/assets/videos', 'content/backups'):
         (stage / folder).mkdir(parents=True, exist_ok=True)
     for name, source in sources.items():
@@ -129,7 +164,7 @@ def initialize(root):
 
 
 def migrate(source, root):
-    origin = inspect(source, writable=False)
+    origin = inspect(source, writable=True)
     target = empty_target(root)
     if origin == target or origin in target.parents or target in origin.parents:
         raise ValueError('迁移目标不能与源目录相同或互相包含')

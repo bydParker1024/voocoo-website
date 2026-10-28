@@ -11,6 +11,7 @@ import {
 import { randomBytes } from 'node:crypto';
 import path from 'node:path';
 import { programRoot } from '../../scripts/data-paths.mjs';
+import { assertResourceWritable, inspectResourceFormat } from '../../scripts/resource-format.mjs';
 import sharp from 'sharp';
 import { pathToFileURL } from 'node:url';
 import {
@@ -83,7 +84,7 @@ export async function startEditor(port = 4310) {
       );
       const url = new URL(req.url, `http://${host}`);
       if (req.method === 'GET') {
-        if (url.pathname === '/api/health') return json({ ok: true, version: editorVersion, dataRoot: project });
+        if (url.pathname === '/api/health') return json({ ok: true, version: editorVersion, dataRoot: project, resourceFormat: inspectResourceFormat(project) });
         if (url.pathname === '/api/content') {
           const current = await read();
           return json({
@@ -178,6 +179,7 @@ export async function startEditor(port = 4310) {
         chunks.push(chunk);
       }
       const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      assertResourceWritable(project);
       if (mutationBusy) throw Error('另一项保存或资源操作正在进行，请稍后重试');
       mutationBusy = true;
       ownsMutation = true;
@@ -225,6 +227,7 @@ export async function startEditor(port = 4310) {
                   /avif|avis/.test(bytes.toString('ascii', 8, 32));
         if (!valid) throw Error('图片内容与扩展名不符');
         const dir = path.join(project, 'public/assets/content');
+        assertResourceWritable(project);
         await mkdir(dir, { recursive: true });
         if (
           !(await realpath(dir)).startsWith(
@@ -235,9 +238,11 @@ export async function startEditor(port = 4310) {
         for (let i = 1; i < 10000; i++) {
           const name = `${body.name}${i === 1 ? '' : `-${i}`}.${ext}`;
           try {
+            assertResourceWritable(project);
             await writeFile(path.join(dir, name), bytes, { flag: 'wx' });
             if (['png', 'jpg', 'jpeg', 'webp', 'avif'].includes(ext)) {
               const previewName = name.replace(/\.(?:png|jpe?g|webp|avif)$/i, '.preview.webp');
+              assertResourceWritable(project);
               await sharp(bytes).rotate().resize({ width: 720, height: 720, fit: 'inside', withoutEnlargement: true }).webp({ quality: 78, effort: 4 }).toFile(path.join(dir, previewName));
             }
             return json({
@@ -260,11 +265,12 @@ export async function startEditor(port = 4310) {
         const isWebm = bytes.length >= 4 && bytes.subarray(0, 4).equals(Buffer.from([0x1a, 0x45, 0xdf, 0xa3]));
         if ((body.extension === 'mp4' && !isMp4) || (body.extension === 'webm' && !isWebm)) throw Error('视频内容与扩展名不符');
         const dir = path.join(project, 'public/assets/videos');
+        assertResourceWritable(project);
         await mkdir(dir, { recursive: true });
         if (!(await realpath(dir)).startsWith((await realpath(path.join(project, 'public/assets'))) + path.sep)) throw Error('视频目录越界');
         for (let i = 1; i < 10000; i++) {
           const name = `${body.name}${i === 1 ? '' : `-${i}`}.${body.extension}`;
-          try { await writeFile(path.join(dir, name), bytes, { flag: 'wx' }); return json({ path: `/assets/videos/${name}`, size: bytes.length }); }
+          try { assertResourceWritable(project); await writeFile(path.join(dir, name), bytes, { flag: 'wx' }); return json({ path: `/assets/videos/${name}`, size: bytes.length }); }
           catch (error) { if (error.code !== 'EEXIST') throw error; }
         }
         throw Error('同名视频过多');
@@ -278,14 +284,18 @@ export async function startEditor(port = 4310) {
         if (!/^\/assets\/(content\/[a-z0-9.-]+|videos\/[a-z0-9.-]+\.(mp4|webm))$/.test(body.path))
           throw Error('原有素材受到保护，只允许移除编辑器上传且未被引用的素材');
         const target = await assetFile(body.path);
+        assertResourceWritable(project);
         const trash = path.join(backups, 'assets');
         await mkdir(trash, { recursive: true });
         const removedAt = Date.now();
+        assertResourceWritable(project);
         await rename(target, path.join(trash, `${removedAt}-${path.basename(target)}`));
         if (body.path.startsWith('/assets/content/') && /\.(?:png|jpe?g|webp|avif)$/i.test(target)) {
           const preview = target.replace(/\.(?:png|jpe?g|webp|avif)$/i, '.preview.webp');
-          if (preview !== target && await stat(preview).catch(() => null))
+          if (preview !== target && await stat(preview).catch(() => null)) {
+            assertResourceWritable(project);
             await rename(preview, path.join(trash, `${removedAt}-${path.basename(preview)}`));
+          }
         }
         return json({ ok: true });
       }

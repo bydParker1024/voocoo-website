@@ -7,6 +7,7 @@ let data,
   busy = false,
   connected = false,
   serviceOutdated = false,
+  resourceFormat = null,
   activeCaseId = localStorage.getItem('voocoo-editor-case') || '',
   caseEditing = false,
   activeSeriesEditor = localStorage.getItem('voocoo-editor-series') || 'U',
@@ -251,8 +252,8 @@ function state(message) {
   $('content').inert = busy;
   $('nav').inert = busy;
   $('state').textContent = message || saveStatus || (dirty() ? '● 有未保存修改' : '● 已保存');
-  $('save').disabled = busy || !connected || serviceOutdated || !dirty();
-  document.querySelectorAll('[data-write]').forEach((button) => { button.disabled = busy || !connected; });
+  $('save').disabled = busy || !connected || serviceOutdated || resourceFormat?.writable === false || !dirty();
+  document.querySelectorAll('[data-write]').forEach((button) => { button.disabled = busy || !connected || resourceFormat?.writable === false; });
 }
 function changed() {
   saveStatus = '';
@@ -314,7 +315,7 @@ async function api(route, body) {
   return result;
 }
 function updateConnection() { $('connection').textContent = serviceOutdated ? '编辑器服务 · 版本过旧，请重新开启编辑器' : `编辑器服务 · ${connected ? '● 已连接' : '● 连接失败'}`; $('connection').className = connected && !serviceOutdated ? 'connected' : 'disconnected'; state(); }
-async function checkConnection() { try { const r = await fetch('/api/health', { cache: 'no-store' }); const body = await r.json(); connected = r.ok && body.ok; serviceOutdated = connected && body.version !== EDITOR_VERSION; } catch { connected = false; serviceOutdated = false; } updateConnection(); return connected && !serviceOutdated; }
+async function checkConnection() { try { const r = await fetch('/api/health', { cache: 'no-store' }); const body = await r.json(); connected = r.ok && body.ok; serviceOutdated = connected && body.version !== EDITOR_VERSION; resourceFormat = body.resourceFormat; if (resourceFormat?.writable === false) message(`资源格式不兼容，已禁止修改：${resourceFormat.reason}`); } catch { connected = false; serviceOutdated = false; resourceFormat = null; } updateConnection(); return connected && !serviceOutdated; }
 function accept(result) {
   data = result.data;
   data.cases.forEach((item) => { if (typeof item.featured !== 'boolean') item.featured = false; });
