@@ -17,7 +17,7 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog, ttk
 from tkinter.scrolledtext import ScrolledText
 from customer_data import inspect as inspect_customer_data, format_status, empty_target, initialize as initialize_customer_data, migrate as migrate_customer_data
-from release_state import state_dir as resource_state_dir, ensure_state_dir, check_state, initialize_legacy, BACKUP_PHRASE
+from release_state import state_dir as resource_state_dir, ensure_state_dir, check_state, initialize_legacy
 
 
 PROJECT = Path(__file__).resolve().parent.parent
@@ -443,7 +443,7 @@ class Manager:
         selected_state = resource_state_dir(selected_root)
         if incremental:
             baseline = check_state(selected_root)
-            if not baseline or self.server_proof != f"已核对宝塔当前基准{baseline['version']}:{baseline['manifestSha256']}":
+            if not baseline or self.server_proof != (baseline['version'], baseline['manifestSha256']):
                 raise ValueError('当前资源目录的发布基准尚未完成核对')
         output_root = validate_directory(self.settings['delta' if incremental else 'full'])
         target = output_root / (f'{version}-update' if incremental else version)
@@ -463,7 +463,7 @@ class Manager:
         self.events.put(('log', '正在打包最终静态产物...'))
         self._run_command([node, 'scripts/package-deployment-release.mjs', str(temp)], env)
         self.events.put(('log', '正在计算 SHA-256 差异...'))
-        self._run_command([node, 'scripts/incremental-release.mjs', 'package', version, str(temp), str(output_root), self.server_proof], env)
+        self._run_command([node, 'scripts/incremental-release.mjs', 'package', version, str(temp), str(output_root), '--confirmed', *self.server_proof], env)
         stage = Path(str(target) + '.staging')
         zip_path = target / f'{version}-update.zip'
         self.events.put(('log', '正在压缩更新文件...'))
@@ -499,10 +499,9 @@ class Manager:
         except Exception as error:
             messagebox.showerror('无法生成增量包', f'{error}\n现有 Release 未受影响。请先检查或初始化基准。', parent=self.root)
             return
-        proof = f"已核对宝塔当前基准{state['version']}:{state['manifestSha256']}"
-        self.server_proof = simpledialog.askstring('人工核对服务器基准', f"请在宝塔核对当前服务器版本为 {state['version']}，并核对其发布文件清单与当前资源记录一致。软件不会连接服务器，人工核对不能证明线上文件完整。\n\n确认后请输入：{proof}", parent=self.root)
-        if self.server_proof != proof:
+        if not messagebox.askokcancel('人工核对服务器基准', f"请确认您已在宝塔核对当前服务器版本 {state['version']} 和发布文件清单，且与本地记录一致。\n\n软件不会自动检查线上服务器，也不能证明线上文件完整。", parent=self.root):
             return
+        self.server_proof = (state['version'], state['manifestSha256'])
         version = self._require_version(f"从 {state['version']} 生成增量包", suggested(state['version']))
         if version:
             self._run_job('正在生成增量更新包', lambda: self._build(version, True), (version, '增量'))
@@ -583,11 +582,7 @@ class Manager:
                 messagebox.showerror('来源无效', '请选择实际完整 Release 目录，或列表中的可信完整 Manifest。', parent=window)
                 return
             warning = f'旧基准：{old}\n新基准：{version}\n来源：{source}\n\n请确认服务器当前文件与新版本完整 Manifest 一致。此操作不会修改服务器。'
-            if not messagebox.askyesno('第一次确认', warning, parent=window):
-                return
-            phrase = f'服务器确实运行{version}'
-            answer = simpledialog.askstring('第二次确认', f'确认线上状态后，请输入：{phrase}', parent=window)
-            if answer != phrase:
+            if not messagebox.askokcancel('确认部署基准', warning + '\n\n软件不会自动检查线上服务器。', parent=window):
                 return
             window.destroy()
             def job():
@@ -597,7 +592,7 @@ class Manager:
                 if mode.get() == 'manifest':
                     self.events.put(('log', '正在校验历史更新包 ZIP 与完整 Manifest...'))
                     verify_update_manifest(source)
-                self._run_command([node, 'scripts/incremental-release.mjs', 'reset', version, phrase, mode.get(), str(source)], env)
+                self._run_command([node, 'scripts/incremental-release.mjs', 'reset', version, '--confirmed', mode.get(), str(source)], env)
                 self._remember(version, '基准', '已确认部署', source=old)
                 new_state = check_state(selected_root)
                 incompatible = 0
@@ -644,13 +639,12 @@ class Manager:
         version = next((name for name, folder in candidates.items() if folder == selected_folder), None)
         if version is None:
             version = max(candidates, key=lambda name: (candidates[name].stat().st_mtime, name))
-        phrase = f'服务器已验证{version}'
         deleted = candidates[version] / 'server-delete-list.txt'
         pending = deleted.read_text(encoding='utf-8').splitlines()
-        prompt = f'待确认版本：{version}\n待删除文件：{len(pending)}\n请确认线上网站正常、删除清单已经处理。\n只有线上更新完成且验证正常后才能确认。\n\n请输入：服务器已验证'
-        if simpledialog.askstring('确认版本已部署', prompt, parent=self.root) != '服务器已验证':
+        prompt = f'待确认版本：{version}\n待删除文件：{len(pending)}\n请确认线上网站正常、删除清单已经处理。\n只有线上更新完成且验证正常后才能确认。软件不会自动检查服务器。'
+        if not messagebox.askokcancel('确认版本已部署', prompt, parent=self.root):
             return
-        deletion_proof = f'已清理{version}待删除文件' if pending else None
+        deletion_proof = '--deletions-cleared' if pending else None
         def job():
             node, _, env = node_env()
             selected_root, _ = current_customer_root()
@@ -658,7 +652,7 @@ class Manager:
             if check_state(selected_root) != state:
                 raise ValueError('发布基准已变化，拒绝确认')
             self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(candidates[version] / f'{version}-update.zip'), str(resource_state_dir(selected_root)), *(str(root) for root in self.roots()), '--package-only'], {**env, 'PYTHONIOENCODING': 'utf-8'})
-            self._run_command([node, 'scripts/incremental-release.mjs', 'confirm', version, phrase, str(candidates[version].parent), *([deletion_proof] if deletion_proof else [])], env)
+            self._run_command([node, 'scripts/incremental-release.mjs', 'confirm', version, '--confirmed', str(candidates[version].parent), *([deletion_proof] if deletion_proof else [])], env)
             self._remember(version, '增量', '已确认部署', source=state['version'])
             return f'已确认部署版本：{version}。后续增量将以该版本完整 Manifest 为基准。', candidates[version]
         self._run_job('正在确认部署版本', job)
@@ -765,7 +759,7 @@ class Manager:
             if operation == 'initialize':
                 folder = initialize_customer_data(folder)
             if operation == 'existing' and format_status(folder)['state'] == 'legacy':
-                answer = simpledialog.askstring('手动备份确认', f'旧资源需要写入 .weika 资源格式和发布状态结构文件。请先关闭编辑器，并手动完整复制资源目录到安全位置。软件不能验证备份是否完成。\n\n完成后请输入：{BACKUP_PHRASE}', parent=self.root)
+                answer = messagebox.askokcancel('手动备份确认', '此操作将为资源目录建立管理信息。请先关闭相关编辑程序，并自行完整复制资源文件夹作为备份。\n\n点击确定表示您已自行备份；软件不会验证备份。', parent=self.root)
                 initialize_legacy(folder, answer)
             check_state(folder)
             save_customer_root(folder)

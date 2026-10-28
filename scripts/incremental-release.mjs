@@ -29,9 +29,9 @@ async function releaseContext(write = false) {
   }
   if (format?.kind !== 'weika-release-state' || format.formatVersion !== 1) throw Error('发布状态结构版本不兼容');
 }
-function requireServerProof(state, proof) {
-  if (proof !== `已核对宝塔当前基准${state.version}:${state.manifestSha256}`)
-    throw Error(`请先人工核对宝塔当前版本与文件清单，再输入：已核对宝塔当前基准${state.version}:${state.manifestSha256}`);
+function requireServerProof(state, confirmed, version, checksum) {
+  if (confirmed !== '--confirmed' || version !== state.version || checksum !== state.manifestSha256)
+    throw Error('服务器基准尚未由当前操作人工确认，或本地发布记录已变化');
 }
 const validVersion = v => /^v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?$/i.test(v) && v.length <= 60;
 const safePath = p => typeof p === 'string' && p.length > 0 && !p.includes('\\') && !p.includes(':') && !p.startsWith('/') && p.split('/').every(s => s && s !== '.' && s !== '..');
@@ -84,7 +84,7 @@ if (command === 'baseline') {
   if (previous) throw Error(`已确认部署版本为 ${previous.version}，不可覆盖基准`);
   if ((await stat(source)).isDirectory() === false) throw Error('历史完整 Release 目录不存在');
   const answer = process.argv[4];
-  if (answer !== `服务器确实运行${version}`) throw Error(`需明确确认：服务器确实运行${version}`);
+  if (answer !== '--confirmed') throw Error('需要先人工确认服务器基准');
   const m = await manifest(source, version);
   await releaseContext(true);
   await save(path.join(stateDir, `${version}.json`), m);
@@ -99,7 +99,7 @@ if (command === 'baseline') {
   const source = path.resolve(process.argv[4]);
   const state = await currentState();
   if (!state) throw Error('尚未建立部署基准');
-  requireServerProof(state, process.argv[6]);
+  requireServerProof(state, process.argv[6], process.argv[7], process.argv[8]);
   if (!validVersion(state.version) || version === state.version) throw Error('版本号或基准无效');
   const baseFile = path.join(stateDir, `${state.version}.json`);
   if (await sha(baseFile) !== state.manifestSha256) throw Error('已部署基准 Manifest 校验失败');
@@ -137,9 +137,9 @@ if (command === 'baseline') {
   if (pending.formatVersion !== 1 || pending.version !== version || pending.baseManifestSha256 !== state.manifestSha256 || pending.updateSha256 !== await sha(path.join(outputRoot, `${version}-update`, 'update.json'))) throw Error('待部署任务与当前资源或更新包不一致');
   if (update.format !== 2 || update.to !== version || state.version !== update.from || await sha(path.join(stateDir, `${state.version}.json`)) !== state.manifestSha256 || update.baseManifestSha256 !== state.manifestSha256) throw Error('仅能确认与当前基准匹配的新格式更新包');
   await stat(path.join(outputRoot, `${version}-update`, `${version}-update.zip`));
-  if (update.deleted.length && process.argv[6] !== `已清理${version}待删除文件`) throw Error(`有待删除文件，须先按清单清理，再提供确认：已清理${version}待删除文件`);
+  if (update.deleted.length && process.argv[6] !== '--deletions-cleared') throw Error('有待删除文件，须先按清单人工清理并确认');
   const answer = process.argv[4];
-  if (answer !== `服务器已验证${version}`) throw Error(`需明确确认：服务器已验证${version}`);
+  if (answer !== '--confirmed') throw Error('需要先人工确认服务器已部署并验证');
   const m = update.targetManifest; check(m);
   const file = path.join(stateDir, `${version}.json`);
   try { await stat(file); throw Error('该版本 Manifest 已存在，拒绝覆盖'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
@@ -150,7 +150,7 @@ if (command === 'baseline') {
 } else if (command === 'reset') {
   if (!validVersion(version)) throw Error('版本号无效');
   const phrase = process.argv[4], kind = process.argv[5], source = path.resolve(process.argv[6] || '');
-  if (phrase !== `服务器确实运行${version}`) throw Error(`需明确确认：服务器确实运行${version}`);
+  if (phrase !== '--confirmed') throw Error('需要先人工确认服务器基准');
   const previous = await currentState();
   let next;
   if (kind === 'full') {

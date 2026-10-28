@@ -9,7 +9,7 @@ import tempfile
 from pathlib import Path
 
 from customer_data import initialize, format_status
-from release_state import BACKUP_PHRASE, check_state, initialize_legacy, migrate_old_record, state_dir
+from release_state import check_state, initialize_legacy, migrate_old_record, state_dir
 
 PROJECT = Path(__file__).resolve().parent.parent
 
@@ -43,21 +43,21 @@ def run():
         def fail(_):
             raise RuntimeError('injected staging failure')
         try:
-            initialize_legacy(a, BACKUP_PHRASE, fail)
+            initialize_legacy(a, True, fail)
             raise AssertionError('injected failure accepted')
         except RuntimeError:
             pass
         assert format_status(a)['state'] == 'legacy' and business_hashes(a) == before
-        initialize_legacy(a, BACKUP_PHRASE)
+        initialize_legacy(a, True)
         assert format_status(a)['state'] == 'supported' and business_hashes(a) == before
         assert check_state(a) is None
         full = base / 'v1'
         full.mkdir()
         (full / 'index.html').write_text('v1', encoding='utf-8')
-        assert command(a, 'baseline', 'v1', '服务器确实运行v1', full).returncode == 0
+        assert command(a, 'baseline', 'v1', '--confirmed', full).returncode == 0
         state_a = check_state(a)
         assert state_a['version'] == 'v1'
-        assert command(a, 'reset', 'v2', '服务器确实运行v2', 'full', base / 'missing').returncode != 0
+        assert command(a, 'reset', 'v2', '--confirmed', 'full', base / 'missing').returncode != 0
         assert check_state(a) == state_a
         b = base / 'b'
         shutil.copytree(a, b)
@@ -86,15 +86,13 @@ def run():
         assert command(b, 'status').returncode != 0
         assert command(a, 'package', 'v2', full, base / 'out').returncode != 0
         assert check_state(a) == state_a
-        bad_proof = f"已核对宝塔当前基准v2:{state_a['manifestSha256']}"
-        assert command(a, 'package', 'v2', full, base / 'out', bad_proof).returncode != 0
-        proof = f"已核对宝塔当前基准v1:{state_a['manifestSha256']}"
-        assert command(a, 'package', 'v2', full, base / 'out', proof).returncode == 0
+        assert command(a, 'package', 'v2', full, base / 'out', '--confirmed', 'v2', state_a['manifestSha256']).returncode != 0
+        assert command(a, 'package', 'v2', full, base / 'out', '--confirmed', 'v1', state_a['manifestSha256']).returncode == 0
         update = json.loads((base / 'out/v2-update/update.json').read_text(encoding='utf-8'))
         assert update['from'] == 'v1' and update['baseManifestSha256'] == state_a['manifestSha256']
         assert check_state(a) == state_a and check_state(b) is None
         assert (state_dir(a) / 'pending.json').is_file() and not (state_dir(b) / 'pending.json').exists()
-        assert command(clone_without_task, 'confirm', 'v2', '服务器已验证v2', base / 'out').returncode != 0
+        assert command(clone_without_task, 'confirm', 'v2', '--confirmed', base / 'out').returncode != 0
         assert check_state(clone_without_task) == state_a
         old = base / 'old-state'
         shutil.copytree(state_dir(a), old)

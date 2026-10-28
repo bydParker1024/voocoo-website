@@ -10,7 +10,6 @@ from pathlib import Path
 from customer_data import inspect, format_status
 
 FORMAT = {'kind': 'weika-release-state', 'formatVersion': 1}
-BACKUP_PHRASE = '我已手动完整备份此资源目录'
 
 
 def state_dir(root):
@@ -69,7 +68,7 @@ def initialize_legacy(root, backup_confirmation, stage_hook=None):
     root = inspect(root, writable=True)
     if format_status(root)['state'] != 'legacy':
         raise ValueError('只有有效且尚无 .weika 的旧资源可以初始化')
-    if backup_confirmation != BACKUP_PHRASE:
+    if backup_confirmation is not True:
         raise ValueError('请先手动完整复制资源目录到安全位置，并明确确认已备份')
     if (root / '.weika').exists() or (root / '.weika').is_symlink():
         raise ValueError('资源系统目录已存在，拒绝覆盖')
