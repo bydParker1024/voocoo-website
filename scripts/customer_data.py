@@ -22,6 +22,8 @@ def _format_status(root):
     if (root / '.weika').is_symlink() or file.is_symlink():
         return {'state': 'invalid', 'writable': False, 'reason': '资源系统目录或版本描述文件不能是链接'}
     if not file.exists():
+        if (root / '.weika').exists():
+            return {'state': 'invalid', 'writable': False, 'reason': '资源系统目录存在，但版本描述文件缺失'}
         return {'state': 'legacy', 'version': 1, 'writable': True}
     try:
         value = json.loads(file.read_text(encoding='utf-8'))

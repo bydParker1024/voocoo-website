@@ -43,7 +43,10 @@ export function inspectResourceFormat(root) {
     const file = path.join(root, FORMAT_FILE);
     let marker;
     try { marker = lstatSync(file); } catch (error) { if (error.code !== 'ENOENT') throw error; }
-    if (!marker) return { state: 'legacy', version: 1, writable: true };
+    if (!marker) {
+      if (systemEntry) throw Error('资源系统目录存在，但版本描述文件缺失');
+      return { state: 'legacy', version: 1, writable: true };
+    }
     if (!marker.isFile()) throw Error('版本描述文件类型无效');
     const value = JSON.parse(readFileSync(file, 'utf8'));
     if (!value || Array.isArray(value) || value.kind !== FORMAT_KIND || !Number.isSafeInteger(value.formatVersion) || value.formatVersion < 1 || Object.keys(value).some(key => !['kind', 'formatVersion'].includes(key))) throw Error('版本描述文件字段无效');

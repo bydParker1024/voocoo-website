@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
+import { readFile, writeFile, readdir, stat, mkdir, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { startEditor } from '../tools/content-editor/server.mjs';
 import { read, save } from '../tools/content-editor/adapter.mjs';
@@ -57,6 +57,7 @@ try {
   assert.equal(result.status, 200, JSON.stringify(result.value));
   const uploaded = result.value.path;
   assert((await stat(path.join(root, 'public', uploaded.slice(1)))).isFile());
+  await mkdir(path.dirname(marker));
   await writeFile(marker, format(1));
   assert.equal(inspectResourceFormat(root).state, 'supported');
   assert.equal((await (await fetch(base + '/api/health')).json()).resourceFormat.state, 'supported');
@@ -87,6 +88,9 @@ try {
     assert.throws(() => assertResourceWritable(root));
     assert.deepEqual(await digestTree(), prior);
   }
+  await rm(marker);
+  assert.equal(inspectResourceFormat(root).state, 'invalid');
+  assert.throws(() => assertResourceWritable(root), /版本描述文件缺失/);
   console.log('PASS: legacy/current save, case add/delete, image upload/delete, future/invalid refusal, concurrent format switch, unchanged hashes');
 } finally {
   await new Promise(resolve => server.close(resolve));

@@ -31,10 +31,13 @@ def run():
         assert format_status(migrated)['state'] == 'supported'
         assert digest(migrated) == digest(legacy)
         marker.unlink()
+        assert format_status(legacy)['state'] == 'invalid'
+        (legacy / '.weika').rmdir()
         assert format_status(legacy)['state'] == 'legacy'
         inspect(legacy, writable=True)
         env = {**os.environ, 'WEIKA_DATA_ROOT': str(legacy)}
         subprocess.run(['node', 'scripts/test-resource-format.mjs'], cwd=PROJECT, env=env, check=True)
+        assert format_status(legacy)['state'] == 'invalid'
         marker.write_text(json.dumps({'kind': FORMAT_KIND, 'formatVersion': 2}), encoding='utf-8')
         before = digest(legacy)
         for script in ('prepare-case-gallery.mjs', 'prepare-home-case-summaries.mjs', 'generate-hero-variants.mjs'):
