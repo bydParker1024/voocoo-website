@@ -6,6 +6,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import zipfile
 from pathlib import Path
 
 from customer_data import initialize, format_status
@@ -91,6 +92,11 @@ def run():
         update = json.loads((base / 'out/v2-update/update.json').read_text(encoding='utf-8'))
         assert update['from'] == 'v1' and update['baseManifestSha256'] == state_a['manifestSha256']
         assert check_state(a) == state_a and check_state(b) is None
+        assert not (state_dir(a) / 'pending.json').exists(), 'package must not publish an unverified pending record'
+        with zipfile.ZipFile(base / 'out/v2-update/v2-update.zip', 'w') as archive:
+            for file in (base / 'out/v2-update.staging').rglob('*'):
+                if file.is_file(): archive.write(file, file.relative_to(base / 'out/v2-update.staging').as_posix())
+        assert command(a, 'finalize', 'v2', base / 'out').returncode == 0
         assert (state_dir(a) / 'pending.json').is_file() and not (state_dir(b) / 'pending.json').exists()
         assert command(clone_without_task, 'confirm', 'v2', '--confirmed', base / 'out').returncode != 0
         assert check_state(clone_without_task) == state_a

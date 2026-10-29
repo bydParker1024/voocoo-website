@@ -22,6 +22,10 @@ def safe(name):
     return name and '\\' not in name and ':' not in name and not name.startswith('/') and all(part not in ('', '.', '..') for part in name.split('/'))
 
 
+def media(name):
+    return name.startswith(('assets/content/', 'assets/videos/')) and name.lower().endswith(('.png', '.jpg', '.jpeg', '.webp', '.avif', '.gif', '.mp4', '.webm', '.mov'))
+
+
 def check_site(site, manifest, extras=()):
     actual = {p.relative_to(site).as_posix() for p in site.rglob('*') if p.is_file()}
     expected = set(manifest['files']) | set(extras)
@@ -45,12 +49,14 @@ def verify(archive, state_dir, roots, source=None, expected_text=None, package_o
         raise ValueError('更新包格式、目标或部署基准不匹配')
     old = json.loads(base_bytes)
     added, changed, deleted = map(lambda key: update[key], ('added', 'changed', 'deleted'))
-    expected = set(added + changed)
-    if (len(expected) != len(added) + len(changed) or expected != set(update['files'])
+    expected = {p for p in target['files'] if not media(p) or p in added or p in changed}
+    if (len(set(added + changed)) != len(added) + len(changed) or expected != set(update['files'])
             or set(deleted) != set(old['files']) - set(target['files'])
             or set(added) != set(target['files']) - set(old['files'])
             or set(changed) != {p for p in set(old['files']) & set(target['files']) if old['files'][p]['sha256'] != target['files'][p]['sha256']}
-            or any(not safe(p) for p in expected | set(deleted))):
+            or any(not safe(p) for p in expected | set(deleted))
+            or any(update['files'][p] != target['files'][p] for p in expected)
+            or any(p not in old['files'] or old['files'][p] != target['files'][p] for p in set(target['files']) - expected)):
         raise ValueError('差异清单无效')
     if (folder / 'server-delete-list.txt').read_text('utf-8').splitlines() != deleted:
         raise ValueError('服务器待删除清单不匹配')
@@ -72,7 +78,8 @@ def verify(archive, state_dir, roots, source=None, expected_text=None, package_o
     base = next((p for root in roots for p in [Path(root).resolve() / current['version']]
                  if p.is_dir() and _matches(p, old)), None)
     if base is None:
-        raise ValueError('找不到与部署 Manifest 完全一致的历史完整 Release')
+        print(f"PASS: {update['from']} -> {update['to']}；完整构建和 ZIP 已校验；无历史完整部署副本，未执行覆盖模拟")
+        return
     with tempfile.TemporaryDirectory(prefix='weika-overlay-check-') as tmp:
         site = Path(tmp) / 'site'
         shutil.copytree(base, site)

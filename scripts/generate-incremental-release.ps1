@@ -70,6 +70,8 @@ try {
   Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -CompressionLevel Optimal
   & python.exe scripts/verify-overlay-release.py $zip $stateDir $build $root --source $temporary
   if ($LASTEXITCODE -ne 0) { throw '更新包模拟应用或 Manifest 校验失败，未报告生成成功。' }
+  & node scripts/incremental-release.mjs finalize $version $root
+  if ($LASTEXITCODE -ne 0) { throw '待部署版本登记失败，未报告生成成功。' }
   Remove-Item -LiteralPath $stage -Recurse -Force
   Remove-Item -LiteralPath $temporary -Recurse -Force
   Write-Host "生成并验证成功：$zip" -ForegroundColor Green

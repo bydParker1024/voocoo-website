@@ -476,17 +476,23 @@ class Manager:
         stage = Path(str(target) + '.staging')
         zip_path = target / f'{version}-update.zip'
         self.events.put(('log', '正在压缩更新文件...'))
-        with zipfile.ZipFile(zip_path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
-            for file in stage.rglob('*'):
-                if file.is_file():
-                    archive.write(file, file.relative_to(stage).as_posix())
-        with zipfile.ZipFile(zip_path) as archive:
-            if archive.testzip():
-                raise RuntimeError('ZIP 完整性校验失败，版本未确认部署。')
-        self.events.put(('log', '正在用历史完整版本模拟宝塔根目录解压覆盖...'))
-        verify_env = {**env, 'PYTHONIOENCODING': 'utf-8'}
-        self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(zip_path), str(selected_state),
-                           *(str(root) for root in self.roots()), '--source', str(temp)], verify_env)
+        try:
+            with zipfile.ZipFile(zip_path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
+                for file in stage.rglob('*'):
+                    if file.is_file():
+                        archive.write(file, file.relative_to(stage).as_posix())
+            with zipfile.ZipFile(zip_path) as archive:
+                if archive.testzip():
+                    raise RuntimeError('ZIP 完整性校验失败，版本未确认部署。')
+            self.events.put(('log', '正在校验 ZIP、完整构建及可用的历史完整基准...'))
+            verify_env = {**env, 'PYTHONIOENCODING': 'utf-8'}
+            self._run_command([sys.executable, 'scripts/verify-overlay-release.py', str(zip_path), str(selected_state),
+                               *(str(root) for root in self.roots()), '--source', str(temp)], verify_env)
+            self._run_command([node, 'scripts/incremental-release.mjs', 'finalize', version, str(output_root)], env)
+        except Exception:
+            shutil.rmtree(target, ignore_errors=True)
+            shutil.rmtree(stage, ignore_errors=True)
+            raise
         shutil.rmtree(stage)
         shutil.rmtree(temp)
         metadata = json.loads((target / 'update.json').read_text(encoding='utf-8'))

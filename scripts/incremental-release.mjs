@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { spawnSync } from 'node:child_process';
 import { createReadStream } from 'node:fs';
 import { appendFile, cp, lstat, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -35,6 +36,8 @@ function requireServerProof(state, confirmed, version, checksum) {
 }
 const validVersion = v => /^v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?$/i.test(v) && v.length <= 60;
 const safePath = p => typeof p === 'string' && p.length > 0 && !p.includes('\\') && !p.includes(':') && !p.startsWith('/') && p.split('/').every(s => s && s !== '.' && s !== '..');
+// The editor stores customer uploads in assets/content and assets/videos; generated case variants use assets/content.
+const mediaPath = p => /^(?:assets\/(?:content|videos)\/)/i.test(p) && /\.(?:png|jpe?g|webp|avif|gif|mp4|webm|mov)$/i.test(p);
 const sha = file => new Promise((resolve, reject) => { const h = createHash('sha256'); createReadStream(file).on('data', b => h.update(b)).on('error', reject).on('end', () => resolve(h.digest('hex'))); });
 async function files(dir, prefix = '', out = []) {
   for (const e of await readdir(dir, { withFileTypes: true })) {
@@ -105,28 +108,48 @@ if (command === 'baseline') {
   if (await sha(baseFile) !== state.manifestSha256) throw Error('已部署基准 Manifest 校验失败');
   const old = await read(baseFile); check(old);
   const next = await manifest(source, version);
+  const pending = await read(pendingFile).catch(e => e.code === 'ENOENT' ? null : Promise.reject(e));
+  if (pending && pending.baseManifestSha256 === state.manifestSha256) throw Error(`仍有待部署版本 ${pending.version}，请先确认或核对状态`);
   const outputRoot = process.argv[5] ? path.resolve(process.argv[5]) : root;
   const target = path.join(outputRoot, `${version}-update`);
   try { await stat(target); throw Error(`更新版本已存在：${target}`); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   const added = [], changed = [], deleted = [];
   for (const [p, v] of Object.entries(next.files)) (old.files[p] ? (old.files[p].sha256 !== v.sha256 ? changed : null) : added)?.push(p);
   for (const p of Object.keys(old.files)) if (!next.files[p]) deleted.push(p);
-  const update = { format: 2, from: state.version, to: version, baseManifestSha256: state.manifestSha256, added, changed, deleted, files: Object.fromEntries([...added, ...changed].map(p => [p, next.files[p]])), targetManifest: next };
+  const included = Object.keys(next.files).filter(p => !mediaPath(p) || added.includes(p) || changed.includes(p));
+  const update = { format: 2, from: state.version, to: version, baseManifestSha256: state.manifestSha256, added, changed, deleted, files: Object.fromEntries(included.map(p => [p, next.files[p]])), targetManifest: next };
   const stage = `${target}.staging`;
+  if (await stat(stage).then(() => true).catch(e => e.code === 'ENOENT' ? false : Promise.reject(e))) throw Error(`暂存目录已存在：${stage}`);
   await mkdir(stage, { recursive: true });
   try {
-    for (const p of [...added, ...changed]) { const dest = path.join(stage, ...p.split('/')); await mkdir(path.dirname(dest), { recursive: true }); await cp(path.join(source, ...p.split('/')), dest); }
+    for (const p of included) { const dest = path.join(stage, ...p.split('/')); await mkdir(path.dirname(dest), { recursive: true }); await cp(path.join(source, ...p.split('/')), dest); }
+    await mkdir(target);
     await save(path.join(target, 'update.json'), update);
     await save(path.join(target, 'manifest.json'), next);
     await writeFile(path.join(target, 'server-delete-list.txt'), deleted.length ? deleted.join('\n') + '\n' : '');
-    const bytes = [...added, ...changed].reduce((n, p) => n + next.files[p].size, 0);
+    const bytes = included.reduce((n, p) => n + next.files[p].size, 0);
     const report = `从 ${state.version} 更新到 ${version}\n新增 ${added.length}，修改 ${changed.length}，待删除 ${deleted.length}\n上传数据约 ${(bytes / 1048576).toFixed(2)} MiB\nZIP 可直接在宝塔网站根目录解压覆盖。${deleted.length ? '此次更新涉及删除文件。直接解压只能更新网页，无法删除服务器上的旧文件，请根据清单手动清理。未清理前不算完整同步。' : '本地验证通过后可完整同步。'}\n`;
     await writeFile(path.join(target, 'release-report.txt'), report);
-    const temporary = `${pendingFile}.tmp`;
-    await save(temporary, { formatVersion: 1, version, baseManifestSha256: state.manifestSha256, updateSha256: await sha(path.join(target, 'update.json')) });
-    await rename(temporary, pendingFile);
     console.log(report);
-  } catch (e) { throw e; }
+  } catch (e) { await rm(stage, { recursive: true, force: true }); await rm(target, { recursive: true, force: true }); throw e; }
+} else if (command === 'finalize') {
+  if (!validVersion(version)) throw Error('版本号无效');
+  const state = await currentState();
+  if (!state) throw Error('尚未建立部署基准');
+  const outputRoot = process.argv[4] ? path.resolve(process.argv[4]) : root;
+  const target = path.join(outputRoot, `${version}-update`);
+  const update = await read(path.join(target, 'update.json'));
+  if (update.format !== 2 || update.from !== state.version || update.to !== version || update.baseManifestSha256 !== state.manifestSha256) throw Error('更新包与当前部署基准不匹配');
+  const zip = path.join(target, `${version}-update.zip`);
+  if (!(await stat(zip)).isFile()) throw Error('ZIP 不存在');
+  const verified = spawnSync(process.env.WEIKA_PYTHON || 'python', [path.join(import.meta.dirname, 'verify-overlay-release.py'), zip, stateDir, '--package-only'], { encoding: 'utf8' });
+  if (verified.status !== 0) throw Error(`ZIP 校验失败，不能登记待部署版本：${verified.stderr || verified.error?.message || ''}`);
+  const pending = await read(pendingFile).catch(e => e.code === 'ENOENT' ? null : Promise.reject(e));
+  if (pending && pending.baseManifestSha256 === state.manifestSha256) throw Error('已有待部署版本');
+  const temporary = `${pendingFile}.tmp`;
+  try { await save(temporary, { formatVersion: 1, version, baseManifestSha256: state.manifestSha256, updateSha256: await sha(path.join(target, 'update.json')) }); await rename(temporary, pendingFile); }
+  catch (error) { await rm(temporary, { force: true }); throw error; }
+  console.log(`待部署版本已登记：${version}`);
 } else if (command === 'confirm') {
   if (!validVersion(version)) throw Error('版本号无效');
   const state = await currentState();
@@ -141,11 +164,13 @@ if (command === 'baseline') {
   const answer = process.argv[4];
   if (answer !== '--confirmed') throw Error('需要先人工确认服务器已部署并验证');
   const m = update.targetManifest; check(m);
+  if (m.version !== version || JSON.stringify(await read(path.join(outputRoot, `${version}-update`, 'manifest.json'))) !== JSON.stringify(m)) throw Error('目标 Manifest 与更新包不一致');
   const file = path.join(stateDir, `${version}.json`);
   try { await stat(file); throw Error('该版本 Manifest 已存在，拒绝覆盖'); } catch (e) { if (e.code !== 'ENOENT') throw e; }
   await save(file, m);
   try { await saveState({ version, manifestSha256: await sha(file) }); }
   catch (error) { await rm(file, { force: true }); throw error; }
+  await rm(pendingFile, { force: true }).catch(error => console.warn(`已推进部署版本，但待部署记录清理失败：${error.message}`));
   console.log(`已确认部署版本：${version}`);
 } else if (command === 'reset') {
   if (!validVersion(version)) throw Error('版本号无效');
