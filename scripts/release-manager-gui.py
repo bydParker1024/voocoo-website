@@ -247,9 +247,26 @@ class Manager:
     def _layout(self):
         outer = ttk.Frame(self.root, padding=14)
         outer.pack(fill='both', expand=True)
-        ttk.Label(outer, text='唯卡官网发布管理器', font=('Microsoft YaHei UI', 17, 'bold')).pack(anchor='w')
+        ttk.Label(outer, text='唯卡网站管理', font=('Microsoft YaHei UI', 19, 'bold')).pack(anchor='w')
+        ttk.Button(outer, text='更换资源目录', command=self.select_customer_root).pack(anchor='e')
+        ttk.Label(outer, textvariable=self.customer_root_text, wraplength=720).pack(anchor='w')
         ttk.Label(outer, textvariable=self.summary, justify='left').pack(anchor='w', pady=(8, 12))
-        actions = ttk.LabelFrame(outer, text='发布操作', padding=10)
+        primary = ttk.Frame(outer)
+        primary.pack(fill='x', pady=8)
+        for column, (title, action) in enumerate((('编辑网站', lambda: self._local_action('editor')), ('预览网站', lambda: self._local_action('web')), ('生成更新包', self.generate))):
+            button = ttk.Button(primary, text=title, command=action, width=18)
+            button.grid(row=0, column=column, padx=6, ipady=18, sticky='ew')
+            if column == 2:
+                self.generate_button = button
+            primary.columnconfigure(column, weight=1)
+        self.pending_button = ttk.Button(outer, text='更新包已生成，确认服务器已部署', command=self.confirm)
+        self.pending_button.pack(fill='x', pady=4)
+        self.advanced_open = False
+        ttk.Button(outer, text='高级操作 ▼', command=self.toggle_advanced).pack(anchor='w', pady=6)
+        self.advanced = ttk.Frame(outer)
+        self.open_result_button = ttk.Button(outer, text='打开最近生成的文件夹', command=self.open_last_output, state='disabled')
+        self.open_result_button.pack(anchor='w', pady=4)
+        actions = ttk.LabelFrame(self.advanced, text='发布与维护', padding=10)
         actions.pack(fill='x')
         self.full_button = ttk.Button(actions, text='生成完整部署包', command=self.full)
         self.delta_button = ttk.Button(actions, text='生成覆盖式增量更新包', command=self.incremental)
@@ -267,7 +284,7 @@ class Manager:
         ttk.Button(actions, text='查看待删除文件', command=self.show_deletions).grid(row=2, column=2, padx=4, sticky='ew')
         for col in range(4):
             actions.columnconfigure(col, weight=1)
-        local = ttk.LabelFrame(outer, text='本地开发与测试', padding=8)
+        local = ttk.LabelFrame(self.advanced, text='服务控制', padding=8)
         local.pack(fill='x', pady=(10, 0))
         self.editor_button = ttk.Button(local, text='启动内容编辑器', command=lambda: self._local_action('editor'))
         self.stop_editor_button = ttk.Button(local, text='停止内容编辑器', command=lambda: self._local_action('stop_editor'))
@@ -285,7 +302,7 @@ class Manager:
         ttk.Button(local, text='选择数据目录', command=self.select_customer_root).grid(row=4, column=0, padx=4, pady=3, sticky='ew')
         ttk.Button(local, text='打开数据目录', command=self.open_customer_root).grid(row=4, column=1, padx=4, pady=3, sticky='ew')
         ttk.Button(local, text='复制当前数据到新目录', command=self.copy_customer_root).grid(row=4, column=2, columnspan=2, padx=4, pady=3, sticky='ew')
-        history = ttk.LabelFrame(outer, text='历史 Release', padding=8)
+        history = ttk.LabelFrame(self.advanced, text='历史 Release', padding=8)
         history.pack(fill='both', expand=True, pady=(12, 8))
         columns = ('version', 'kind', 'from', 'time', 'size', 'status')
         self.table = ttk.Treeview(history, columns=columns, show='headings', height=9)
@@ -297,9 +314,43 @@ class Manager:
         self.table.pack(side='left', fill='both', expand=True)
         scroll.pack(side='right', fill='y')
         ttk.Label(outer, textvariable=self.status).pack(anchor='w', pady=(4, 3))
-        self.log = ScrolledText(outer, height=11, wrap='word', font=('Consolas', 9))
+        self.log = ScrolledText(self.advanced, height=7, wrap='word', font=('Consolas', 9))
         self.log.pack(fill='both', expand=True)
         self.log.insert('end', '可复制此处日志。覆盖式 ZIP 可在宝塔网站根目录解压；待删除文件须手动清理。\n')
+
+    def toggle_advanced(self):
+        self.advanced_open = not self.advanced_open
+        if self.advanced_open:
+            self.advanced.pack(fill='both', expand=True)
+        else:
+            self.advanced.pack_forget()
+
+    def open_last_output(self):
+        if self.last_output:
+            self.open_path(self.last_output)
+
+    def generate(self):
+        if self.busy:
+            return
+        try:
+            selected, _ = current_customer_root()
+            if selected is None:
+                raise ValueError('请先选择客户资源目录。')
+            state = check_state(selected)
+            if (resource_state_dir(selected) / 'pending.json').is_file():
+                raise ValueError('已有待部署更新包。请先在宝塔完成部署，并点击“确认服务器已部署”。')
+            kind = 'delta' if state else 'full'
+            folder = filedialog.askdirectory(parent=self.root, title='选择更新包保存目录', initialdir=self.settings[kind])
+            if not folder:
+                return
+            self.settings[kind] = str(validate_directory(folder))
+            if state:
+                self.incremental()
+            else:
+                messagebox.showinfo('首次发布', '当前没有已确认的服务器基准，将生成完整部署包。生成后仍需您在宝塔部署。', parent=self.root)
+                self.full()
+        except Exception as error:
+            messagebox.showerror('无法生成更新包', str(error), parent=self.root)
 
     def _log(self, line):
         self.log.insert('end', line.rstrip() + '\n')
@@ -314,29 +365,24 @@ class Manager:
         try:
             state = deployed()
             version = state['version'] if state else None
-            info = f'当前已部署版本：{version or "未初始化"}    待发布版本：见历史列表\n完整包目录：{self.settings["full"]}\n增量包目录：{self.settings["delta"]}'
-            pending = []
-            for root in self.roots():
-                if root.is_dir():
-                    for folder in root.glob('*-update'):
-                        metadata_file = folder / 'update.json'
-                        if metadata_file.is_file():
-                            try:
-                                data = json.loads(metadata_file.read_text(encoding='utf-8'))
-                                if data.get('format') == 2 and data.get('from') == version and data.get('baseManifestSha256') == state['manifestSha256'] and (folder / (folder.name + '.zip')).is_file():
-                                    pending.append((folder.stat().st_mtime, folder, data))
-                            except (OSError, ValueError):
-                                continue
-            if pending:
-                _, folder, data = max(pending)
-                info += f'\n待发布版本：{data["to"]}    新增：{len(data["added"])}    修改：{len(data["changed"])}    待删除：{len(data["deleted"])}    更新包：{size_text((folder / (folder.name + ".zip")).stat().st_size)}\n本地模拟验证：覆盖通过；' + ('待手动删除，尚未完整同步' if data['deleted'] else '完整一致')
+            info = f'服务器已确认版本：{version or "尚未设置"}'
+            pending_file = active_state_dir / 'pending.json' if active_state_dir else None
+            has_pending = bool(pending_file and pending_file.is_file())
+            if has_pending:
+                pending_version = json.loads(pending_file.read_text(encoding='utf-8')).get('version', '未知')
+                info += f'\n更新包 {pending_version} 已生成，尚未确认服务器部署。'
+                self.pending_button.pack(fill='x', pady=4)
+            else:
+                self.pending_button.pack_forget()
             self.summary.set(info)
             self.delta_button.configure(state='normal' if version and not self.busy else 'disabled')
+            self.generate_button.configure(state='disabled' if self.busy else 'normal')
             self.init_button.configure(state='disabled' if self.busy else 'normal')
         except Exception as error:
             version = None
             self.summary.set(f'当前部署版本：基准损坏或不一致（{error}）\n增量更新：暂不可用。请检查 release-state，勿直接重建或覆盖。')
             self.delta_button.configure(state='disabled')
+            self.generate_button.configure(state='disabled')
             self.init_button.configure(state='disabled' if self.busy else 'normal')
         self.confirm_button.configure(state='disabled' if self.busy else 'normal')
         self.full_button.configure(state='disabled' if self.busy else 'normal')
@@ -719,7 +765,7 @@ class Manager:
             label = f'{folder}（{source}）' if folder else f'尚未选择；配置将保存到 {DATA_SETTINGS}'
             if folder:
                 compatibility = format_status(folder)
-                label += f"；资源格式：{compatibility['state']}"
+                label += '；资源有效' if compatibility['writable'] else '；资源需要检查'
                 if not compatibility['writable']:
                     label += f"；已禁止修改：{compatibility['reason']}"
         except ValueError as error:
@@ -893,6 +939,7 @@ class Manager:
                     self.busy = False
                     self.active_operation = None
                     message, self.last_output = value
+                    self.open_result_button.configure(state='normal' if self.last_output else 'disabled')
                     self._log(message)
                     self.status.set('当前状态：完成')
                     self.refresh()
