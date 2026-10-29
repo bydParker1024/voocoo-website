@@ -84,3 +84,4 @@ footer{padding:56px max(5vw,28px) 22px}.footer-main{grid-template-columns:minmax
 .inner-hero-positioned::after{flex-grow:calc(100 - var(--hero-text-position-y))}
 .inner-hero-positioned>.inner-hero-title-layout,.inner-hero-positioned>.inner-hero-description-layout{flex-shrink:0}
 @media(max-width:800px){.inner-hero-positioned{--hero-text-position-y:var(--mobile-hero-text-position-y,100)}}
+.footer-records{max-width:1280px;margin:12px auto 0;display:flex;justify-content:flex-end;flex-wrap:wrap;column-gap:24px;row-gap:0;color:#949494;font-size:12px}.footer-records a{color:inherit;min-height:44px;display:inline-flex;align-items:center}.footer-records a:hover{color:var(--color-brand)}@media(max-width:800px){.footer-records{justify-content:flex-start}.footer-records a{overflow-wrap:anywhere}}
