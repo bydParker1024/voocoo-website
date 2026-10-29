@@ -1,8 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'local-editor-service.ps1')
-$nodeHome = Join-Path $projectDir 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
-if (Test-Path -LiteralPath (Join-Path $nodeHome 'node.exe')) { $env:PATH = "$nodeHome;$env:PATH" }
-$node = (Get-Command node.exe -ErrorAction Stop).Source
+$bundledNode = Join-Path $projectDir 'runtime\node\node.exe'
+$node = if (Test-Path -LiteralPath $bundledNode) { $bundledNode } elseif (-not $env:WEIKA_OFFLINE) { (Get-Command node.exe -ErrorAction Stop).Source } else { throw "内置 Node.js 缺失：$bundledNode" }
 try { $dataRoot = (& $node --input-type=module -e "import { dataRoot } from './scripts/data-paths.mjs'; process.stdout.write(dataRoot)" 2>&1 | Out-String).Trim() }
 catch { throw '客户数据目录无效或资源格式不兼容，请在管理器检查所选资源目录。' }
 if ($LASTEXITCODE -ne 0) { throw "客户数据目录无效：$dataRoot" }

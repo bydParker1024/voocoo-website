@@ -41,7 +41,7 @@ def settings_file():
     return DATA_SETTINGS.with_name('release-gui-settings.json')
 DOC = PROJECT / '增量Release操作说明.md'
 VERSION = re.compile(r'^v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?$', re.I)
-NODE_HOME = PROJECT / 'tools/node22/node-v22.23.2-win-x64/node-v22.23.2-win-x64'
+NODE_HOME = PROJECT / 'runtime/node'
 DATA_SETTINGS = Path(os.environ.get('APPDATA', str(Path.home() / 'AppData/Roaming'))) / 'VooCoo' / 'Weika' / 'customer-data.json'
 
 
@@ -104,13 +104,14 @@ def suggested(version):
 def node_env():
     env = os.environ.copy()
     env['PYTHONDONTWRITEBYTECODE'] = '1'
-    if (NODE_HOME / 'node.exe').is_file():
-        env['PATH'] = str(NODE_HOME) + os.pathsep + env.get('PATH', '')
-    node = shutil.which('node', path=env['PATH'])
-    npm = shutil.which('npm.cmd' if os.name == 'nt' else 'npm', path=env['PATH'])
-    if not node or not npm:
-        raise RuntimeError('未找到 Node.js/npm。请检查项目自带运行环境或安装 Node.js 22。')
-    return node, npm, env
+    bundled = NODE_HOME / 'node.exe'
+    node = str(bundled) if bundled.is_file() else None
+    if not node and not env.get('WEIKA_OFFLINE'):
+        node = shutil.which('node', path=env.get('PATH', ''))
+    if not node:
+        raise RuntimeError(f'内置 Node.js 缺失：{bundled}')
+    env['WEIKA_PYTHON'] = str(Path(sys.executable).with_name('python.exe'))
+    return node, env
 
 
 def version_conflict(version, roots=()):
@@ -118,7 +119,7 @@ def version_conflict(version, roots=()):
     return any(p.exists() for p in (
         RELEASE / version, RELEASE / f'{version}-update', RELEASE / f'{version}-update.staging',
         LEGACY / version, LEGACY / f'incremental-{version}', *((state / f'{version}.json',) if state else ()),
-    ) + tuple(item for root in roots for item in (root / version, root / f'{version}-update', root / f'{version}-update.staging')))
+    ) + tuple(item for root in roots for item in (root / version, root / f'{version}.zip', root / f'{version}-update', root / f'{version}-update.staging')))
 
 
 def size_text(size):
@@ -559,7 +560,7 @@ class Manager:
         threading.Thread(target=worker, daemon=True).start()
 
     def _build(self, version, incremental):
-        node, npm, env = node_env()
+        node, env = node_env()
         selected_root, _ = current_customer_root()
         if selected_root is None:
             raise ValueError('尚未选择客户数据目录')
@@ -574,13 +575,25 @@ class Manager:
         if version_conflict(version, self.roots()):
             raise FileExistsError(f'版本 {version} 已存在，拒绝覆盖。')
         self.events.put(('log', '正在生成生产构建...'))
-        self._run_command([npm, 'run', 'build'], env)
+        self._run_command([node, 'scripts/run-workspace-build.mjs'], env)
         if not incremental:
             self.events.put(('log', '正在生成完整部署包...'))
             self._run_command([node, 'scripts/package-deployment-release.mjs', str(target), str(output_root)], env)
             size = sum(f.stat().st_size for f in target.rglob('*') if f.is_file())
+            zip_path = output_root / f'{version}.zip'
+            try:
+                with zipfile.ZipFile(zip_path, 'x', compression=zipfile.ZIP_DEFLATED, compresslevel=6, allowZip64=True) as archive:
+                    for file in target.rglob('*'):
+                        if file.is_file():
+                            archive.write(file, file.relative_to(target).as_posix())
+                with zipfile.ZipFile(zip_path) as archive:
+                    if archive.testzip() or 'index.html' not in archive.namelist():
+                        raise RuntimeError('完整 ZIP 校验失败')
+            except Exception:
+                zip_path.unlink(missing_ok=True)
+                raise
             self._remember(version, '完整', '已生成', size, output=target)
-            return f'完整部署包已生成：{target}\n文件总量：{size_text(size)}', target
+            return f'完整部署包已生成：{zip_path}\n文件总量：{size_text(size)}。上传 ZIP 并在网站根目录解压后，再人工确认部署。', target
         identity = str(PROJECT.resolve()) + '\0' + str(selected_root.resolve())
         key = hashlib.sha256(identity.lower().encode('utf-8')).hexdigest()[:20]
         temp = LOCAL_DATA / 'build-workspaces' / key / 'temporary-release' / f'incremental-{version}'
@@ -718,7 +731,7 @@ class Manager:
                 return
             window.destroy()
             def job():
-                node, _, env = node_env()
+                node, env = node_env()
                 selected_root, _ = current_customer_root()
                 env['WEIKA_DATA_ROOT'] = str(selected_root)
                 if mode.get() == 'manifest':
@@ -778,7 +791,7 @@ class Manager:
             return
         deletion_proof = '--deletions-cleared' if pending else None
         def job():
-            node, _, env = node_env()
+            node, env = node_env()
             selected_root, _ = current_customer_root()
             env['WEIKA_DATA_ROOT'] = str(selected_root)
             if check_state(selected_root) != state:

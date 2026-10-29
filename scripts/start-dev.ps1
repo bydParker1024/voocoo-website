@@ -1,8 +1,7 @@
 ﻿$ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'local-web-service.ps1')
-$nodeHome = Join-Path $projectDir 'tools\node22\node-v22.23.2-win-x64\node-v22.23.2-win-x64'
-if (Test-Path -LiteralPath (Join-Path $nodeHome 'node.exe')) { $env:PATH = "$nodeHome;$env:PATH" }
-$node = (Get-Command node.exe -ErrorAction Stop).Source
+$bundledNode = Join-Path $projectDir 'runtime\node\node.exe'
+$node = if (Test-Path -LiteralPath $bundledNode) { $bundledNode } elseif (-not $env:WEIKA_OFFLINE) { (Get-Command node.exe -ErrorAction Stop).Source } else { throw "内置 Node.js 缺失：$bundledNode" }
 $existing = Get-PhaseWebState
 if ($existing.web -eq 'invalid') { throw "网页进程记录无效，请检查 $stateFile；未停止任何进程。" }
 if ($existing.web -eq 'running') {

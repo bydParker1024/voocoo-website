@@ -27,7 +27,7 @@ try {
   throw 'GUI 启动超时，已终止未完成启动的进程。'
 } catch {
   Write-Host "错误：$($_.Exception.Message)" -ForegroundColor Red
-  $log = Join-Path $project 'release-manager-error.log'
+  $log = Join-Path $env:LOCALAPPDATA 'VooCoo\Weika\logs\release-manager-error.log'
   if (Test-Path -LiteralPath $log) { Write-Host "详细日志：$log" -ForegroundColor Yellow }
   Write-Host '现有完整和增量 Release 未受影响。请根据上述错误检查 Python 或脚本。'
   exit 1
