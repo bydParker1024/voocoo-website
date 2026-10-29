@@ -24,6 +24,13 @@ catch { throw '客户数据目录无效或资源格式不兼容，请在管理�
 if ($LASTEXITCODE -ne 0) { throw "客户数据目录无效：$dataRoot" }
 $port = $null
 for ($candidate=3100; $candidate -le 3199; $candidate++) {
+  $connection = [System.Net.Sockets.TcpClient]::new()
+  try {
+    $connection.Connect([System.Net.IPAddress]::Loopback, $candidate)
+    continue
+  } catch [System.Net.Sockets.SocketException] {
+    # Nothing is listening; retain the bind probe below for other reservations.
+  } finally { $connection.Dispose() }
   $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback,$candidate)
   try { $probe.Start(); $port=$candidate; break } catch [System.Net.Sockets.SocketException] { } finally { $probe.Stop() }
 }

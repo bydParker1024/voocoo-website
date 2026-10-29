@@ -220,7 +220,7 @@ def verify_update_manifest(folder):
 class Manager:
     def __init__(self, root):
         self.root = root
-        self.root.title('唯卡官网发布管理器')
+        self.root.title('唯卡网站管理')
         self.root.geometry('1000x720')
         self.root.minsize(760, 540)
         self.root.option_add('*Font', ('Microsoft YaHei UI', 10))
@@ -237,6 +237,12 @@ class Manager:
         self.local_checking = False
         self.local_status = {key: tk.StringVar(value='未启动') for key in ('editor', 'web')}
         self.customer_root_text = tk.StringVar()
+        self.resource_badge = tk.StringVar(value='待选择资源')
+        self.deployed_badge = tk.StringVar(value='尚未设置')
+        self.pending_badge = tk.StringVar(value='无待部署版本')
+        self.recent_badge = tk.StringVar(value='暂无生成记录')
+        self.deletion_badge = tk.StringVar(value='无待处理清单')
+        self.service_badge = tk.StringVar(value='编辑器未启动 · 预览未启动')
         self._layout()
         self.refresh_customer_root()
         self.refresh()
@@ -245,85 +251,141 @@ class Manager:
         self.root.protocol('WM_DELETE_WINDOW', self.close)
 
     def _layout(self):
-        outer = ttk.Frame(self.root, padding=14)
+        style = ttk.Style(self.root)
+        style.theme_use('clam')
+        style.configure('TFrame', background='#F5F6F8')
+        style.configure('TLabel', background='#F5F6F8', foreground='#17202A')
+        style.configure('TButton', padding=(12, 7), background='#FFFFFF', foreground='#27313D', borderwidth=1)
+        style.map('TButton', background=[('active', '#FFF0E5')])
+        style.configure('Accent.TButton', background='#F47B20', foreground='#FFFFFF', padding=(14, 9), borderwidth=0)
+        style.map('Accent.TButton', background=[('active', '#D9650C')])
+        style.configure('TNotebook', background='#F5F6F8', borderwidth=0)
+        style.configure('TNotebook.Tab', padding=(16, 9))
+        style.configure('Treeview', rowheight=29)
+        outer = ttk.Frame(self.root, padding=20)
         outer.pack(fill='both', expand=True)
-        ttk.Label(outer, text='唯卡网站管理', font=('Microsoft YaHei UI', 19, 'bold')).pack(anchor='w')
-        ttk.Button(outer, text='更换资源目录', command=self.select_customer_root).pack(anchor='e')
-        ttk.Label(outer, textvariable=self.customer_root_text, wraplength=720).pack(anchor='w')
-        ttk.Label(outer, textvariable=self.summary, justify='left').pack(anchor='w', pady=(8, 12))
+        header = ttk.Frame(outer)
+        header.pack(fill='x')
+        ttk.Label(header, text='唯卡网站管理', font=('Microsoft YaHei UI', 20, 'bold')).pack(side='left')
+        ttk.Button(header, text='更换资源目录', command=self.select_customer_root).pack(side='right')
+        ttk.Label(outer, textvariable=self.customer_root_text, foreground='#687381').pack(anchor='w', pady=(6, 14))
+
+        overview = self._card(outer)
+        overview.pack(fill='x', pady=(0, 16))
+        self.overview_card = overview
+        tk.Label(overview, text='工作概览', bg='white', fg='#17202A', font=('Microsoft YaHei UI', 12, 'bold')).pack(anchor='w', padx=17, pady=(13, 8))
+        badges = tk.Frame(overview, bg='white')
+        badges.pack(fill='x', padx=14, pady=(0, 12))
+        for index, (label, variable) in enumerate((('资源', self.resource_badge), ('已部署', self.deployed_badge), ('待部署', self.pending_badge), ('最近生成', self.recent_badge), ('删除清单', self.deletion_badge), ('本地服务', self.service_badge))):
+            chip = tk.Frame(badges, bg='#F4F6F8', padx=10, pady=7)
+            chip.grid(row=index // 3, column=index % 3, sticky='ew', padx=3, pady=3)
+            tk.Label(chip, text=label, bg='#F4F6F8', fg='#74808D', font=('Microsoft YaHei UI', 8)).pack(anchor='w')
+            tk.Label(chip, textvariable=variable, bg='#F4F6F8', fg='#263443', font=('Microsoft YaHei UI', 9, 'bold')).pack(anchor='w')
+        for column in range(3):
+            badges.columnconfigure(column, weight=1)
+
+        self.section_title = ttk.Label(outer, text='常用操作', font=('Microsoft YaHei UI', 12, 'bold'))
+        self.section_title.pack(anchor='w', pady=(0, 8))
         primary = ttk.Frame(outer)
-        primary.pack(fill='x', pady=8)
-        for column, (title, action) in enumerate((('编辑网站', lambda: self._local_action('editor')), ('预览网站', lambda: self._local_action('web')), ('生成更新包', self.generate))):
-            button = ttk.Button(primary, text=title, command=action, width=18)
-            button.grid(row=0, column=column, padx=6, ipady=18, sticky='ew')
+        primary.pack(fill='x')
+        self.primary_actions = primary
+        actions = (
+            ('✎', '编辑网站', '修改文字、案例和素材', self.local_status['editor'], lambda: self._local_action('editor')),
+            ('◉', '预览网站', '在浏览器中检查当前效果', self.local_status['web'], lambda: self._local_action('web')),
+            ('↑', '生成更新包', '构建并保存待上传文件', self.recent_badge, self.generate),
+        )
+        for column, (icon, title, subtitle, state, action) in enumerate(actions):
+            card = self._card(primary)
+            card.grid(row=0, column=column, sticky='nsew', padx=(0 if column == 0 else 6, 0 if column == 2 else 6))
+            primary.columnconfigure(column, weight=1)
+            tk.Label(card, text=icon, bg='white', fg='#F47B20', font=('Segoe UI Symbol', 21, 'bold')).pack(anchor='w', padx=17, pady=(12, 0))
+            button = ttk.Button(card, text=title + '  →', command=action, style='Accent.TButton' if column == 2 else 'TButton')
+            button.pack(fill='x', padx=17, pady=(5, 6))
             if column == 2:
                 self.generate_button = button
-            primary.columnconfigure(column, weight=1)
-        self.pending_button = ttk.Button(outer, text='更新包已生成，确认服务器已部署', command=self.confirm)
-        self.pending_button.pack(fill='x', pady=4)
+            tk.Label(card, text=subtitle, bg='white', fg='#687381', font=('Microsoft YaHei UI', 9)).pack(anchor='w', padx=17)
+            tk.Label(card, textvariable=state, bg='white', fg='#9B5A23', font=('Microsoft YaHei UI', 9)).pack(anchor='w', padx=17, pady=(8, 13))
+
+        self.pending_button = ttk.Button(outer, text='有待部署更新包 · 确认服务器已部署 →', command=self.confirm, style='Accent.TButton')
+        self.pending_button.pack(fill='x', pady=(13, 0))
+        tools = ttk.Frame(outer)
+        tools.pack(fill='x', pady=(12, 6))
+        self.tools_row = tools
         self.advanced_open = False
-        ttk.Button(outer, text='高级操作 ▼', command=self.toggle_advanced).pack(anchor='w', pady=6)
+        self.advanced_toggle = ttk.Button(tools, text='高级操作  ▾', command=self.toggle_advanced)
+        self.advanced_toggle.pack(side='left')
+        self.open_result_button = ttk.Button(tools, text='打开最近生成的文件夹', command=self.open_last_output, state='disabled')
+        self.open_result_button.pack(side='right')
+        ttk.Label(outer, textvariable=self.status, foreground='#687381').pack(anchor='w', pady=(0, 5))
+
         self.advanced = ttk.Frame(outer)
-        self.open_result_button = ttk.Button(outer, text='打开最近生成的文件夹', command=self.open_last_output, state='disabled')
-        self.open_result_button.pack(anchor='w', pady=4)
-        actions = ttk.LabelFrame(self.advanced, text='发布与维护', padding=10)
-        actions.pack(fill='x')
-        self.full_button = ttk.Button(actions, text='生成完整部署包', command=self.full)
-        self.delta_button = ttk.Button(actions, text='生成覆盖式增量更新包', command=self.incremental)
-        self.full_button.grid(row=0, column=0, padx=4, pady=4, sticky='ew')
-        self.delta_button.grid(row=0, column=1, padx=4, pady=4, sticky='ew')
-        ttk.Button(actions, text='打开增量包目录', command=lambda: self.open_path(Path(self.settings['delta']))).grid(row=0, column=2, padx=4, sticky='ew')
-        ttk.Button(actions, text='查看宝塔部署说明', command=lambda: self.open_path(DOC)).grid(row=0, column=3, padx=4, sticky='ew')
-        self.init_button = ttk.Button(actions, text='设置/重置部署基准', command=self.baseline)
-        self.confirm_button = ttk.Button(actions, text='确认版本已部署', command=self.confirm)
-        self.init_button.grid(row=1, column=0, padx=4, pady=4, sticky='ew')
-        self.confirm_button.grid(row=1, column=1, padx=4, pady=4, sticky='ew')
-        ttk.Button(actions, text='打开选中版本', command=self.open_selected).grid(row=1, column=2, padx=4, sticky='ew')
-        ttk.Button(actions, text='路径设置', command=self.path_settings).grid(row=1, column=3, padx=4, sticky='ew')
-        ttk.Button(actions, text='查看版本详情', command=self.details).grid(row=2, column=3, padx=4, sticky='ew')
-        ttk.Button(actions, text='查看待删除文件', command=self.show_deletions).grid(row=2, column=2, padx=4, sticky='ew')
-        for col in range(4):
-            actions.columnconfigure(col, weight=1)
-        local = ttk.LabelFrame(self.advanced, text='服务控制', padding=8)
-        local.pack(fill='x', pady=(10, 0))
-        self.editor_button = ttk.Button(local, text='启动内容编辑器', command=lambda: self._local_action('editor'))
-        self.stop_editor_button = ttk.Button(local, text='停止内容编辑器', command=lambda: self._local_action('stop_editor'))
-        self.web_button = ttk.Button(local, text='启动唯卡网页', command=lambda: self._local_action('web'))
-        self.stop_web_button = ttk.Button(local, text='停止唯卡网页', command=lambda: self._local_action('stop_web'))
-        for column, button in enumerate((self.editor_button, self.stop_editor_button, self.web_button, self.stop_web_button)):
-            button.grid(row=0, column=column, padx=4, pady=3, sticky='ew')
-            local.columnconfigure(column, weight=1)
-        ttk.Label(local, text='内容编辑器：').grid(row=1, column=0, sticky='e')
-        ttk.Label(local, textvariable=self.local_status['editor']).grid(row=1, column=1, sticky='w')
-        ttk.Label(local, text='唯卡网页：').grid(row=2, column=0, sticky='e')
-        ttk.Label(local, textvariable=self.local_status['web']).grid(row=2, column=1, sticky='w')
-        ttk.Label(local, text='客户数据目录：').grid(row=3, column=0, sticky='e')
-        ttk.Label(local, textvariable=self.customer_root_text, wraplength=640).grid(row=3, column=1, columnspan=2, sticky='w')
-        ttk.Button(local, text='选择数据目录', command=self.select_customer_root).grid(row=4, column=0, padx=4, pady=3, sticky='ew')
-        ttk.Button(local, text='打开数据目录', command=self.open_customer_root).grid(row=4, column=1, padx=4, pady=3, sticky='ew')
-        ttk.Button(local, text='复制当前数据到新目录', command=self.copy_customer_root).grid(row=4, column=2, columnspan=2, padx=4, pady=3, sticky='ew')
-        history = ttk.LabelFrame(self.advanced, text='历史 Release', padding=8)
-        history.pack(fill='both', expand=True, pady=(12, 8))
+        tabs = ttk.Notebook(self.advanced)
+        tabs.pack(fill='both', expand=True)
+        release, services, data, history = (ttk.Frame(tabs, padding=12) for _ in range(4))
+        for tab, title in ((release, '发布与部署'), (services, '本地运行'), (data, '数据目录'), (history, '历史与日志')):
+            tabs.add(tab, text=title)
+        self.full_button = self._advanced_row(release, '完整部署包', '首次部署或恢复时使用', '生成完整包', self.full)
+        self.delta_button = self._advanced_row(release, '覆盖式增量包', '基于已确认版本生成', '生成增量包', self.incremental)
+        self.init_button = self._advanced_row(release, '部署基准', '核对服务器版本后设置', '设置 / 重置', self.baseline)
+        self.confirm_button = self._advanced_row(release, '部署确认', '服务器完成上传与检查后使用', '确认已部署', self.confirm)
+        self._advanced_row(release, '发布资料', '查看选中版本、删除清单与部署说明', '版本详情', self.details)
+        links = ttk.Frame(release); links.pack(fill='x', pady=6)
+        for title, action in (('待删除文件', self.show_deletions), ('宝塔说明', lambda: self.open_path(DOC)), ('更新包目录', lambda: self.open_path(Path(self.settings['delta']))), ('完整包目录', lambda: self.open_path(Path(self.settings['full']))), ('路径设置', self.path_settings)):
+            ttk.Button(links, text=title, command=action).pack(side='left', padx=3)
+        self.editor_button = self._advanced_row(services, '内容编辑器', '修改当前客户资源', '启动编辑器', lambda: self._local_action('editor'))
+        self.stop_editor_button = self._advanced_row(services, '停止编辑器', '安全结束本项目服务', '停止', lambda: self._local_action('stop_editor'))
+        self.web_button = self._advanced_row(services, '网站预览', '检查当前网站效果', '启动预览', lambda: self._local_action('web'))
+        self.stop_web_button = self._advanced_row(services, '停止预览', '安全结束本项目服务', '停止', lambda: self._local_action('stop_web'))
+        self._advanced_row(data, '资源目录', '更换当前客户内容', '选择目录', self.select_customer_root)
+        self._advanced_row(data, '查看资源', '在文件管理器中打开', '打开目录', self.open_customer_root)
+        self._advanced_row(data, '复制资源', '复制到新的空目录', '复制目录', self.copy_customer_root)
+        ttk.Label(history, text='历史发布记录', font=('Microsoft YaHei UI', 11, 'bold')).pack(anchor='w', pady=(0, 7))
+        table_frame = ttk.Frame(history); table_frame.pack(fill='both', expand=True)
         columns = ('version', 'kind', 'from', 'time', 'size', 'status')
-        self.table = ttk.Treeview(history, columns=columns, show='headings', height=9)
-        for key, title, width in zip(columns, ('版本号', '类型', '来源版本', '生成时间', '包大小', '当前状态'), (150, 90, 120, 155, 100, 190)):
+        self.table = ttk.Treeview(table_frame, columns=columns, show='headings', height=5)
+        for key, title, width in zip(columns, ('版本号', '类型', '来源版本', '生成时间', '包大小', '状态'), (120, 75, 110, 150, 90, 190)):
             self.table.heading(key, text=title)
-            self.table.column(key, width=width, minwidth=75, stretch=True)
-        scroll = ttk.Scrollbar(history, orient='vertical', command=self.table.yview)
+            self.table.column(key, width=width, minwidth=70, stretch=True)
+        scroll = ttk.Scrollbar(table_frame, orient='vertical', command=self.table.yview)
         self.table.configure(yscrollcommand=scroll.set)
         self.table.pack(side='left', fill='both', expand=True)
         scroll.pack(side='right', fill='y')
-        ttk.Label(outer, textvariable=self.status).pack(anchor='w', pady=(4, 3))
-        self.log = ScrolledText(self.advanced, height=7, wrap='word', font=('Consolas', 9))
+        row = ttk.Frame(history); row.pack(fill='x', pady=6)
+        for title, action in (('打开选中版本', self.open_selected), ('查看版本详情', self.details), ('查看待删除文件', self.show_deletions)):
+            ttk.Button(row, text=title, command=action).pack(side='left', padx=3)
+        ttk.Label(history, text='运行日志', font=('Microsoft YaHei UI', 10, 'bold')).pack(anchor='w', pady=(4, 3))
+        self.log = ScrolledText(history, height=5, wrap='word', font=('Consolas', 9))
         self.log.pack(fill='both', expand=True)
-        self.log.insert('end', '可复制此处日志。覆盖式 ZIP 可在宝塔网站根目录解压；待删除文件须手动清理。\n')
+        self.log.insert('end', '构建和服务日志会显示在这里。\n')
+
+    def _card(self, parent):
+        return tk.Frame(parent, bg='white', highlightbackground='#E2E6EA', highlightthickness=1, bd=0)
+
+    def _advanced_row(self, parent, title, detail, action, command):
+        row = ttk.Frame(parent)
+        row.pack(fill='x', pady=4)
+        text = ttk.Frame(row)
+        text.pack(side='left', fill='x', expand=True)
+        ttk.Label(text, text=title, font=('Microsoft YaHei UI', 10, 'bold')).pack(anchor='w')
+        ttk.Label(text, text=detail, foreground='#687381').pack(anchor='w')
+        button = ttk.Button(row, text=action, command=command)
+        button.pack(side='right')
+        return button
 
     def toggle_advanced(self):
         self.advanced_open = not self.advanced_open
         if self.advanced_open:
+            self.overview_card.pack_forget()
+            self.section_title.pack_forget()
+            self.primary_actions.pack_forget()
+            self.advanced_toggle.configure(text='返回概览  ▴')
             self.advanced.pack(fill='both', expand=True)
         else:
             self.advanced.pack_forget()
+            self.overview_card.pack(fill='x', pady=(0, 16), before=self.tools_row)
+            self.section_title.pack(anchor='w', pady=(0, 8), before=self.tools_row)
+            self.primary_actions.pack(fill='x', before=self.tools_row)
+            self.advanced_toggle.configure(text='高级操作  ▾')
 
     def open_last_output(self):
         if self.last_output:
@@ -368,18 +430,26 @@ class Manager:
             info = f'服务器已确认版本：{version or "尚未设置"}'
             pending_file = active_state_dir / 'pending.json' if active_state_dir else None
             has_pending = bool(pending_file and pending_file.is_file())
+            self.deployed_badge.set(version or '尚未设置')
             if has_pending:
                 pending_version = json.loads(pending_file.read_text(encoding='utf-8')).get('version', '未知')
                 info += f'\n更新包 {pending_version} 已生成，尚未确认服务器部署。'
-                self.pending_button.pack(fill='x', pady=4)
+                self.pending_badge.set(str(pending_version) + ' · 待确认')
+                self.pending_button.pack(fill='x', pady=4, before=self.tools_row)
+                deletion = next((root / f'{pending_version}-update' / 'server-delete-list.txt' for root in self.roots() if (root / f'{pending_version}-update' / 'server-delete-list.txt').is_file()), None)
+                self.deletion_badge.set('需手动处理' if deletion and deletion.read_text(encoding='utf-8').strip() else '无待处理清单')
             else:
                 self.pending_button.pack_forget()
+                self.pending_badge.set('无待部署版本')
+                self.deletion_badge.set('无待处理清单')
             self.summary.set(info)
             self.delta_button.configure(state='normal' if version and not self.busy else 'disabled')
             self.generate_button.configure(state='disabled' if self.busy else 'normal')
             self.init_button.configure(state='disabled' if self.busy else 'normal')
         except Exception as error:
             version = None
+            self.deployed_badge.set('需要检查')
+            self.pending_badge.set('状态不可用')
             self.summary.set(f'当前部署版本：基准损坏或不一致（{error}）\n增量更新：暂不可用。请检查 release-state，勿直接重建或覆盖。')
             self.delta_button.configure(state='disabled')
             self.generate_button.configure(state='disabled')
@@ -395,6 +465,7 @@ class Manager:
             journal = []
             self._log(f'发布记录读取失败：{error}')
         recent = {entry['version']: entry for entry in journal if entry.get('status') == '已生成'}
+        self.recent_badge.set(next(reversed(recent), '暂无生成记录'))
         folders = []
         missing_roots = []
         for parent in self.roots():
@@ -762,14 +833,16 @@ class Manager:
     def refresh_customer_root(self, status=None):
         try:
             folder, source = current_customer_root()
-            label = f'{folder}（{source}）' if folder else f'尚未选择；配置将保存到 {DATA_SETTINGS}'
+            label = ('…' + str(folder)[-78:]) if folder and len(str(folder)) > 79 else str(folder) if folder else '尚未选择客户资源目录'
+            self.resource_badge.set('有效' if folder else '待选择')
             if folder:
                 compatibility = format_status(folder)
-                label += '；资源有效' if compatibility['writable'] else '；资源需要检查'
+                self.resource_badge.set('有效' if compatibility['writable'] else '需要检查')
                 if not compatibility['writable']:
                     label += f"；已禁止修改：{compatibility['reason']}"
         except ValueError as error:
             label = str(error)
+            self.resource_badge.set('需要检查')
         if status:
             for key, name in (('editor', '编辑器'), ('web', '网页')):
                 if status.get(key) == 'running':
@@ -960,12 +1033,10 @@ class Manager:
                     self.local_checking = False
                     self.refresh_customer_root(value)
                     labels = {'stopped': '未启动', 'starting': '启动中', 'running': '运行中', 'occupied': '启动失败（端口被其他程序占用）'}
+                    self.service_badge.set(('编辑器运行中' if value.get('editor') == 'running' else '编辑器未启动') + ' · ' + ('预览运行中' if value.get('web') == 'running' else '预览未启动'))
                     for key in ('editor', 'web'):
                         if key not in self.local_busy:
                             label = labels.get(value.get(key), '启动失败（状态未知）')
-                            port = value.get('editorPort' if key == 'editor' else 'webPort')
-                            if port and value.get(key) == 'running':
-                                label += f"（http://127.0.0.1:{port}/）"
                             self.local_status[key].set(label)
                 elif kind == 'local_check_error':
                     self.local_checking = False
