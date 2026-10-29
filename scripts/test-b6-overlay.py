@@ -80,9 +80,10 @@ def main():
                 (source / 'assets/content/new.png').write_bytes(png((0, 0, 255)))
                 (source / 'assets/content/replace.png').write_bytes(png((255, 255, 0)))
             if version == 'v4':
+                (source / 'assets/content/replace.png').write_bytes(png((0, 255, 255)))
+            if version == 'v5':
                 (source / 'cases/new-case/index.html').unlink()
                 (source / 'assets/content/new.png').unlink()
-                (source / 'assets/content/replace.png').write_bytes(png((0, 255, 255)))
             before = json.loads((state / 'deployed.json').read_text())
             run(['node', 'scripts/incremental-release.mjs', 'package', version, str(source), str(updates), '--confirmed', before['version'], before['manifestSha256']], env)
             folder = updates / f'{version}-update'
@@ -98,13 +99,16 @@ def main():
                 assert 'update.json' not in names and 'manifest.json' not in names
                 if unchanged_media: assert unchanged_media not in names
                 if version == 'v3': assert {'assets/content/new.png', 'assets/content/replace.png', 'cases/new-case/index.html'} <= names
-                if version == 'v4': assert 'assets/content/replace.png' in names and 'cases/new-case/index.html' not in names
+                if version == 'v4': assert 'assets/content/replace.png' in names and 'cases/new-case/index.html' in names
+                if version == 'v5': assert 'cases/new-case/index.html' not in names
             if version == 'v2':
                 assert 'data-b6="new-copy"' in (source / 'index.html').read_text(encoding='utf-8')
                 sizes['copy'] = (folder / f'{version}-update.zip').stat().st_size
             if version == 'v3': sizes['new_case'] = (folder / f'{version}-update.zip').stat().st_size
             if version == 'v4':
-                sizes['replace_delete'] = (folder / f'{version}-update.zip').stat().st_size
+                sizes['replace'] = (folder / f'{version}-update.zip').stat().st_size
+            if version == 'v5':
+                sizes['delete'] = (folder / f'{version}-update.zip').stat().st_size
                 assert {'cases/new-case/index.html', 'assets/content/new.png'} <= set(update['deleted'])
                 assert all('..' not in p.split('/') and not p.startswith('/') for p in update['deleted'])
             run([sys.executable, 'scripts/verify-overlay-release.py', str(folder / f'{version}-update.zip'), str(state), str(full), '--source', str(source)], env)
