@@ -135,7 +135,7 @@ export default function Home() {
                 {(index === slide || mountedSlides.has(item.id)) && <ResponsiveImage
                   src={item.desktopImage}
                   mobileSrc={item.mobileImage}
-                  alt={item.title}
+                  alt={[item.title, item.highlight, item.subtitle, item.description, item.detail].find((value) => value?.trim())?.trim() || '唯卡汽车膜产品展示'}
                   className="hero-photo"
                   width={2560}
                   height={744}
