@@ -28,7 +28,7 @@ if ((Get-FileHash -LiteralPath $licenseSource -Algorithm SHA256).Hash -ne '53730
 New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
 Set-Content -LiteralPath (Join-Path $outputPath '.weika-offline-incomplete') -Value 'Assembly in progress' -Encoding UTF8
 try {
-  & robocopy $program $outputPath /E /XJ /R:1 /W:1 /XD .git node_modules public checks dist .wrangler .vinext .vite .next __pycache__ downloads node22 /XF .git .env* *.log *.zip test-*.py test-*.mjs test-*.ps1 | Out-Null
+  & robocopy $program $outputPath /E /XJ /R:1 /W:1 /XD .git node_modules public checks dist .wrangler .vinext .vite .next __pycache__ downloads node22 /XF .git .env* *.log *.zip test-*.py test-*.mjs test-*.ps1 一键生成网站资源包.cmd package-customer-resources.py package-customer-resources-ui.ps1 | Out-Null
   if ($LASTEXITCODE -ge 8) { throw "复制程序文件失败：$LASTEXITCODE" }
   & (Join-Path $pythonRootPath 'python.exe') (Join-Path $PSScriptRoot 'copy-required-public.py') $program $outputPath
   if ($LASTEXITCODE -ne 0) { throw '复制必要静态资源失败' }
