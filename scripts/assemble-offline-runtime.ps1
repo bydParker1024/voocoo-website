@@ -24,7 +24,10 @@ $pythonVersion = & (Join-Path $pythonRootPath 'python.exe') --version
 $nodeVersion = & $nodePath --version
 if ($pythonVersion -notmatch '^Python 3\.12\.' -or $nodeVersion -ne 'v24.13.0') { throw "运行组件版本不兼容：$pythonVersion / $nodeVersion" }
 $licenseSource = Join-Path $program 'licenses\node-v24.13.0-LICENSE.txt'
-if ((Get-FileHash -LiteralPath $licenseSource -Algorithm SHA256).Hash -ne '537308465103A306D0E3EECF42632B4FF1B48AAAEC044E9FC10A78C81FD00B34') { throw 'Node 官方许可证文件校验失败' }
+$licenseText = [IO.File]::ReadAllText($licenseSource, [Text.Encoding]::UTF8).Replace("`r`n", "`n")
+$licenseBytes = [Text.Encoding]::UTF8.GetBytes($licenseText)
+$licenseHash = [BitConverter]::ToString([Security.Cryptography.SHA256]::Create().ComputeHash($licenseBytes)).Replace('-', '')
+if ($licenseHash -ne '537308465103A306D0E3EECF42632B4FF1B48AAAEC044E9FC10A78C81FD00B34') { throw 'Node 官方许可证文件校验失败' }
 New-Item -ItemType Directory -Path $outputPath -Force | Out-Null
 Set-Content -LiteralPath (Join-Path $outputPath '.weika-offline-incomplete') -Value 'Assembly in progress' -Encoding UTF8
 try {
@@ -48,7 +51,7 @@ try {
   $nodeTarget = Join-Path $outputPath 'runtime\node'
   New-Item -ItemType Directory -Path $nodeTarget -Force | Out-Null
   Copy-Item -LiteralPath $nodePath -Destination (Join-Path $nodeTarget 'node.exe')
-  Copy-Item -LiteralPath $licenseSource -Destination (Join-Path $nodeTarget 'LICENSE.txt')
+  [IO.File]::WriteAllBytes((Join-Path $nodeTarget 'LICENSE.txt'), $licenseBytes)
   & (Join-Path $pyTarget 'python.exe') -c 'import tkinter; import tkinter.ttk; import ssl; import zipfile'
   if ($LASTEXITCODE -ne 0) { throw '内置 Python/Tk 验证失败' }
   & (Join-Path $nodeTarget 'node.exe') --version

@@ -958,13 +958,20 @@ class Manager:
             raise FileNotFoundError(f'启动脚本不存在：{script}')
         flags = subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0
         command = "[Console]::OutputEncoding = [System.Text.UTF8Encoding]::new($false); & '" + str(script).replace("'", "''") + "'"
-        result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command],
-                                cwd=PROJECT, capture_output=True, text=True, encoding='utf-8',
-                                errors='replace', creationflags=flags, timeout=90)
-        output = (result.stdout + '\n' + result.stderr).strip()
+        # A preview child may retain inherited Windows pipe handles; a file avoids
+        # waiting for pipe EOF after the PowerShell launcher has already exited.
+        with tempfile.TemporaryFile(mode='w+t', encoding='utf-8', errors='replace') as capture:
+            result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command],
+                                    cwd=PROJECT, stdout=capture, stderr=subprocess.STDOUT,
+                                    creationflags=flags, timeout=300 if script.name == 'start-dev.ps1' else 90)
+            capture.seek(0)
+            output = capture.read().strip()
         if result.returncode:
-            reason = (result.stderr.strip() or result.stdout.strip() or '脚本启动失败').splitlines()[0]
-            raise RuntimeError(f'{reason}（退出码 {result.returncode}）')
+            log = Path(os.environ.get('LOCALAPPDATA', tempfile.gettempdir())) / 'VooCoo' / 'Weika' / 'logs' / 'local-service-last-error.log'
+            log.parent.mkdir(parents=True, exist_ok=True)
+            log.write_text(output, encoding='utf-8')
+            reason = '\n'.join(output.splitlines()[-12:])[-1500:] or '脚本启动失败'
+            raise RuntimeError(f'{reason}\n完整日志：{log}（退出码 {result.returncode}）')
         return output
 
     def _refresh_local(self, schedule=True):
