@@ -41,7 +41,7 @@ def settings_file():
     return DATA_SETTINGS.with_name('release-gui-settings.json')
 DOC = PROJECT / '增量Release操作说明.md'
 VERSION = re.compile(r'^v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?$', re.I)
-APP_DISPLAY_VERSION = 'v1.04'
+APP_DISPLAY_VERSION = 'v1.05'
 NODE_HOME = PROJECT / 'runtime/node'
 DATA_SETTINGS = Path(os.environ.get('APPDATA', str(Path.home() / 'AppData/Roaming'))) / 'VooCoo' / 'Weika' / 'customer-data.json'
 
@@ -971,7 +971,7 @@ class Manager:
         with tempfile.TemporaryFile(mode='w+t', encoding='utf-8', errors='replace') as capture:
             result = subprocess.run(['powershell.exe', '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command', command],
                                     cwd=PROJECT, stdout=capture, stderr=subprocess.STDOUT,
-                                    creationflags=flags, timeout=300 if script.name == 'start-dev.ps1' else 90)
+                                    creationflags=flags, timeout=900 if script.name == 'start-dev.ps1' else 90)
             capture.seek(0)
             output = capture.read().strip()
         if result.returncode:
