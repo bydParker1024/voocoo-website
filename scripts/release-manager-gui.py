@@ -41,6 +41,7 @@ def settings_file():
     return DATA_SETTINGS.with_name('release-gui-settings.json')
 DOC = PROJECT / '增量Release操作说明.md'
 VERSION = re.compile(r'^v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?$', re.I)
+APP_DISPLAY_VERSION = 'v1.03'
 NODE_HOME = PROJECT / 'runtime/node'
 DATA_SETTINGS = Path(os.environ.get('APPDATA', str(Path.home() / 'AppData/Roaming'))) / 'VooCoo' / 'Weika' / 'customer-data.json'
 
@@ -221,7 +222,7 @@ def verify_update_manifest(folder):
 class Manager:
     def __init__(self, root):
         self.root = root
-        self.root.title('唯卡网站管理')
+        self.root.title(f'唯卡网站管理 {APP_DISPLAY_VERSION}')
         self.root.geometry('1000x720')
         self.root.minsize(760, 540)
         self.root.option_add('*Font', ('Microsoft YaHei UI', 10))
@@ -853,6 +854,13 @@ class Manager:
                 self.resource_badge.set('有效' if compatibility['writable'] else '需要检查')
                 if not compatibility['writable']:
                     label += f"；已禁止修改：{compatibility['reason']}"
+                content = (folder / 'content/site-data.ts').read_text(encoding='utf-8')
+                match = re.search(r'export const cases\s*:[^=]*=\s*', content)
+                cases, _ = json.JSONDecoder().raw_decode(content[match.end():])
+                visible = sum(bool(item.get('visible') and item.get('images')) for item in cases)
+                label += f'；案例 {len(cases)} 个，网站展示 {visible} 个'
+                if visible == 0:
+                    label += '；请核对资源目录或案例显示设置'
         except ValueError as error:
             label = str(error)
             self.resource_badge.set('需要检查')

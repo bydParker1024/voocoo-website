@@ -18,7 +18,11 @@ def digest(path):
 
 def inventory(root):
     files = {}
-    for path in root.rglob('*'):
+    project_source = (root / 'package.json').is_file() and (root / 'app').is_dir() and (root / 'scripts').is_dir()
+    trees = [root / name for name in ('content', 'public', '.weika') if (root / name).exists()] if project_source else [root]
+    if any(tree.is_symlink() for tree in trees):
+        raise ValueError('不允许资源根目录链接')
+    for path in (path for tree in trees for path in tree.rglob('*')):
         if path.is_symlink():
             raise ValueError(f'不允许资源链接：{path}')
         if not path.is_file():
@@ -52,6 +56,7 @@ def main():
     if not re.fullmatch(r'[A-Za-z0-9._-]{1,40}', args.version):
         raise ValueError('版本只允许字母、数字、点、下划线和横线')
     source = inspect(args.source)
+    project_source = (source / 'package.json').is_file() and (source / 'app').is_dir() and (source / 'scripts').is_dir()
     status = format_status(source)
     if not status['writable']:
         raise ValueError(status['reason'])
@@ -65,7 +70,12 @@ def main():
     state = source / '.weika/release-state/deployed.json'
     deployed = json.loads(state.read_text(encoding='utf-8'))['version'] if state.exists() else '无'
     size = sum((source / name).stat().st_size for name in media)
-    print(f'资源：{source}\n格式：{status["state"]}\n产品：{len(data["products"])}；案例：{len(data["cases"])}；素材：{len(media)}；素材字节：{size}\n人工确认部署基准：{deployed}')
+    visible = sum(bool(case.get('visible') and case.get('images')) for case in data['cases'])
+    print(f'资源：{source}\n格式：{status["state"]}\n产品：{len(data["products"])}；案例：{len(data["cases"])}；网站可展示案例：{visible}；素材：{len(media)}；素材字节：{size}\n人工确认部署基准：{deployed}')
+    if project_source:
+        print('来源为网站开发工程；仅提取 content/、public/ 和已有的 .weika/，不包含程序源码。')
+    if visible == 0:
+        print('提示：当前资源没有可展示的案例。请在确认打包前核对资源来源及案例显示设置。')
     if args.inspect_only:
         return
     output = args.output.resolve()
