@@ -72,7 +72,8 @@ const mime = {
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
 };
-const editorVersion = '20261219-3';
+const versionFile = path.join(programRoot, 'scripts/manager-version.json');
+const editorVersion = JSON.parse(await readFile(versionFile, 'utf8')).editor;
 function saveFailure(error) {
   const reason = String(error.message || '');
   const field = reason.match(/^(?:content\.)?cases\.(\d+)\.([\w]+):/);
@@ -120,6 +121,7 @@ export async function startEditor(port = 4310) {
       );
       const url = new URL(req.url, `http://${host}`);
       if (req.method === 'GET') {
+        if (url.pathname === '/api/version') return json(JSON.parse(await readFile(versionFile, 'utf8')));
         if (url.pathname === '/api/health') return json({ ok: true, version: editorVersion, dataRoot: project, resourceFormat: inspectResourceFormat(project) });
         if (url.pathname === '/api/content') {
           const current = await read();

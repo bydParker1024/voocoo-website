@@ -8,6 +8,7 @@ if not exist "%out%\." (
   pause
   exit /b 1
 )
+echo 正在生成新版安装程序，输出目录沿用原有目录，版本以生成的文件名为准。
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0installer\build-installer.ps1" -CurrentSource -OfflineDir "%offline%" -ReleaseDir "%out%"
 if errorlevel 1 (
   echo 安装包生成失败，请查看上方报错。

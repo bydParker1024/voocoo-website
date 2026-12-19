@@ -7,7 +7,7 @@ if ($existing.web -eq 'invalid') { throw "网页进程记录无效，请检查 $
 try { $dataRoot = (& $node --input-type=module -e "import { dataRoot } from './scripts/data-paths.mjs'; process.stdout.write(dataRoot)" 2>&1 | Out-String).Trim() }
 catch { throw '客户数据目录无效或资源格式不兼容，请在管理器检查所选资源目录。' }
 if ($LASTEXITCODE -ne 0) { throw "客户数据目录无效：$dataRoot" }
-$previewVersion = '20261219-3'
+$previewVersion = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'manager-version.json') -Raw -Encoding UTF8 | ConvertFrom-Json).editor
 $contentFile = Join-Path $dataRoot 'content/site-data.ts'
 $contentHash = (Get-FileHash -LiteralPath $contentFile -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($existing.web -eq 'running') {

@@ -25,3 +25,6 @@ V10 Ultra 已保存 4 项，旧预览仍含 6 项。scripts/start-dev.ps1 按 si
 
 ## 2026-12-19 客户安装包与跨盘部署
 根目录「生成客户安装包.cmd」调用 installer/build-installer.ps1 -CurrentSource 和 WeikaManager.iss，从当前工程读取程序及依赖，复用同级 weika-phase2-delivery/offline-v1.06 的 runtime、运行清单和 public。保留该目录及 installer-v1.06。编译成功，输出 installer-v1.06/唯卡网站管理器安装-1.0.6-20261219-163836.exe（176429794 字节），不包含当前外部客户资源。未实机安装。生成部署网站Release.cmd 用于静态网站，scripts/package-deployment-release.mjs 改在目标父目录临时暂存以避免跨盘 EXDEV，已过语法检查，未重跑网站构建。
+
+## 2026-12-19 v1.07 安装识别（Windows 1.0.7）
+使用原生成客户安装包.cmd，输出沿用 weika-phase2-delivery/installer-v1.06，文件名标 v1.07。保留 AppId，按安装范围读取注册表，原目录有效自动沿用，失效要求手选验证，首次安装选空目录。确认页显示操作、路径、资源及更新说明。同版修复，新版阻止降级。兼容性检查只读，保留已有客户配置。已做语法和 ISCC /O- 无输出检查，未生成 EXE 或安装。当前机器未发现唯卡安装记录，用户自行测试时先正式安装旧版。

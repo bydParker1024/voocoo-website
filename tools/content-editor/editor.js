@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const EDITOR_VERSION = '20261219-3';
+const EDITOR_VERSION = await fetch('/api/version', {cache:'no-store'}).then(r => r.json()).then(v => v.editor || '').catch(() => '');
 let data,
   baseline,
   revision,

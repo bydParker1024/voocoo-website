@@ -5,3 +5,4 @@
 - scripts/start-editor.ps1 启动编辑器。scripts/start-dev.ps1 构建并校验静态预览，static-preview-server.mjs 提供本机访问。日志在 %LOCALAPPDATA%\VooCoo\Weika\logs。
 run-workspace-build.mjs 写入 buildSource/.built-content-sha256，workspace-paths.mjs 提供校验，两种 package 脚本在复制前和发布前核对 site-data.ts 和 case-summaries.ts。客户版需先 assemble-offline-runtime.ps1，再 installer/build-installer.ps1。
 安装包新增 -CurrentSource 模式，复用匹配的离线运行组件，无需重新复制程序目录。开发用入口为生成客户安装包.cmd。
+v1.07 统一版本和更新说明见 scripts/manager-version.json，管理器、构建脚本、预览及编辑器共用。installer/WeikaManager.iss 读取同一 AppId 的卸载记录，在安装器临时目录使用内嵌 Node 执行 installer/upgrade-check.mjs，复用 scripts/resource-format.mjs 检查资源。
