@@ -1,5 +1,5 @@
 import { publicRoot } from './data-paths.mjs';
-import { cp, mkdir, readdir, readFile, rm, rename } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, rename } from 'node:fs/promises';
 import path from 'node:path';
 import { validateRelease } from './validate-release.mjs';
 import { optimizeReleaseImages } from './optimize-release-images.mjs';
@@ -13,7 +13,6 @@ const userRoot = path.join(userDataRoot, 'Releases');
 const temporaryRoot = path.join(buildRoot, 'temporary-release');
 const release = process.argv[2] ? path.resolve(process.argv[2]) : '';
 const customRoot = process.argv[3] ? path.resolve(process.argv[3]) : null;
-const staging = path.join(buildRoot, 'deployment-release-staging');
 const source = path.join(buildSource, 'dist', 'client');
 
 if (!release || ![releaseRoot, managerRoot, userRoot, temporaryRoot, customRoot].filter(Boolean).some((root) => {
@@ -25,8 +24,9 @@ if (!release || ![releaseRoot, managerRoot, userRoot, temporaryRoot, customRoot]
 try { await readdir(release); throw new Error(`版本已存在，已取消以保护历史部署版本：${release}`); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 
 await verifyBuiltContent();
-await rm(staging, { recursive: true, force: true });
-await mkdir(staging, { recursive: true });
+// Stage beside the final release: Windows cannot rename C: to D: (EXDEV).
+await mkdir(path.dirname(release), { recursive: true });
+const staging = await mkdtemp(path.join(path.dirname(release), '.weika-staging-'));
 try {
   for (const entry of await readdir(source)) {
     if (!entry.startsWith('.') && !['_headers', 'vinext-client-entry-manifest.json'].includes(entry)) {
@@ -57,7 +57,6 @@ try {
   await cp(path.join(publicRoot, '404.html'), path.join(staging, '404.html'));
   await optimizeReleaseImages(staging);
   await validateRelease(staging);
-  await mkdir(path.dirname(release), { recursive: true });
   await verifyBuiltContent();
   await rename(staging, release);
   await validateRelease(release);

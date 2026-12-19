@@ -4,3 +4,4 @@
 - tools/content-editor/editor.js → server.mjs → adapter.mjs 读写外部 content/site-data.ts 和 case-summaries.ts。content/backups 保存备份与 exchange-base.json。exchange.mjs 按字段摘要和记录 ID 比较，JSON 格式版本 1，ZIP 内含 weika.json 和增量媒体。
 - scripts/start-editor.ps1 启动编辑器。scripts/start-dev.ps1 构建并校验静态预览，static-preview-server.mjs 提供本机访问。日志在 %LOCALAPPDATA%\VooCoo\Weika\logs。
 run-workspace-build.mjs 写入 buildSource/.built-content-sha256，workspace-paths.mjs 提供校验，两种 package 脚本在复制前和发布前核对 site-data.ts 和 case-summaries.ts。客户版需先 assemble-offline-runtime.ps1，再 installer/build-installer.ps1。
+安装包新增 -CurrentSource 模式，复用匹配的离线运行组件，无需重新复制程序目录。开发用入口为生成客户安装包.cmd。

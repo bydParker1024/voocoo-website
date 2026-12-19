@@ -38,7 +38,31 @@ Name: "chinesesimp"; MessagesFile: "ChineseSimplified.isl"
 Name: "desktopicon"; Description: "创建桌面快捷方式"; GroupDescription: "其他选项："; Flags: checkedonce
 
 [Files]
+#ifdef CurrentSource
+Source: "{#OfflineDir}\runtime\*"; DestDir: "{app}\runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#OfflineDir}\public\*"; DestDir: "{app}\public"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#CurrentSource}\app\*"; DestDir: "{app}\app"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#CurrentSource}\components\*"; DestDir: "{app}\components"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#CurrentSource}\content\*"; DestDir: "{app}\content"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#CurrentSource}\data-template\*"; DestDir: "{app}\data-template"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#CurrentSource}\hooks\*"; DestDir: "{app}\hooks"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#CurrentSource}\lib\*"; DestDir: "{app}\lib"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#CurrentSource}\licenses\*"; DestDir: "{app}\licenses"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#CurrentSource}\node_modules\*"; DestDir: "{app}\node_modules"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "{#CurrentSource}\scripts\*"; DestDir: "{app}\scripts"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.log,.local-*,__pycache__,test-*,check-*,package-customer-resources*"
+Source: "{#CurrentSource}\tools\content-editor\*"; DestDir: "{app}\tools\content-editor"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.log,.local-*,__pycache__,test-*,check-*,package-customer-resources*"
+Source: "{#OfflineDir}\runtime-components.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CurrentSource}\启动唯卡网站管理.vbs"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CurrentSource}\增量Release操作说明.md"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CurrentSource}\components.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CurrentSource}\package.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CurrentSource}\package-lock.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CurrentSource}\next.config.ts"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CurrentSource}\tsconfig.json"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CurrentSource}\vite.config.ts"; DestDir: "{app}"; Flags: ignoreversion
+#else
 Source: "{#OfflineDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: ".git,.git\*,*.zip,*.log,.weika-offline-incomplete"
+#endif
 
 [Icons]
 Name: "{group}\唯卡网站管理器"; Filename: "{sys}\wscript.exe"; Parameters: """{app}\启动唯卡网站管理.vbs"""; WorkingDir: "{app}"

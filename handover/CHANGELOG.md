@@ -22,3 +22,6 @@ V10 Ultra 已保存 4 项，旧预览仍含 6 项。scripts/start-dev.ps1 按 si
 
 ## 2026-12-19 目录清理与 Git 保存
 当前正式源码 718af6e，已补入 58dd333 的离线 runtime 排除逻辑。Git 主仓库在同级 weika-website/.git，不能删。正式交付目录含正在使用的客户数据。移除 7 个旧 Git 工作树，分支保留。10 个顶层目录、3 个旧测试文件及 8 个重复或临时子目录送回收站。历史改动另存 Git archive/weika-old-local-edits-20261219。原升级备份 ZIP 已移入回收站。保留 weika-phase2-delivery 中的旧安装程序与运行环境，不能当作最新版本。9 个产品所在资源数据校验通过，直接依赖齐全，无跟踪文件缺失。未完整构建。
+
+## 2026-12-19 客户安装包与跨盘部署
+根目录「生成客户安装包.cmd」调用 installer/build-installer.ps1 -CurrentSource 和 WeikaManager.iss，从当前工程读取程序及依赖，复用同级 weika-phase2-delivery/offline-v1.06 的 runtime、运行清单和 public。保留该目录及 installer-v1.06。编译成功，输出 installer-v1.06/唯卡网站管理器安装-1.0.6-20261219-163836.exe（176429794 字节），不包含当前外部客户资源。未实机安装。生成部署网站Release.cmd 用于静态网站，scripts/package-deployment-release.mjs 改在目标父目录临时暂存以避免跨盘 EXDEV，已过语法检查，未重跑网站构建。
