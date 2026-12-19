@@ -31,3 +31,6 @@ V10 Ultra 已保存 4 项，旧预览仍含 6 项。scripts/start-dev.ps1 按 si
 
 ## 2026-12-19 v1.07 安装清单修复
 v1.06 当前源码模式只收录 vite.config.ts，遗漏其直接引用且 sites 插件需要的 .openai/hosting.json。预览和生成更新包共用 run-workspace-build.mjs，均会失败。WeikaManager.iss 补入配置，build-installer.ps1 与构建脚本核验配置，管理器优先保留首条错误。JS、Python、PowerShell 和 Inno /O- 通过。未重打包或实机验证。用户用生成客户安装包.cmd 生成新版后覆盖安装。
+
+## 2026-12-19 v1.07 预览提速 20261219-5
+保存、导入、恢复完成后立即返回。已有预览时后台串行重建，连续保存仅保留最新待处理版本。编辑器底栏独立显示进度。start-dev.ps1 在构建成功后才停旧服务，沿用端口。package-deployment-release.mjs 仅对内部 preview-current 跳过整站 WebP 转码和重复校验，保留一次完整校验。正式包仍压缩。基础语法通过，未构建或测速，需重新生成安装包。

@@ -2,7 +2,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { baseline, pack, compare } from './exchange.mjs';
 
-async function refreshPreview(result) {
+async function refreshPreview(result, continuing) {
   const file=path.join(runtimeRoot,'web-state.json');
   const readState = async () => JSON.parse((await readFile(file,'utf8')).replace(/^\uFEFF/,''));
   try {
@@ -10,8 +10,8 @@ async function refreshPreview(result) {
       if (error.code === 'ENOENT') return null;
       throw error;
     });
-    if (!state) return { ...result, preview:'未检测到本地预览，请在管理器点击「预览网站」。' };
-    if (state.project !== programRoot || state.dataRoot !== project) {
+    if (!state && !continuing) return { ...result, preview:'未检测到本地预览，请在管理器点击「预览网站」。' };
+    if (state && (state.project !== programRoot || state.dataRoot !== project)) {
       return { ...result, preview:'预览使用其他资源目录，请停止旧预览后重新打开。' };
     }
     await promisify(execFile)('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(programRoot,'scripts/start-dev.ps1')],{
@@ -28,6 +28,7 @@ async function refreshPreview(result) {
     result.preview='预览已同步，请刷新 '+url;
   } catch(error) {
     console.error('[preview]',error);
+    result.retryIfSuperseded = true;
     result.preview='预览未同步，请在管理器点击「预览网站」重新构建。';
   }
   return result;
@@ -91,6 +92,30 @@ export async function startEditor(port = 4310) {
   // ponytail: one local writer; a second write can retry after the current one.
   let mutationBusy = false;
   let pending;
+  let latestPreview = null;
+  let rebuilding = false;
+  async function drainPreviews() {
+    rebuilding = true;
+    try {
+      let continuing = false;
+      while (latestPreview?.running) {
+        const job = latestPreview;
+        const result = await refreshPreview({revision:job.revision}, continuing);
+        job.message = result.preview;
+        job.running = false;
+        // A superseded build may already have stopped the previous server.
+        continuing = result.retryIfSuperseded === true;
+      }
+    } finally { rebuilding = false; }
+  }
+  function queuePreview(result) {
+    latestPreview = {
+      id: randomBytes(12).toString('hex'), revision:result.revision, running:true,
+      message:'后台正在更新预览，可继续编辑。'
+    };
+    if (!rebuilding) void drainPreviews();
+    return { ...result, previewJob:latestPreview.id };
+  }
   const server = createServer(async (req, res) => {
     let ownsMutation = false;
     const json = (value, code = 200) => {
@@ -129,8 +154,10 @@ export async function startEditor(port = 4310) {
             data: current.data,
             revision: current.revision,
             token,
+            previewJob: latestPreview?.revision === current.revision ? latestPreview.id : null,
           });
         }
+        if (url.pathname === '/api/preview-status') return json({job:latestPreview});
         if (url.pathname === '/api/preview') {
           try {
             const state = JSON.parse((await readFile(path.join(runtimeRoot, 'web-state.json'), 'utf8')).replace(/^\uFEFF/, ''));
@@ -233,7 +260,7 @@ export async function startEditor(port = 4310) {
         if (!pending || pending.id !== body.id || pending.revision !== body.revision || pending.expires < Date.now()) throw Error('对比已过期，请重新导入');
         const {plan} = pending;
         pending = null;
-        return json(await refreshPreview(await plan.apply(body.indices,body.revision)));
+        return json(queuePreview(await plan.apply(body.indices,body.revision)));
       }
       if (['/api/save','/api/export','/api/base'].includes(url.pathname)) {
         const current = await read();
@@ -245,7 +272,7 @@ export async function startEditor(port = 4310) {
         }
         await baseline(current.data,url.pathname === '/api/base');
         if (url.pathname === '/api/base') { pending=null; return json({ok:true}); }
-        return json(await refreshPreview(await save(body.data, body.revision)));
+        return json(queuePreview(await save(body.data, body.revision)));
       }
       if (url.pathname === '/api/restore') {
         const names = (await readdir(backups))
@@ -253,7 +280,7 @@ export async function startEditor(port = 4310) {
           .sort();
         if (!names.length) throw Error('暂无可恢复版本');
         return json(
-          await refreshPreview(await save(
+          queuePreview(await save(
             parse(await readFile(path.join(backups, names.at(-1)), 'utf8'))
               .data,
             body.revision,

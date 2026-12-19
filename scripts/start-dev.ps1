@@ -27,14 +27,14 @@ if ($existing.web -eq 'running') {
     Write-Host "当前项目网页已运行：$url"
     exit 0
   }
-  & (Join-Path $PSScriptRoot 'stop-dev.ps1')
-  if ($LASTEXITCODE -ne 0) { throw '无法停止旧预览，未启动新预览。' }
 }
 if ($existing.web -eq 'starting') { throw "当前项目网页仍在启动：端口 $($existing.port)，请稍后重试。" }
-$port = $null
-for ($candidate=3100; $candidate -le 3199; $candidate++) {
-  $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback,$candidate)
-  try { $probe.Start(); $port=$candidate; break } catch [System.Net.Sockets.SocketException] { } finally { $probe.Stop() }
+$port = if ($existing.web -eq 'running') { $existing.port } else { $null }
+if (!$port) {
+  for ($candidate=3100; $candidate -le 3199; $candidate++) {
+    $probe = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback,$candidate)
+    try { $probe.Start(); $port=$candidate; break } catch [System.Net.Sockets.SocketException] { } finally { $probe.Stop() }
+  }
 }
 if (-not $port) { throw '3100–3199 均已占用，请关闭不需要的程序后重试。' }
 $env:WEIKA_PROGRAM_ROOT = $projectDir
@@ -47,6 +47,12 @@ Push-Location $projectDir
 try {
   & $node (Join-Path $PSScriptRoot 'run-workspace-build.mjs')
   if ($LASTEXITCODE -ne 0) { throw "网站预览构建失败（退出码 $LASTEXITCODE）" }
+  if ($existing.web -eq 'running') {
+    $live = Get-PhaseWebState
+    if ($live.web -ne 'running' -or $live.pid -ne $existing.pid) { throw '预览服务状态已变化，已取消替换。' }
+    & (Join-Path $PSScriptRoot 'stop-dev.ps1')
+    if ($LASTEXITCODE -ne 0) { throw '无法停止旧预览，未启动新预览。' }
+  }
   if (Test-Path -LiteralPath $preview) { Remove-Item -LiteralPath $preview -Recurse -Force }
   & $node (Join-Path $PSScriptRoot 'package-deployment-release.mjs') $preview
   if ($LASTEXITCODE -ne 0) { throw "网站预览文件校验失败（退出码 $LASTEXITCODE）" }

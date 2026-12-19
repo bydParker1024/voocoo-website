@@ -316,7 +316,32 @@ async function api(route, body) {
 }
 function updateConnection() { $('connection').textContent = serviceOutdated ? '编辑器服务 · 版本过旧，请重新开启编辑器' : `编辑器服务 · ${connected ? '● 已连接' : '● 连接失败'}`; $('connection').className = connected && !serviceOutdated ? 'connected' : 'disconnected'; state(); }
 async function checkConnection() { try { const r = await fetch('/api/health', { cache: 'no-store' }); const body = await r.json(); connected = r.ok && body.ok; serviceOutdated = connected && body.version !== EDITOR_VERSION; resourceFormat = body.resourceFormat; if (resourceFormat?.writable === false) message(`资源格式不兼容，已禁止修改：${resourceFormat.reason}`); } catch { connected = false; serviceOutdated = false; resourceFormat = null; } updateConnection(); return connected && !serviceOutdated; }
+let previewRequest = 0;
+async function watchPreview(id) {
+  const request = ++previewRequest;
+  const panel = $('previewStatus');
+  panel.hidden = !id;
+  if (!id) return;
+  panel.textContent = '正在检查预览状态…';
+  while (request === previewRequest) {
+    try {
+      const {job} = await api('preview-status');
+      if (request !== previewRequest) return;
+      if (!job || job.id !== id) {
+        panel.textContent = '其他窗口已更新内容或服务已重启，请重新载入编辑器。';
+        return;
+      }
+      panel.textContent = job.message;
+      if (!job.running) return;
+    } catch {
+      if (request === previewRequest) panel.textContent = '无法获取预览状态，请检查编辑器服务。';
+      return;
+    }
+    await new Promise(resolve => setTimeout(resolve, 1200));
+  }
+}
 function accept(result) {
+  void watchPreview(result.previewJob);
   data = result.data;
   data.cases.forEach((item) => { if (typeof item.featured !== 'boolean') item.featured = false; });
   baseline = structuredClone(data);
@@ -1339,13 +1364,13 @@ $('save').onclick = async () => {
   busy = true;
   saveStatus = '';
   state('● 保存中');
-  message('保存中，若已开启预览将自动重建，请稍候…');
+  message('正在保存内容…');
   try {
     const result = await api('save', { data, revision });
     accept(result);
-    saveStatus = result.preview ? '● 已保存 · ' + result.preview : '';
+    saveStatus = '';
     message(
-      '保存成功。' + (result.preview || '') +
+      '保存成功。' +
         (result.warnings.length
           ? `\nWARN：${result.warnings.length} 项资料尚待完善（详见网站内容状态）。`
           : ''),
@@ -1437,7 +1462,7 @@ $('exchangeFile').onchange=()=>exchangeTask(async()=>{
       message('正在导入并更新已开启的预览…');
       const result=await api('apply',{id:plan.id,indices,revision});
       accept(result);
-      message('已导入 '+indices.length+' 项，原数据已备份。'+(result.preview||''));
+      message('已导入 '+indices.length+' 项，原数据已备份。');
     });
   }
   if (checks.length) actions.append(button('导入选中项',()=>apply(false)),button('全部导入',()=>apply(true)));

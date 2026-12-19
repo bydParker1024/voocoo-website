@@ -55,11 +55,13 @@ try {
     }
   }
   await cp(path.join(publicRoot, '404.html'), path.join(staging, '404.html'));
-  await optimizeReleaseImages(staging);
+  // Only the private local preview can skip production WebP encoding.
+  const preview = release === path.join(temporaryRoot, 'preview-current');
+  if (!preview) await optimizeReleaseImages(staging);
   await validateRelease(staging);
   await verifyBuiltContent();
   await rename(staging, release);
-  await validateRelease(release);
+  if (!preview) await validateRelease(release);
 } catch (error) {
   await rm(staging, { recursive: true, force: true });
   throw error;
