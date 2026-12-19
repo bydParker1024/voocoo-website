@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { mkdir, open, readFile, rm, stat, statfs } from 'node:fs/promises';
+import { mkdir, open, writeFile, readFile, rm, stat, statfs } from 'node:fs/promises';
 import path from 'node:path';
-import { buildRoot, buildSource } from './workspace-paths.mjs';
+import { buildRoot, buildSource, contentDigest, revisionFile } from './workspace-paths.mjs';
 import { programRoot } from './data-paths.mjs';
 
 const node = process.execPath;
@@ -30,6 +30,7 @@ catch (error) {
 }
 try {
   await handle.writeFile(String(process.pid));
+  const before = await contentDigest();
   const prepare = spawnSync(node, ['scripts/prepare-build-workspace.mjs'], { encoding: 'utf8' });
   if (prepare.status !== 0) throw Error(prepare.stderr || '无法准备构建工作目录');
   if (prepare.stdout.trim() !== buildSource) throw Error('构建工作目录不一致');
@@ -40,7 +41,9 @@ try {
   }
   if (!process.exitCode) {
     const result = spawnSync(node, ['node_modules/vinext/dist/cli.js', 'build'], { cwd: buildSource, stdio: 'inherit', env: { ...childEnv, WEIKA_BUILD_MODE: '1' } });
-    process.exitCode = result.status || 0;
+    if (result.error || result.status !== 0) throw result.error || Error('网站构建失败，退出码 ' + result.status);
+    if (before !== await contentDigest()) throw Error('构建期间内容已变更，请重新生成。');
+    await writeFile(revisionFile, before);
   }
 } finally {
   await handle.close();

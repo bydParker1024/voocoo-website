@@ -16,7 +16,7 @@ function Get-PhaseEditorState {
     try {
       $health = Invoke-RestMethod -Uri "http://127.0.0.1:$($saved.port)/api/health" -TimeoutSec 2
       if ($health.ok -and $health.dataRoot -eq $saved.dataRoot) {
-        return [pscustomobject]@{ editor='running'; port=[int]$saved.port; pid=[int]$saved.pid; dataRoot=$saved.dataRoot }
+        return [pscustomobject]@{ editor='running'; version=$health.version; port=[int]$saved.port; pid=[int]$saved.pid; dataRoot=$saved.dataRoot }
       }
     } catch { }
   }

@@ -16,7 +16,7 @@ await stat(path.join(programRoot, 'node_modules', 'sharp', 'package.json')).catc
 });
 await mkdir(buildRoot, { recursive: true });
 await rm(targetSource, { recursive: true, force: true });
-const skip = new Set(['.git', 'node_modules', 'public', 'dist', '.wrangler', '.vinext', '.vite', '.next', 'checks']);
+const skip = new Set(['.git', 'node_modules', 'runtime', 'public', 'dist', '.wrangler', '.vinext', '.vite', '.next', 'checks']);
 await cp(programRoot, targetSource, {
   recursive: true,
   filter: (file) => {

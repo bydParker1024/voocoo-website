@@ -12,8 +12,14 @@ async function textFiles(folder, output = []) {
 }
 
 export async function copyCurrentAssets(target) {
-  for (const entry of await readdir(publicRoot, { withFileTypes: true })) {
+  const entries = await readdir(publicRoot, { withFileTypes: true });
+  for (const entry of entries) {
     if (entry.isFile() && !entry.name.startsWith('.')) await cp(path.join(publicRoot, entry.name), path.join(target, entry.name));
+  }
+  // Older customer packs predate the footer icon. Keep any customer-provided copy.
+  const icon = 'police-record.svg';
+  if (!entries.some(entry => entry.isFile() && entry.name === icon)) {
+    await cp(path.join(programRoot, 'public', icon), path.join(target, icon));
   }
   const refs = new Set();
   const files = [

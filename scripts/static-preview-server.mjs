@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
-import { open, stat } from 'node:fs/promises';
+import { open, stat, readFile } from 'node:fs/promises';
 import { openSync, closeSync, writeSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import path from 'node:path';
@@ -36,6 +37,16 @@ createServer(async (request, response) => {
     if (!info?.isFile()) { response.writeHead(404); response.end(); return; }
     response.setHeader('Content-Type', mime[path.extname(file).toLowerCase()] || 'application/octet-stream');
     response.setHeader('Cache-Control', 'no-store');
+    const { WEIKA_PREVIEW_CONTENT: source, WEIKA_PREVIEW_HASH: expected } = process.env;
+    if (source && expected && file.endsWith('.html')) {
+      const current = await readFile(source).then(bytes => createHash('sha256').update(bytes).digest('hex')).catch(() => null);
+      if (current !== expected) {
+        // Keep the health probe available so the manager can restart this process.
+        response.setHeader('X-Weika-Preview', 'stale');
+        response.end('<!doctype html><meta charset="utf-8"><title>预览待更新</title><h2>网站内容已变化，当前预览尚未同步。</h2><p>请等待编辑器更新完成后刷新。如果仍显示此提示，请在管理器点击「预览网站」。</p>');
+        return;
+      }
+    }
     response.setHeader('Content-Length', info.size);
     if (request.method === 'HEAD') { response.end(); return; }
     const handle = await open(file, 'r');

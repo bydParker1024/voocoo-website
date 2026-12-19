@@ -9,10 +9,18 @@ $existing = Get-PhaseEditorState
 if ($existing.editor -eq 'invalid') { throw '编辑器进程记录无效，无法确认归属；未停止任何进程。' }
 if ($existing.editor -eq 'running') {
   if ($existing.dataRoot -ne $dataRoot) { throw "编辑器正在使用其他数据目录：$($existing.dataRoot)。请先停止编辑器。" }
-  $url = "http://127.0.0.1:$($existing.port)/"
-  if (-not $env:WEIKA_NO_OPEN) { Start-Process $url | Out-Null }
-  Write-Host "内容编辑器已运行：$url"
-  exit 0
+  $client = Get-Content -LiteralPath (Join-Path $projectDir 'tools/content-editor/editor.js') -Raw -Encoding UTF8
+  if ($client -notmatch "const EDITOR_VERSION = '([^']+)'") { throw '无法读取编辑器版本。' }
+  if ($existing.version -eq $Matches[1]) {
+    $url = "http://127.0.0.1:$($existing.port)/"
+    if (-not $env:WEIKA_NO_OPEN) { Start-Process $url | Out-Null }
+    Write-Host "内容编辑器已运行：$url"
+    exit 0
+  }
+  Write-Host '编辑器已更新，正在重启本项目的旧服务。'
+  & (Join-Path $PSScriptRoot 'stop-editor.ps1')
+  $existing = Get-PhaseEditorState
+  if ($existing.editor -ne 'stopped') { throw '旧编辑器服务未停止。' }
 }
 if ($existing.editor -eq 'starting') { throw "编辑器仍在启动（端口 $($existing.port)），请稍后重试。" }
 $script = Join-Path $projectDir 'tools\content-editor\server.mjs'

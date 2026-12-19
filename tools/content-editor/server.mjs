@@ -1,3 +1,37 @@
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+import { baseline, pack, compare } from './exchange.mjs';
+
+async function refreshPreview(result) {
+  const file=path.join(runtimeRoot,'web-state.json');
+  const readState = async () => JSON.parse((await readFile(file,'utf8')).replace(/^\uFEFF/,''));
+  try {
+    const state = await readState().catch(error => {
+      if (error.code === 'ENOENT') return null;
+      throw error;
+    });
+    if (!state) return { ...result, preview:'未检测到本地预览，请在管理器点击「预览网站」。' };
+    if (state.project !== programRoot || state.dataRoot !== project) {
+      return { ...result, preview:'预览使用其他资源目录，请停止旧预览后重新打开。' };
+    }
+    await promisify(execFile)('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(programRoot,'scripts/start-dev.ps1')],{
+      cwd:programRoot, windowsHide:true, maxBuffer:8*1024*1024,
+      env:{...process.env,WEIKA_NO_OPEN:'1',WEIKA_DATA_ROOT:project},
+    });
+    const updated = await readState();
+    if (updated.project !== programRoot || updated.dataRoot !== project ||
+        updated.contentHash !== result.revision || !Number.isInteger(updated.port) ||
+        updated.port < 3100 || updated.port > 3199) throw Error('预览版本与保存内容不一致');
+    const url = 'http://127.0.0.1:'+updated.port+'/';
+    const response = await fetch(url,{method:'HEAD',signal:AbortSignal.timeout(5000)});
+    if (!response.ok || response.headers.has('X-Weika-Preview')) throw Error('本地预览未同步');
+    result.preview='预览已同步，请刷新 '+url;
+  } catch(error) {
+    console.error('[preview]',error);
+    result.preview='预览未同步，请在管理器点击「预览网站」重新构建。';
+  }
+  return result;
+}
 import { createServer } from 'node:http';
 import {
   readFile,
@@ -38,7 +72,7 @@ const mime = {
   '.mp4': 'video/mp4',
   '.webm': 'video/webm',
 };
-const editorVersion = '20260917-2';
+const editorVersion = '20261219-3';
 function saveFailure(error) {
   const reason = String(error.message || '');
   const field = reason.match(/^(?:content\.)?cases\.(\d+)\.([\w]+):/);
@@ -55,6 +89,7 @@ export async function startEditor(port = 4310) {
   const token = randomBytes(24).toString('hex');
   // ponytail: one local writer; a second write can retry after the current one.
   let mutationBusy = false;
+  let pending;
   const server = createServer(async (req, res) => {
     let ownsMutation = false;
     const json = (value, code = 200) => {
@@ -161,7 +196,7 @@ export async function startEditor(port = 4310) {
       if (
         req.method !== 'POST' ||
         req.headers['x-editor-token'] !== token ||
-        req.headers['content-type'] !== 'application/json'
+        (req.headers['content-type'] !== 'application/json' && !(url.pathname === '/api/compare' && req.headers['content-type'] === 'application/octet-stream'))
       )
         return json({ error: '无效本地请求' }, 403);
       const chunks = [];
@@ -179,24 +214,48 @@ export async function startEditor(port = 4310) {
         }
         chunks.push(chunk);
       }
-      const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+      const body = url.pathname === '/api/compare' ? Buffer.concat(chunks) : JSON.parse(Buffer.concat(chunks).toString('utf8'));
       assertResourceWritable(project);
       if (mutationBusy) throw Error('另一项保存或资源操作正在进行，请稍后重试');
       mutationBusy = true;
       ownsMutation = true;
-      if (url.pathname === '/api/save')
-        return json(await save(body.data, body.revision));
+      if (url.pathname === '/api/compare') {
+        pending = null;
+        const current = await read();
+        const plan = await compare(current.data,body);
+        const id = randomBytes(16).toString('hex');
+        pending = { id, revision:current.revision, plan, expires:Date.now()+900000 };
+        return json({ ...plan, id, revision:current.revision });
+      }
+      if (url.pathname === '/api/apply') {
+        if (!pending || pending.id !== body.id || pending.revision !== body.revision || pending.expires < Date.now()) throw Error('对比已过期，请重新导入');
+        const {plan} = pending;
+        pending = null;
+        return json(await refreshPreview(await plan.apply(body.indices,body.revision)));
+      }
+      if (['/api/save','/api/export','/api/base'].includes(url.pathname)) {
+        const current = await read();
+        if (body.revision !== current.revision) throw Error('文件已被其他窗口修改，请重新读取后编辑');
+        if (url.pathname === '/api/export') {
+          const bytes = await pack(current.data,body.zip);
+          res.writeHead(200,{'Content-Type':'application/octet-stream','Cache-Control':'no-store'});
+          return res.end(bytes);
+        }
+        await baseline(current.data,url.pathname === '/api/base');
+        if (url.pathname === '/api/base') { pending=null; return json({ok:true}); }
+        return json(await refreshPreview(await save(body.data, body.revision)));
+      }
       if (url.pathname === '/api/restore') {
         const names = (await readdir(backups))
           .filter((n) => /^site-data\.\d.*\.bak$/.test(n))
           .sort();
         if (!names.length) throw Error('暂无可恢复版本');
         return json(
-          await save(
+          await refreshPreview(await save(
             parse(await readFile(path.join(backups, names.at(-1)), 'utf8'))
               .data,
             body.revision,
-          ),
+          )),
         );
       }
       if (url.pathname === '/api/upload') {

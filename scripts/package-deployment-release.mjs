@@ -4,7 +4,7 @@ import path from 'node:path';
 import { validateRelease } from './validate-release.mjs';
 import { optimizeReleaseImages } from './optimize-release-images.mjs';
 import { copyCurrentAssets } from './copy-current-assets.mjs';
-import { buildRoot, buildSource, userDataRoot } from './workspace-paths.mjs';
+import { buildRoot, buildSource, userDataRoot, verifyBuiltContent } from './workspace-paths.mjs';
 
 const project = path.resolve(import.meta.dirname, '..');
 const releaseRoot = path.resolve(project, '..', '部署网站release');
@@ -24,6 +24,7 @@ if (!release || ![releaseRoot, managerRoot, userRoot, temporaryRoot, customRoot]
 }
 try { await readdir(release); throw new Error(`版本已存在，已取消以保护历史部署版本：${release}`); } catch (error) { if (error.code !== 'ENOENT') throw error; }
 
+await verifyBuiltContent();
 await rm(staging, { recursive: true, force: true });
 await mkdir(staging, { recursive: true });
 try {
@@ -57,6 +58,7 @@ try {
   await optimizeReleaseImages(staging);
   await validateRelease(staging);
   await mkdir(path.dirname(release), { recursive: true });
+  await verifyBuiltContent();
   await rename(staging, release);
   await validateRelease(release);
 } catch (error) {

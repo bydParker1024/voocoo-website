@@ -1,5 +1,6 @@
 'use client';
 /* oxlint-disable next/no-img-element, next/no-html-link-for-pages, react/react-compiler */
+import { productHomeFeatures } from '@/lib/product-features';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
@@ -25,18 +26,6 @@ const heroTextStyle = (path: string, fallback: number) => ({ '--hero-font-size':
 const defaultHighlights = [{ bigChar: '高', title: '高透亮泽', english: 'HIGH GLOSS' }, { bigChar: '耐', title: '耐久防护', english: 'DURABLE PROTECTION' }, { bigChar: '自', title: '自修复涂层', english: 'SELF-HEALING COATING' }, { bigChar: '精', title: '精准贴合', english: 'PRECISION FIT' }];
 const homeCases = homeCaseSummaries;
 const hasHomeVideo = Boolean(home.video.enabled && home.video.src);
-const legacyHomeFeatures = (product: (typeof contentProducts)[number]) => [
-  ['厚度', product.thickness],
-  ['质保', product.warranty],
-  ['涂层', product.coating],
-  ['基材', product.material],
-  ['胶水', product.adhesive],
-]
-  .filter(([, description]) => Boolean(description))
-  .map(([title, description], index) => ({ id: `${product.id}-legacy-feature-${index}`, title, description }));
-const productHomeFeatures = (product: (typeof contentProducts)[number]) =>
-  Array.isArray(product.homeFeatures) ? product.homeFeatures : legacyHomeFeatures(product);
-
 export default function Home() {
   const [isMobile, setIsMobile] = useState(false);
   const [slide, setSlide] = useState(0);

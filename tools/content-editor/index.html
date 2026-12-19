@@ -18,6 +18,14 @@
         <h2 id="title">网站内容状态</h2>
         <span id="connection" role="status">编辑器服务 · 检测中</span>
       </header>
+      <div class="exchange">
+        <button id="exportJson">导出 JSON</button>
+        <button id="exportZip">导出增量 ZIP</button>
+        <button id="importContent">导入并对比</button>
+        <button id="setBase">设为交付基线</button>
+        <input hidden type="file" id="exchangeFile" accept=".json,.zip">
+      </div>
+      <dialog id="comparePanel"></dialog>
       <p id="message" role="status"></p>
       <div id="content"></div>
       <footer>

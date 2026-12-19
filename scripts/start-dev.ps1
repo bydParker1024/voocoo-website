@@ -7,11 +7,14 @@ if ($existing.web -eq 'invalid') { throw "网页进程记录无效，请检查 $
 try { $dataRoot = (& $node --input-type=module -e "import { dataRoot } from './scripts/data-paths.mjs'; process.stdout.write(dataRoot)" 2>&1 | Out-String).Trim() }
 catch { throw '客户数据目录无效或资源格式不兼容，请在管理器检查所选资源目录。' }
 if ($LASTEXITCODE -ne 0) { throw "客户数据目录无效：$dataRoot" }
+$previewVersion = '20261219-3'
+$contentFile = Join-Path $dataRoot 'content/site-data.ts'
+$contentHash = (Get-FileHash -LiteralPath $contentFile -Algorithm SHA256).Hash.ToLowerInvariant()
 if ($existing.web -eq 'running') {
   $savedState = Get-Content -LiteralPath $stateFile -Raw -Encoding UTF8 | ConvertFrom-Json
   $runningRoot = $savedState.dataRoot
   if ($runningRoot -ne $dataRoot) { throw "网页正在使用其他数据目录：$runningRoot。请先停止网页。" }
-  $changed = -not $savedState.builtAt
+  $changed = ($savedState.previewVersion -ne $previewVersion) -or (-not $savedState.builtAt) -or ($savedState.contentHash -ne $contentHash)
   if (-not $changed) {
     $builtAt = [DateTime]::Parse($savedState.builtAt).ToUniversalTime()
     foreach ($folder in @('content', 'public')) {
@@ -49,6 +52,11 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "网站预览文件校验失败（退出码 $LASTEXITCODE）" }
 } finally { Pop-Location }
 $env:WEIKA_WEB_PORT = [string]$port
+if ((Get-FileHash -LiteralPath $contentFile -Algorithm SHA256).Hash -ne $contentHash) {
+  throw '构建期间网站数据已变化，请重新点击预览网站。'
+}
+$env:WEIKA_PREVIEW_CONTENT = $contentFile
+$env:WEIKA_PREVIEW_HASH = $contentHash
 $env:WEIKA_PREVIEW_ROOT = $preview
 New-Item -ItemType Directory -Path $runtimeRoot,$logRoot -Force | Out-Null
 $logOut = Join-Path $logRoot 'web-stdout.log'
@@ -61,7 +69,7 @@ if ($LASTEXITCODE -ne 0 -or $childPid -notmatch '^\d+$') { throw "预览进程�
 try {
   $target = Get-CimInstance Win32_Process -Filter "ProcessId = $childPid" -ErrorAction Stop
   if (-not $target) { throw "预览进程启动后立即退出；日志：$logErr" }
-  $stateJson = @{project=$projectDir;port=$port;pid=[int]$childPid;started=$target.CreationDate.ToUniversalTime().ToString('o');dataRoot=$dataRoot;builtAt=$builtAt} | ConvertTo-Json -Compress
+  $stateJson = @{project=$projectDir;port=$port;pid=[int]$childPid;started=$target.CreationDate.ToUniversalTime().ToString('o');dataRoot=$dataRoot;builtAt=$builtAt;contentHash=$contentHash;previewVersion=$previewVersion} | ConvertTo-Json -Compress
   [System.IO.File]::WriteAllText($stateFile, $stateJson, [System.Text.UTF8Encoding]::new($false))
   $url = "http://127.0.0.1:$port/"
   for ($i=0; $i -lt 30; $i++) {

@@ -168,10 +168,10 @@ export async function validate(data, original) {
     if (typeof model === 'object') {
       if (!value || typeof value !== 'object' || Array.isArray(value))
         throw Error(`${at}: 应为对象`);
-      const optionalProductFields = /^content\.products\.\d+$/.test(at) ? ['homeFeatures'] : [];
-      if (Object.keys(value).filter((key) => !optionalProductFields.includes(key)).sort().join() !== Object.keys(model).sort().join())
+      const optionalProductFields = /^content\.products\.\d+$/.test(at) ? ['homeFeatures', 'caseFilterEnabled'] : [];
+      if (Object.keys(value).filter((key) => !optionalProductFields.includes(key)).sort().join() !== Object.keys(model).filter((key) => !optionalProductFields.includes(key)).sort().join())
         throw Error(`${at}: 字段结构不匹配`);
-      for (const key of Object.keys(model))
+      for (const key of Object.keys(model).filter(key => !optionalProductFields.includes(key)))
         shape(value[key], model[key], `${at}.${key}`);
     } else if (typeof value !== typeof model) throw Error(`${at}: 类型错误`);
   }
@@ -371,7 +371,9 @@ export async function save(data, expected, { beforeRename } = {}) {
       { flag: 'wx' },
     );
     assertResourceWritable(project);
+    const previousSummaries = await readFile(summariesSource).catch(e => { if (e.code !== 'ENOENT') throw e; });
     await rename(temp, source);
+    try {
     await rename(summariesTemp, summariesSource);
     // The editor must only report success after the actual content source can
     // be parsed back from disk; never trust the in-memory request payload.
@@ -379,6 +381,12 @@ export async function save(data, expected, { beforeRename } = {}) {
     if (JSON.stringify(verified.data) !== JSON.stringify(data))
       throw Error('内容写入后回读不一致，未确认保存成功');
     return { data: verified.data, revision: verified.revision, warnings };
+    } catch (error) {
+      await writeFile(source, current.text);
+      if (previousSummaries) await writeFile(summariesSource, previousSummaries);
+      else await rm(summariesSource, { force: true });
+      throw error;
+    }
   } finally {
     await rm(temp, { force: true });
     await rm(summariesTemp, { force: true });

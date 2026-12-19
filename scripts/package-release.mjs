@@ -4,7 +4,7 @@ import { validateRelease } from './validate-release.mjs';
 import { optimizeReleaseImages } from './optimize-release-images.mjs';
 import { dataRoot, publicRoot } from './data-paths.mjs';
 import { copyCurrentAssets } from './copy-current-assets.mjs';
-import { buildRoot, buildSource, userDataRoot } from './workspace-paths.mjs';
+import { buildRoot, buildSource, userDataRoot, verifyBuiltContent } from './workspace-paths.mjs';
 
 const project = path.resolve(import.meta.dirname, '..');
 const releaseRoot = path.join(userDataRoot, 'Releases');
@@ -14,6 +14,7 @@ const source = path.join(buildSource, 'dist', 'client');
 if (!release || path.relative(releaseRoot, release).startsWith('..') || path.relative(releaseRoot, release) === '') throw new Error('Release 输出路径必须是 Release 根目录下的新版本文件夹。');
 if (await (async () => { try { await readdir(release); return true; } catch { return false; } })()) throw new Error(`Release 版本已存在，已取消以保护历史交付：${release}`);
 // Replace only known build outputs; preserve the last good Release until validation.
+await verifyBuiltContent();
 await rm(staging, { recursive: true, force: true });
 await mkdir(staging, { recursive: true });
 for (const entry of await readdir(source)) {
@@ -72,6 +73,7 @@ await makeHtmlUrlsRelative(staging);
 await optimizeReleaseImages(staging);
 await validateRelease(staging);
 await mkdir(releaseRoot, { recursive: true });
+await verifyBuiltContent();
 await rename(staging, release);
 await validateRelease(release);
 const content = await readFile(path.join(dataRoot, 'content', 'site-data.ts'), 'utf8');

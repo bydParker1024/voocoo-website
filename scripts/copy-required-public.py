@@ -6,7 +6,7 @@ from pathlib import Path
 
 source, target = (Path(arg).resolve() for arg in sys.argv[1:3])
 template = (source / 'data-template/site-data.ts').read_text(encoding='utf-8')
-needed = {f'public/{name}' for name in ('404.html', 'favicon.png', 'robots.txt', 'sitemap.xml')}
+needed = {f'public/{name}' for name in ('404.html', 'police-record.svg', 'favicon.png', 'robots.txt', 'sitemap.xml')}
 needed.update('public' + url for url in re.findall(r'/assets/[A-Za-z0-9_./-]+', template))
 needed.add('public/assets/paint.jpg')
 for folder in ('app', 'components', 'lib', 'hooks'):

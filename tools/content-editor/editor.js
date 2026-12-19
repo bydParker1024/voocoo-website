@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const EDITOR_VERSION = '20260917-2';
+const EDITOR_VERSION = '20261219-3';
 let data,
   baseline,
   revision,
@@ -361,7 +361,7 @@ async function assets() {
 }
 async function load() {
   try {
-    if (!await checkConnection()) throw Error('本地编辑服务连接失败，请确认「启动唯卡内容编辑器.bat」仍在运行。');
+    if (!await checkConnection()) throw Error(serviceOutdated ? '后台版本与页面不一致，请在管理器点击「编辑网站」后刷新页面。' : '本地编辑服务连接失败，请确认「启动唯卡内容编辑器.bat」仍在运行。');
     accept(await api('content'));
     message(
       '已读取本地内容源。空字段允许保存，Placeholder 需人工确认资料后改为已填写。',
@@ -1230,7 +1230,7 @@ function editableHomeFeatures(product) {
 function homeFeaturesEditor(product, root) {
   const items = Array.isArray(product.homeFeatures) ? product.homeFeatures : legacyHomeFeatures(product);
   const group = el('fieldset', undefined, 'editor-card home-features-editor');
-  group.append(el('legend', `04 · 首页产品特点（${items.length}/6）`), el('p', '首页产品卡片优先读取这里的名称和内容。旧产品首次修改时会自动转为新结构，原固定参数保留兼容。', 'hint'));
+  group.append(el('legend', `04 · 首页产品特点（${items.length}/6）`), el('p', '首页和产品列表共用这里的特点。修改后请点击保存，等待预览同步完成再刷新页面。旧产品首次修改时会自动转为新结构，原固定参数保留兼容。', 'hint'));
   const grid = el('div', undefined, 'home-feature-list');
   items.forEach((item, index) => {
     const card = el('div', undefined, 'home-feature-item');
@@ -1339,13 +1339,13 @@ $('save').onclick = async () => {
   busy = true;
   saveStatus = '';
   state('● 保存中');
-  message('保存中…');
+  message('保存中，若已开启预览将自动重建，请稍候…');
   try {
     const result = await api('save', { data, revision });
     accept(result);
-    saveStatus = '';
+    saveStatus = result.preview ? '● 已保存 · ' + result.preview : '';
     message(
-      '保存成功。' +
+      '保存成功。' + (result.preview || '') +
         (result.warnings.length
           ? `\nWARN：${result.warnings.length} 项资料尚待完善（详见网站内容状态）。`
           : ''),
@@ -1370,3 +1370,77 @@ window.addEventListener('beforeunload', (event) => {
 });
 await load();
 window.setInterval(() => { void checkConnection(); }, 30000);
+
+async function exchangeTask(fn) {
+  if (busy || !connected || !data || serviceOutdated) return message('请先连接新版编辑器');
+  if (dirty()) return message('请先保存当前修改，再导入或导出');
+  busy=true;
+  state('正在处理网站数据…');
+  try { await fn(); }
+  catch(e) { message(e.message); }
+  finally { busy=false; state(); }
+}
+async function transfer(route,body,type) {
+  const response=await fetch('/api/'+route,{method:'POST',headers:{'X-Editor-Token':token,'Content-Type':type},body});
+  if (!response.ok) throw Error((await response.json()).error || '文件处理失败');
+  return response;
+}
+for (const zip of [false,true]) {
+  $(zip?'exportZip':'exportJson').onclick=()=>exchangeTask(async()=>{
+    const r=await transfer('export',JSON.stringify({revision,zip}),'application/json');
+    const link=el('a');
+    link.href=URL.createObjectURL(await r.blob());
+    link.download='唯卡网站数据_'+new Date().toISOString().replace(/[:.]/g,'-')+(zip?'.zip':'.json');
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),60000);
+    message(zip?'已生成 JSON 和交付基线后新增引用的上传素材包。':'已生成网站 JSON，仅包含素材路径。');
+  });
+}
+$('setBase').onclick=()=>exchangeTask(async()=>{
+  if (!confirm('仅在交付前，双方内容和素材完全一致时分别操作。重设后，现有素材不再包含在增量 ZIP 中。确定重设？')) return;
+  await api('base',{revision});
+  message('已将当前保存的内容设为交付基线。');
+});
+$('importContent').onclick=()=>exchangeTask(async()=>{ $('exchangeFile').click(); });
+$('exchangeFile').onchange=()=>exchangeTask(async()=>{
+  const input=$('exchangeFile'), file=input.files[0];
+  input.value='';
+  if (!file) return;
+  if (file.size>140*1024**2) throw Error('文件超过 140 MB');
+  const r=await transfer('compare',file,'application/octet-stream');
+  const plan=await r.json();
+  if (plan.revision!==revision) throw Error('本地数据已更新，请刷新编辑器');
+  const panel=$('comparePanel');
+  panel.replaceChildren(el('h2','导入对比 · '+plan.rows.length+' 项差异'),
+    el('p',plan.shared?'已匹配交付基线，默认仅勾选客户单方修改。':'双方基线不同，无法判断修改方，请逐项确认。'));
+  if (plan.missing.length) panel.append(el('p','缺少素材，请补齐后导入：'+plan.missing.join('、'),'warning'));
+  if (plan.conflicts.length) panel.append(el('p','同名素材冲突：'+plan.conflicts.join('、'),'warning'));
+  const table=el('table'), head=el('tr');
+  for(const name of ['选择','位置 / 状态','本地','客户']) head.append(el('th',name));
+  table.append(head);
+  const show=v=>v===undefined?'（无）':typeof v==='string'?v:JSON.stringify(v,null,2);
+  const checks=plan.rows.map(row=>{
+    const tr=el('tr'), box=el('input'), td=el('td');
+    box.type='checkbox'; box.checked=row.status==='客户修改'; td.append(box);
+    tr.append(td,el('td',row.label+' · '+row.kind+' · '+row.status),el('td',show(row.a)),el('td',show(row.b)));
+    table.append(tr);
+    return box;
+  });
+  const actions=el('div',undefined,'exchange');
+  actions.append(button('取消',()=>panel.close()));
+  function apply(all) {
+    const indices=checks.flatMap((c,i)=>all||c.checked?[i]:[]);
+    if (!indices.length) return alert('请先选择差异');
+    if (!confirm('将按客户数据应用 '+indices.length+' 项修改（含所选删除或冲突项），保存前自动备份。确认继续？')) return;
+    panel.close();
+    exchangeTask(async()=>{
+      message('正在导入并更新已开启的预览…');
+      const result=await api('apply',{id:plan.id,indices,revision});
+      accept(result);
+      message('已导入 '+indices.length+' 项，原数据已备份。'+(result.preview||''));
+    });
+  }
+  if (checks.length) actions.append(button('导入选中项',()=>apply(false)),button('全部导入',()=>apply(true)));
+  panel.append(table,actions);
+  panel.showModal();
+});

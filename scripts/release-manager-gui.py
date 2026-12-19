@@ -41,7 +41,7 @@ def settings_file():
     return DATA_SETTINGS.with_name('release-gui-settings.json')
 DOC = PROJECT / '增量Release操作说明.md'
 VERSION = re.compile(r'^v?[0-9]+(?:\.[0-9]+)*(?:-[a-z0-9]+)?$', re.I)
-APP_DISPLAY_VERSION = 'v1.05'
+APP_DISPLAY_VERSION = 'v1.06'
 NODE_HOME = PROJECT / 'runtime/node'
 DATA_SETTINGS = Path(os.environ.get('APPDATA', str(Path.home() / 'AppData/Roaming'))) / 'VooCoo' / 'Weika' / 'customer-data.json'
 

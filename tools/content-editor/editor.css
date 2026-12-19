@@ -292,3 +292,15 @@ details > summary {
 .hero-layout-preview-frame.positioned::before{flex-grow:var(--hero-text-position-y,100)}
 .hero-layout-preview-frame.positioned::after{flex-grow:calc(100 - var(--hero-text-position-y,100))}
 .hero-layout-preview-frame.positioned>.hero-layout-preview-title,.hero-layout-preview-frame.positioned>.hero-layout-preview-description{flex-shrink:0}
+
+.exchange {display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.exchange button:first-child {border-color:#ff6900}
+.exchange input[hidden]{display:none}
+#comparePanel {width:min(1120px,94vw);max-height:85vh;background:#171717;color:#eee;border:1px solid #555;padding:22px;overflow:auto}
+#comparePanel::backdrop {background:#000b}
+#comparePanel table {width:100%;table-layout:fixed;border-collapse:collapse}
+#comparePanel td,#comparePanel th {padding:10px;border:1px solid #444;text-align:left;overflow-wrap:anywhere;white-space:pre-wrap;vertical-align:top}
+#comparePanel th:first-child {width:60px}
+#comparePanel input {width:18px;accent-color:#ff6900}
+#comparePanel .warning,#comparePanel th {color:#ff923f}
+#comparePanel .exchange {position:sticky;bottom:0;background:#171717;padding:12px 0}
