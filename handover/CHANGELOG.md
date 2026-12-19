@@ -28,3 +28,6 @@ V10 Ultra 已保存 4 项，旧预览仍含 6 项。scripts/start-dev.ps1 按 si
 
 ## 2026-12-19 v1.07 安装识别（Windows 1.0.7）
 使用原生成客户安装包.cmd，输出沿用 weika-phase2-delivery/installer-v1.06，文件名标 v1.07。保留 AppId，按安装范围读取注册表，原目录有效自动沿用，失效要求手选验证，首次安装选空目录。确认页显示操作、路径、资源及更新说明。同版修复，新版阻止降级。兼容性检查只读，保留已有客户配置。已做语法和 ISCC /O- 无输出检查，未生成 EXE 或安装。当前机器未发现唯卡安装记录，用户自行测试时先正式安装旧版。
+
+## 2026-12-19 v1.07 安装清单修复
+v1.06 当前源码模式只收录 vite.config.ts，遗漏其直接引用且 sites 插件需要的 .openai/hosting.json。预览和生成更新包共用 run-workspace-build.mjs，均会失败。WeikaManager.iss 补入配置，build-installer.ps1 与构建脚本核验配置，管理器优先保留首条错误。JS、Python、PowerShell 和 Inno /O- 通过。未重打包或实机验证。用户用生成客户安装包.cmd 生成新版后覆盖安装。

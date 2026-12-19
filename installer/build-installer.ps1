@@ -33,13 +33,17 @@ if ($CurrentSource) {
   if (!(Test-Path -LiteralPath (Join-Path $source 'public\police-record.svg'))) { throw '缺少公安备案图标' }
 } else {
 # Refuse stale offline assemblies, even when their runtime metadata is valid.
-foreach ($rel in @('scripts\manager-version.json','scripts\resource-format.mjs','public\police-record.svg','lib\product-features.ts','components\product-catalog.tsx','app\page.tsx','app\globals.css','components\site-chrome.tsx','tools\content-editor\server.mjs','tools\content-editor\adapter.mjs','tools\content-editor\exchange.mjs','tools\content-editor\editor.js','tools\content-editor\editor.css','tools\content-editor\index.html','scripts\workspace-paths.mjs','scripts\run-workspace-build.mjs','scripts\package-deployment-release.mjs','scripts\package-release.mjs','scripts\copy-current-assets.mjs','scripts\start-editor.ps1','scripts\local-editor-service.ps1','scripts\start-dev.ps1','scripts\static-preview-server.mjs','scripts\release-manager-gui.py','package.json','package-lock.json')) {
+foreach ($rel in @('.openai\hosting.json','vite.config.ts','scripts\manager-version.json','scripts\resource-format.mjs','public\police-record.svg','lib\product-features.ts','components\product-catalog.tsx','app\page.tsx','app\globals.css','components\site-chrome.tsx','tools\content-editor\server.mjs','tools\content-editor\adapter.mjs','tools\content-editor\exchange.mjs','tools\content-editor\editor.js','tools\content-editor\editor.css','tools\content-editor\index.html','scripts\workspace-paths.mjs','scripts\run-workspace-build.mjs','scripts\package-deployment-release.mjs','scripts\package-release.mjs','scripts\copy-current-assets.mjs','scripts\start-editor.ps1','scripts\local-editor-service.ps1','scripts\start-dev.ps1','scripts\static-preview-server.mjs','scripts\release-manager-gui.py','package.json','package-lock.json')) {
   $offlineFile = Join-Path $source $rel
   if (!(Test-Path -LiteralPath $offlineFile -PathType Leaf) -or (Get-FileHash -LiteralPath $offlineFile).Hash -ne (Get-FileHash -LiteralPath (Join-Path $repo $rel)).Hash) {
     throw "离线目录缺失文件或版本过旧，请重新组装：$rel"
   }
 }
 }
+$hostingFile = Join-Path $program '.openai\hosting.json'
+if (!(Test-Path -LiteralPath $hostingFile -PathType Leaf)) { throw "缺少预览和发布必需的构建配置：$hostingFile" }
+$hosting = Get-Content -LiteralPath $hostingFile -Raw -Encoding UTF8 | ConvertFrom-Json
+if (!$hosting -or $hosting.PSObject.Properties.Name -notcontains 'd1' -or $hosting.PSObject.Properties.Name -notcontains 'r2') { throw "构建配置格式错误：$hostingFile" }
 Push-Location $program
 try {
   & (Join-Path $source 'runtime\node\node.exe') --input-type=module -e "import {zipSync,unzipSync} from 'fflate'; import 'typescript'; import 'sharp'; unzipSync(zipSync({}));"

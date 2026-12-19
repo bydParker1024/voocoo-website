@@ -34,6 +34,13 @@ try {
   const prepare = spawnSync(node, ['scripts/prepare-build-workspace.mjs'], { encoding: 'utf8' });
   if (prepare.status !== 0) throw Error(prepare.stderr || '无法准备构建工作目录');
   if (prepare.stdout.trim() !== buildSource) throw Error('构建工作目录不一致');
+  const hostingFile = path.join(buildSource, '.openai', 'hosting.json');
+  try {
+    const hosting = JSON.parse(await readFile(hostingFile, 'utf8'));
+    if (!Object.hasOwn(hosting, 'd1') || !Object.hasOwn(hosting, 'r2')) throw Error('配置字段缺失');
+  } catch (cause) {
+    throw Error('网站构建配置 .openai/hosting.json 缺失或损坏，请用新版安装包修复安装。', {cause});
+  }
   for (const script of ['prepare-case-gallery.mjs', 'prepare-home-case-summaries.mjs']) {
     const result = spawnSync(node, [`scripts/${script}`], { cwd: buildSource, stdio: 'inherit', env: childEnv });
     if (result.status !== 0) process.exitCode = result.status || 1;

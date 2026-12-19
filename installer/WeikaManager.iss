@@ -69,6 +69,7 @@ Source: "{#CurrentSource}\package-lock.json"; DestDir: "{app}"; Flags: ignorever
 Source: "{#CurrentSource}\next.config.ts"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#CurrentSource}\tsconfig.json"; DestDir: "{app}"; Flags: ignoreversion
 Source: "{#CurrentSource}\vite.config.ts"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#CurrentSource}\.openai\hosting.json"; DestDir: "{app}\.openai"; Flags: ignoreversion
 #else
 Source: "{#OfflineDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: ".git,.git\*,*.zip,*.log,.weika-offline-incomplete"
 #endif

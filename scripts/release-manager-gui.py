@@ -529,7 +529,7 @@ class Manager:
             self.events.put(('log', line))
             if line.strip():
                 last_line = line.strip()
-                if line.strip().startswith(('Error:', '错误：')):
+                if not reason and re.search(r'Error:|错误：|Could not resolve|Cannot find module|failed to load config', line, re.I):
                     reason = line.strip()
         code = self.process.wait()
         self.process = None
@@ -978,7 +978,12 @@ class Manager:
             log = Path(os.environ.get('LOCALAPPDATA', tempfile.gettempdir())) / 'VooCoo' / 'Weika' / 'logs' / 'local-service-last-error.log'
             log.parent.mkdir(parents=True, exist_ok=True)
             log.write_text(output, encoding='utf-8')
-            reason = '\n'.join(output.splitlines()[-12:])[-1500:] or '脚本启动失败'
+            lines = output.splitlines()
+            first = next((line.strip() for line in lines if re.search(
+                r'Error:|错误：|Could not resolve|Cannot find module|failed to load config', line, re.I)), '')
+            reason = '\n'.join(lines[-12:])[-1200:] or '脚本启动失败'
+            if first and first not in reason:
+                reason = first[:350] + '\n' + reason
             raise RuntimeError(f'{reason}\n完整日志：{log}（退出码 {result.returncode}）')
         return output
 
